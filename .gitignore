@@ -1,0 +1,21 @@
+# Caches and temporary files
+/.cache/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+node_modules/
+.next/
+
+# Test output (large evidence goes to a GitHub release)
+/evidence/
+playwright-report/
+test-results/
+
+# Secrets and local settings
+.env
+.env.*
+*.key
+*.pem
+.claude/settings.local.json
