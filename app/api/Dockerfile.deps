@@ -1,0 +1,16 @@
+# Packages and Swagger UI files for the API. Built only by "make setup".
+# The digest is the multi-platform index for python:3.14.4-slim.
+
+FROM python:3.14.4-slim@sha256:2ca02f32b4d9d893863367ce07ec1972819f476dd38d8612f2a9cb6a41cbb727 AS swagger-ui
+ADD --checksum=sha256:685a2b38b5d6eab2dbc096a8596db11cc7409cdb671d2e3bec8f9b017d0d566b \
+    https://registry.npmjs.org/swagger-ui-dist/-/swagger-ui-dist-5.36.0.tgz /tmp/swagger-ui.tgz
+RUN mkdir /opt/swagger-ui \
+    && tar -xzf /tmp/swagger-ui.tgz -C /opt/swagger-ui --strip-components=1 \
+       package/swagger-ui-bundle.js package/swagger-ui.css \
+       package/favicon-32x32.png package/LICENSE
+
+FROM python:3.14.4-slim@sha256:2ca02f32b4d9d893863367ce07ec1972819f476dd38d8612f2a9cb6a41cbb727
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+COPY app/api/requirements.lock /tmp/requirements.lock
+RUN pip install --no-cache-dir --require-hashes --only-binary=:all: -r /tmp/requirements.lock
+COPY --from=swagger-ui /opt/swagger-ui /opt/swagger-ui

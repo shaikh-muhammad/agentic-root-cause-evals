@@ -1,0 +1,71 @@
+name: agentic-root-cause-evals
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: app/api/Dockerfile
+    image: agentic-root-cause-evals-api:local
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # Never call this service "web": Chromium forces HTTPS for that host name.
+  console:
+    build:
+      context: .
+      dockerfile: app/web/Dockerfile
+    image: agentic-root-cause-evals-console:local
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # Started only by the test targets in the Makefile.
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: tests/environment/Dockerfile
+    image: agentic-root-cause-evals-tests:local
+    # The host user, so nothing in evidence/ is owned by root.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    init: true
+    shm_size: 1gb
+    working_dir: /work
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      COVERAGE_FILE: /work/evidence/.coverage
+    volumes:
+      - ./app/api:/work/app/api:ro
+      - ./app/web:/work/app/web:ro
+      - ./tests:/work/tests:ro
+      - ./pyproject.toml:/work/pyproject.toml:ro
+      - type: bind
+        source: ./evidence
+        target: /work/evidence
+        bind:
+          create_host_path: false

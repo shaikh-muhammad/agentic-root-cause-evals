@@ -1,0 +1,6 @@
+.git
+.cache
+evidence
+**/node_modules
+**/.next
+**/__pycache__
