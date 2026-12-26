@@ -1,4 +1,6 @@
-# The Python base for the sensor. Built only by "make setup".
+# The Python base for the sensor, and its packages. Built only by "make setup".
 # The digest is the multi-platform index for python:3.14.4-slim.
 FROM python:3.14.4-slim@sha256:2ca02f32b4d9d893863367ce07ec1972819f476dd38d8612f2a9cb6a41cbb727
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+COPY app/sensor/requirements.lock /tmp/requirements.lock
+RUN pip install --no-cache-dir --require-hashes --only-binary=:all: -r /tmp/requirements.lock

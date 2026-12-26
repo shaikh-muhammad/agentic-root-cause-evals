@@ -1,21 +1,35 @@
-"""The sensor's only source of time. Nothing else may read the system clock."""
+"""The sensor's only source of time. Nothing else may read the system clock.
 
-from datetime import UTC, datetime
+The case clock is a file that the sensor can only read. It holds a case time and the
+real moment it was set, and the case time runs on from there. The sensor's own clock
+is the case clock plus an offset, which is normally zero.
+"""
+
+import json
+import os
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+CLOCK_FILE = Path(os.environ.get("ARC_CLOCK_FILE", "/clock/clock.json"))
 
 
-class Clock:
-    """Follows the traffic, so the same traffic always gives the same times."""
+def now(offset_seconds: int) -> datetime:
+    try:
+        clock = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise RuntimeError("There is no case clock. Run: make start") from None
+    passed = time.time() - clock["real_time"]
+    return at(clock["case_time"], offset_seconds + passed).replace(microsecond=0)
 
-    def __init__(self) -> None:
-        self._now: datetime | None = None
 
-    def set(self, time: str) -> None:
-        parsed = datetime.fromisoformat(time)
-        if parsed.tzinfo is None:
-            raise ValueError(f"time has no time zone: {time!r}")
-        self._now = parsed.astimezone(UTC)
+def at(case_time: str, offset_seconds: float) -> datetime:
+    """The sensor's own time at a moment of case time."""
+    parsed = datetime.fromisoformat(case_time)
+    if parsed.tzinfo is None:
+        raise ValueError(f"time has no time zone: {case_time!r}")
+    return parsed.astimezone(UTC) + timedelta(seconds=offset_seconds)
 
-    def now(self) -> str:
-        if self._now is None:
-            raise RuntimeError("the clock has not been set")
-        return self._now.isoformat().replace("+00:00", "Z")
+
+def text(moment: datetime) -> str:
+    return moment.isoformat().replace("+00:00", "Z")

@@ -7,5 +7,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
-pythonpath = ["app/api", "app/sensor"]
+pythonpath = ["app/api", "app/sensor", "cases"]
 markers = ["req(*ids): the requirements a test covers, for example req(\"R9\")"]

@@ -1,52 +1,6 @@
-import base64
-import json
-
 import pytest
 from arc_sensor import __main__ as cli
-from arc_sensor.replay import replay
-
-
-def piece(number, total, data, *, file_id="f1", source="10.0.0.1", name="notes.txt"):
-    return {
-        "source": source,
-        "file_id": file_id,
-        "name": name,
-        "type": "text/plain",
-        "piece": number,
-        "pieces": total,
-        "data": base64.b64encode(data).decode(),
-    }
-
-
-class Sensor:
-    def __init__(self, folder):
-        self.traffic_file = folder / "traffic.jsonl"
-        self.data_dir = folder / "sensor" / "data"
-
-    def replay(self, *pieces):
-        lines = [
-            json.dumps({"time": f"2026-12-25T09:00:{second:02d}Z", **p})
-            for second, p in enumerate(pieces)
-        ]
-        self.traffic_file.write_text("\n".join(lines) + "\n")
-        replay(self.traffic_file, self.data_dir)
-
-    @property
-    def files(self):
-        return json.loads((self.data_dir / "files.json").read_text())
-
-    @property
-    def warnings(self):
-        lines = (self.data_dir / "sensor.log").read_text().splitlines()
-        return [line for line in lines if " WARNING " in line]
-
-    def content(self, file_id):
-        return (self.data_dir / "files" / f"{file_id}.bin").read_bytes()
-
-
-@pytest.fixture
-def sensor(tmp_path):
-    return Sensor(tmp_path)
+from sensor_kit import piece
 
 
 @pytest.mark.req("R9")
@@ -65,6 +19,7 @@ def test_file_is_rebuilt_from_pieces_in_and_out_of_order(sensor, order):
             "size": 5,
             "complete": True,
             "entropy": 1.52,
+            "alert": None,
         }
     ]
     assert sensor.warnings == []
@@ -142,7 +97,9 @@ def test_missing_piece_makes_the_file_incomplete_without_entropy(sensor, missing
     assert file["complete"] is False
     assert file["entropy"] is None
     assert file["size"] == 4
-    assert list((sensor.data_dir / "files").iterdir()) == []
+    assert [p.name for p in (sensor.store.disk / "files").iterdir()] == [
+        "file-0001.part"
+    ]
     [warning] = sensor.warnings
     assert "file-0001 incomplete: 2 of 3 pieces received" in warning
 
@@ -174,24 +131,29 @@ def test_hostile_file_name_is_kept_as_text_and_never_used_as_a_path(sensor, tmp_
     )
 
     assert [f["name"] for f in sensor.files] == names
-    written = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*") if p.is_file()}
+    written = {
+        str(p.relative_to(tmp_path))
+        for p in tmp_path.rglob("*")
+        if p.is_file() and p.parent.name != "state"
+    }
     assert written == {
         "traffic.jsonl",
-        "sensor/data/files.json",
-        "sensor/data/sensor.log",
-        "sensor/data/files/file-0001.bin",
-        "sensor/data/files/file-0002.bin",
-        "sensor/data/files/file-0003.bin",
+        "sensor/data/disk/files/file-0001.bin",
+        "sensor/data/disk/files/file-0002.bin",
+        "sensor/data/disk/files/file-0003.bin",
     }
 
 
 @pytest.mark.req("R9", "R10")
-def test_same_traffic_replayed_twice_prints_identical_output(
-    sensor, monkeypatch, capsys
+def test_same_traffic_in_two_fresh_sensors_prints_identical_output(
+    new_sensor, monkeypatch, capsys
 ):
-    monkeypatch.setattr(cli, "DATA_DIR", sensor.data_dir)
+    monkeypatch.setenv("ARC_DISK_SIZE", "10000")
+    monkeypatch.setenv("ARC_REAL_CAPACITY", "5")
     outputs = []
-    for _ in range(2):
+    for name in ("first", "second"):
+        sensor = new_sensor(name)
+        monkeypatch.setattr(cli, "DATA_DIR", sensor.data_dir)
         sensor.replay(
             piece(2, 2, b"bb", file_id="b"),
             piece(1, 3, b"aa", file_id="a"),

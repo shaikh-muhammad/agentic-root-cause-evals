@@ -6,33 +6,21 @@ import urllib.error
 
 import pytest
 from arc_sensor import report
-from arc_sensor.replay import replay
+from sensor_kit import whole
 
 
 @pytest.fixture
-def data_dir(tmp_path):
-    piece = {
-        "source": "10.0.0.1",
-        "name": "notes.txt",
-        "type": "text/plain",
-        "piece": 1,
-        "pieces": 1,
-        "data": base64.b64encode(b"private words").decode(),
-    }
-    lines = [
-        json.dumps({"time": f"2026-12-25T09:00:{n:02d}Z", "file_id": str(n), **piece})
-        for n in range(40)
-    ]
-    (tmp_path / "traffic.jsonl").write_text("\n".join(lines))
-    replay(tmp_path / "traffic.jsonl", tmp_path / "data")
-    return tmp_path / "data"
+def store(sensor):
+    sensor.replay(*(whole(str(n), b"private words") for n in range(40)))
+    return sensor.store
 
 
-def test_report_holds_the_files_and_the_last_log_lines_but_no_contents(data_dir):
-    sent = report.build_report("sensor-01", "Wing Factory", data_dir)
+def test_report_holds_the_files_and_the_last_log_lines_but_no_contents(store):
+    sent = report.build_report("sensor-01", "Wing Factory", store)
 
-    assert set(sent) == {"id", "name", "version", "files", "logs"}
-    assert sent["files"] == json.loads((data_dir / "files.json").read_text())
+    assert set(sent) == {"id", "name", "version", "health", "files", "logs"}
+    assert sent["files"] == store.files()
+    assert len(sent["files"]) == 40
     # 40 files started, 40 complete, and one line at the end.
     assert [log["id"] for log in sent["logs"]] == [
         f"log-{n:04d}" for n in range(32, 82)
@@ -47,7 +35,7 @@ def test_report_holds_the_files_and_the_last_log_lines_but_no_contents(data_dir)
     assert base64.b64encode(b"private words").decode() not in json.dumps(sent)
 
 
-def test_sensor_keeps_reporting_while_the_api_is_down(data_dir, monkeypatch, capsys):
+def test_sensor_keeps_reporting_while_the_api_is_down(store, monkeypatch, capsys):
     class Stop(Exception):
         pass
 
@@ -60,7 +48,7 @@ def test_sensor_keeps_reporting_while_the_api_is_down(data_dir, monkeypatch, cap
     ]
     sent = []
 
-    def send(url, body):
+    def send(url, body, store):
         sent.append(body)
         outcome = outcomes[len(sent) - 1]
         if outcome is not None:
@@ -70,7 +58,7 @@ def test_sensor_keeps_reporting_while_the_api_is_down(data_dir, monkeypatch, cap
     monkeypatch.setattr(report.time, "sleep", lambda seconds: None)
 
     with pytest.raises(Stop):
-        report.keep_reporting("http://api:8001", "sensor-01", "Wing Factory", data_dir)
+        report.keep_reporting("http://api:8001", "sensor-01", "Wing Factory", store)
 
     assert len(sent) == 5
     assert all(body == sent[0] for body in sent)

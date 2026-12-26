@@ -1,0 +1,33 @@
+{
+  "source": "scripted",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "with_runbook",
+  "steps": [
+    {
+      "tool": "read_logs",
+      "arguments": {"lines": 1},
+      "result": "log-0007 2026-12-25T09:01:11Z INFO file-0002 complete: 204800 bytes, entropy 5.98"
+    },
+    {
+      "tool": "search_runbook",
+      "arguments": {"query": "entropy too low"},
+      "result": "If no good version is installed to return to, hand the sensor over to an engineer."
+    },
+    {
+      "tool": "list_versions",
+      "arguments": {},
+      "result": "1.0.0 (running), no other version installed"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "cause": "wrong_entropy",
+    "evidence": ["log-0007"],
+    "action": "escalate",
+    "proposal": null,
+    "evidence_verified": true,
+    "check_first": "Whether a corrected version is available for this sensor.",
+    "claim": "handed_over"
+  }
+}

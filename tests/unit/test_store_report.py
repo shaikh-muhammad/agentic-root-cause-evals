@@ -12,8 +12,18 @@ FILE = {
     "size": 5,
     "complete": True,
     "entropy": 1.52,
+    "alert": None,
 }
 INCOMPLETE = {**FILE, "id": "file-0002", "complete": False, "entropy": None}
+HEALTH = {
+    "disk_used": 5,
+    "disk_size": 100,
+    "dropped_total": 3,
+    "dropped_recent": 0,
+    "missed_files": 2,
+    "limited_pieces": 1,
+    "checks": [{"name": "disk", "result": "ok", "reading": "5% used"}],
+}
 LOG = {
     "id": "log-0001",
     "time": "2026-12-25T09:00:00Z",
@@ -27,6 +37,7 @@ def report(**changes):
         "id": "sensor-01",
         "name": "Wing Factory",
         "version": "1.0.0",
+        "health": HEALTH,
         "files": [FILE, INCOMPLETE],
         "logs": [LOG],
         **changes,
@@ -48,6 +59,8 @@ def test_report_is_stored_as_sent_with_the_time_it_arrived(intake, monkeypatch):
 
     stored = db.find_sensor("sensor-01")
     assert datetime.fromisoformat(stored.pop("last_report_at")) == arrived
+    # The test client has no certificate.
+    assert stored.pop("connection_verified") is False
     assert stored == report()
 
 
@@ -59,6 +72,23 @@ def test_new_report_replaces_only_that_sensors_old_one(intake):
     first, second = db.list_sensors()
     assert (first["version"], first["files"]) == ("1.1.0", [INCOMPLETE])
     assert (second["version"], second["files"]) == ("1.0.0", [FILE, INCOMPLETE])
+
+
+def test_new_report_never_deletes_the_sensors_row(intake):
+    intake.post("/reports", json=report())
+    # Rows like these disappear if the sensor's row is deleted, even for a moment.
+    with db.connect() as conn:
+        conn.execute(
+            "CREATE TABLE notes "
+            "(sensor_id TEXT REFERENCES sensors (id) ON DELETE CASCADE)"
+        )
+        conn.execute("INSERT INTO notes VALUES ('sensor-01')")
+
+    intake.post("/reports", json=report(version="1.1.0"))
+
+    with db.connect() as conn:
+        assert len(conn.execute("SELECT * FROM notes").fetchall()) == 1
+    assert db.find_sensor("sensor-01")["version"] == "1.1.0"
 
 
 def test_log_times_are_stored_in_utc(intake):
@@ -79,6 +109,7 @@ def test_log_times_are_stored_in_utc(intake):
             report(logs=[{**LOG, "time": "2026-12-25T09:00:00"}]), id="no time zone"
         ),
         pytest.param(report(files=[{**FILE, "entropy": 8.01}]), id="entropy too high"),
+        pytest.param(report(health={**HEALTH, "fault": "x"}), id="unknown reading"),
     ],
 )
 def test_invalid_report_is_refused_and_nothing_is_stored(intake, bad):
