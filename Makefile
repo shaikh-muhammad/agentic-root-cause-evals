@@ -4,6 +4,7 @@ PROJECT := agentic-root-cause-evals
 COMPOSE := docker compose
 # A test run never builds, pulls or starts anything by itself.
 RUN_TESTS := $(COMPOSE) --profile test run --rm --no-deps --pull never
+DEMO := .cache/demo
 PLAYWRIGHT := playwright test -c tests/environment/playwright.config.ts
 
 export HOST_UID := $(shell id -u)
@@ -25,20 +26,29 @@ doctor:
 
 setup:
 	docker build -f app/api/Dockerfile.deps -t $(PROJECT)-api-deps:local .
+	docker build -f app/sensor/Dockerfile.deps -t $(PROJECT)-sensor-deps:local .
 	docker build -f app/web/Dockerfile.deps --target base -t $(PROJECT)-console-base:local .
 	docker build -f app/web/Dockerfile.deps -t $(PROJECT)-console-deps:local .
 	$(COMPOSE) --profile test build
 
 build-images:
-	$(call require-images,api-deps console-base console-deps)
+	$(call require-images,api-deps sensor-deps console-base console-deps)
 
 test-image:
 	$(call require-images,tests)
 
 build: build-images
-	$(COMPOSE) build api console
+	$(COMPOSE) build api console sensor-01
 
-start: build
+# New traffic needs a fresh sensor, because a running one does not replay again.
+$(DEMO)/traffic/traffic.jsonl: cases/generate_traffic.py | build-images
+	$(COMPOSE) rm --stop --force sensor-01
+	mkdir -p $(DEMO)
+	docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
+		-v "$(CURDIR)/cases:/cases:ro" -v "$(CURDIR)/$(DEMO):/demo" \
+		$(PROJECT)-sensor-deps:local python /cases/generate_traffic.py --seed 1 --out /demo
+
+start: build $(DEMO)/traffic/traffic.jsonl
 	$(COMPOSE) up --detach --wait --wait-timeout 120 --no-build --pull never
 
 stop:
@@ -58,7 +68,7 @@ lint: test-image | evidence
 		&& tsc --noEmit -p tests/environment/tsconfig.json'
 
 test-unit: test-image | evidence
-	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov-report=term \
+	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
 test-api: test-image start | evidence

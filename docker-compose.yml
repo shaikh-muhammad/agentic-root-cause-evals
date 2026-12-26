@@ -43,6 +43,29 @@ services:
       start_period: 30s
       start_interval: 1s
 
+  sensor-01:
+    build:
+      context: .
+      dockerfile: app/sensor/Dockerfile
+    image: agentic-root-cause-evals-sensor:local
+    init: true
+    volumes:
+      # Only the traffic. The originals next to it stay out of the sensor's reach.
+      - type: bind
+        source: ./.cache/demo/traffic
+        target: /traffic
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      # Fails until the replay is finished.
+      test: ["CMD", "python", "-m", "arc_sensor", "files"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
   # Started only by the test targets in the Makefile.
   tests:
     profiles: [test]
@@ -62,6 +85,8 @@ services:
     volumes:
       - ./app/api:/work/app/api:ro
       - ./app/web:/work/app/web:ro
+      - ./app/sensor:/work/app/sensor:ro
+      - ./cases:/work/cases:ro
       - ./tests:/work/tests:ro
       - ./pyproject.toml:/work/pyproject.toml:ro
       - type: bind
