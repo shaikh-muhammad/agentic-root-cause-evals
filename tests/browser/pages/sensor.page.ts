@@ -39,6 +39,23 @@ export class SensorPage {
     });
   }
 
+  /** Both labels of the last report's values, and the color of every mark. */
+  async look() {
+    const colorOf = (mark: Locator) =>
+      mark.evaluate((element) => getComputedStyle(element).color);
+    const connection = this.page.locator(".facts div").filter({ hasText: "Connection" });
+    const marks = await this.checks.locator(".mark").all();
+    return {
+      heading: await this.page.getByRole("heading", { name: "Checks" }).innerText(),
+      connection: await connection.locator("dt").innerText(),
+      colors: {
+        status: await colorOf(this.fact("Status").locator(".mark")),
+        connection: await colorOf(connection.locator(".mark")),
+        checks: await Promise.all(marks.map(colorOf)),
+      },
+    };
+  }
+
   checkRows() {
     return rowsOf(this.checks);
   }

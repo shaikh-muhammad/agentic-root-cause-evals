@@ -11,6 +11,11 @@ const CHECKS = ["Disk", "Dropped traffic", "Version", "Certificate", "Link"];
 const OFFLINE_NOTE =
   "No report for 60 seconds or more. Everything here is from the last report.";
 
+const GREEN = "rgb(23, 101, 58)";
+const RED = "rgb(174, 28, 28)";
+const AMBER = "rgb(135, 70, 0)";
+const GREY = "rgb(82, 96, 109)";
+
 const save = (page: Page, name: string) =>
   page.screenshot({ path: `/work/evidence/faults/${name}.png` });
 
@@ -68,6 +73,15 @@ for (const { fault, options, check, reading, screenshot } of [
       await expect(sensorPage.check(check)).toHaveText(reading);
       await expect(sensorPage.fact("Status")).toHaveText("! Degraded");
       await expectChecks(sensorPage, check);
+      expect(await sensorPage.look()).toEqual({
+        heading: "Checks",
+        connection: "Connection",
+        colors: {
+          status: AMBER,
+          connection: GREEN,
+          checks: CHECKS.map((name) => (name === check ? RED : GREEN)),
+        },
+      });
       if (screenshot === "connection-loose") {
         await sensorPage.openFiles();
         await expect(filesPage.row("shift-log.txt")).toContainText("! Incomplete");
@@ -94,6 +108,13 @@ for (const { fault, reason } of [
 
       await expect(sensorPage.fact("Status")).toHaveText("✕ Offline");
       await expect(sensorPage.main).toContainText(OFFLINE_NOTE);
+      await expectChecks(sensorPage);
+      // Green would read as "good right now".
+      expect(await sensorPage.look()).toEqual({
+        heading: "Checks at the last report",
+        connection: "Connection at the last report",
+        colors: { status: RED, connection: GREY, checks: CHECKS.map(() => GREY) },
+      });
       await save(page, fault);
     },
   );

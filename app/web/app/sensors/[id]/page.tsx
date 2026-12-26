@@ -11,6 +11,8 @@ export default function SensorPage() {
   const { id } = useParams<{ id: string }>();
   const user = useUser();
   const { data: sensor, error } = useApi<SensorDetail>(user && `/sensors/${id}`, true);
+  const isOffline = sensor?.status === "offline";
+  const atLastReport = isOffline ? " at the last report" : "";
 
   return (
     <Page user={user} title={sensor ? `${sensor.name} (${sensor.id})` : `Sensor ${id}`}>
@@ -33,9 +35,12 @@ export default function SensorPage() {
               <dd className="time">{utc(sensor.last_report_at)}</dd>
             </div>
             <div>
-              <dt>Connection</dt>
+              <dt>Connection{atLastReport}</dt>
               <dd>
-                <Mark of={sensor.connection_verified ? "verified" : "not_verified"} />
+                <Mark
+                  of={sensor.connection_verified ? "verified" : "not_verified"}
+                  old={isOffline}
+                />
               </dd>
             </div>
             <div>
@@ -45,14 +50,14 @@ export default function SensorPage() {
               </dd>
             </div>
           </dl>
-          {sensor.status === "offline" && (
+          {isOffline && (
             <p className="note">
               No report for 60 seconds or more. Everything here is from the last report.
             </p>
           )}
           <div className="columns">
             <section>
-              <h2>Checks</h2>
+              <h2>Checks{atLastReport}</h2>
               <table aria-label="Checks">
                 <thead>
                   <tr>
@@ -66,7 +71,7 @@ export default function SensorPage() {
                     <tr key={check.name}>
                       <td>{words(check.name)}</td>
                       <td>
-                        <Mark of={check.result} />
+                        <Mark of={check.result} old={isOffline} />
                       </td>
                       <td>{utc(check.reading)}</td>
                     </tr>

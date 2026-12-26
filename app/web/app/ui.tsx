@@ -57,10 +57,11 @@ const MARKS = {
   no_fault_found: ["good", "✓", "No fault found"],
 } as const;
 
-export function Mark({ of }: { of: keyof typeof MARKS }) {
+/** With old, it is grey: true at the last report, and maybe not now. */
+export function Mark({ of, old = false }: { of: keyof typeof MARKS; old?: boolean }) {
   const [tone, symbol, word] = MARKS[of];
   return (
-    <span className={`mark ${tone}`}>
+    <span className={`mark ${old ? "old" : tone}`}>
       <span aria-hidden="true">{symbol}</span> {word}
     </span>
   );
