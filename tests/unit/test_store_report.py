@@ -61,6 +61,23 @@ def test_new_report_replaces_only_that_sensors_old_one(intake):
     assert (second["version"], second["files"]) == ("1.0.0", [FILE, INCOMPLETE])
 
 
+def test_new_report_never_deletes_the_sensors_row(intake):
+    intake.post("/reports", json=report())
+    # Rows like these disappear if the sensor's row is deleted, even for a moment.
+    with db.connect() as conn:
+        conn.execute(
+            "CREATE TABLE notes "
+            "(sensor_id TEXT REFERENCES sensors (id) ON DELETE CASCADE)"
+        )
+        conn.execute("INSERT INTO notes VALUES ('sensor-01')")
+
+    intake.post("/reports", json=report(version="1.1.0"))
+
+    with db.connect() as conn:
+        assert len(conn.execute("SELECT * FROM notes").fetchall()) == 1
+    assert db.find_sensor("sensor-01")["version"] == "1.1.0"
+
+
 def test_log_times_are_stored_in_utc(intake):
     log = {**LOG, "time": "2026-12-25T11:00:00+02:00"}
 

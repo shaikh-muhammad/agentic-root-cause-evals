@@ -50,6 +50,9 @@ for (const path of [
   "/sensors/sensor-01",
   "/sensors/sensor-01/files",
   "/sensors/no-such-sensor",
+  "/cases/1",
+  "/cases/1/report",
+  "/audit",
 ]) {
   test(`GET ${path} without a session gets 401`, { tag: "@R8" }, async ({ request }) => {
     const missing = await request.get(path);

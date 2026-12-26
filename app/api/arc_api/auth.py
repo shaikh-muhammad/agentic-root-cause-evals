@@ -71,6 +71,12 @@ def require_user(
     return User(username=row["username"], role=row["role"])
 
 
+def require_engineer(user: Annotated[User, Depends(require_user)]) -> User:
+    if user.role != "engineer":
+        raise ApiError(403, "not_allowed", "Only engineers can do this.")
+    return user
+
+
 def _token_hash(token: str) -> str:
     # The database alone is not enough to take over a session.
     return hashlib.sha256(token.encode()).hexdigest()

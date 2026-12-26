@@ -4,7 +4,7 @@ import asyncio
 
 import uvicorn
 
-from arc_api import auth, db, intake, main
+from arc_api import attempts, auth, db, intake, main
 
 
 async def serve() -> None:
@@ -17,5 +17,6 @@ async def serve() -> None:
 
 
 if __name__ == "__main__":
+    attempts.load_all()  # A bad attempt file must stop the API here, not later.
     db.prepare(auth.DEMO_USERS)
     asyncio.run(serve())

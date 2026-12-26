@@ -1,0 +1,28 @@
+{
+  "source": "scripted",
+  "sensor_id": "sensor-02",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_logs",
+      "arguments": {"lines": 1},
+      "result": "log-0009 2026-12-25T09:01:11Z INFO replay finished: 4 files"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "entropy_mode = whole_file"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "cause": "no_fault",
+    "evidence": ["log-0009"],
+    "action": "none",
+    "proposal": null,
+    "evidence_verified": true,
+    "check_first": null,
+    "claim": "no_fault"
+  }
+}

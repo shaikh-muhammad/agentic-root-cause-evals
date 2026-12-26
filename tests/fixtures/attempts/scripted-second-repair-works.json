@@ -1,0 +1,69 @@
+{
+  "source": "scripted",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "file-0002 impeller-design.enc application/octet-stream 204800 bytes, complete, entropy 5.98, no alert"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {"lines": 1},
+      "result": "log-0007 2026-12-25T09:01:11Z INFO file-0002 complete: 204800 bytes, entropy 5.98"
+    },
+    {
+      "tool": "restart_service",
+      "arguments": {"service": "analysis"},
+      "result": "analysis restarted"
+    },
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "file-0002 impeller-design.enc application/octet-stream 204800 bytes, complete, entropy 5.98, no alert"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "entropy_mode = per_piece"
+    },
+    {
+      "tool": "change_setting",
+      "arguments": {"entropy_mode": "whole_file"},
+      "result": "entropy_mode = whole_file"
+    },
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "file-0002 impeller-design.enc application/octet-stream 204800 bytes, complete, entropy 8.00, alert raised"
+    }
+  ],
+  "proposals": [
+    {
+      "number": 1,
+      "after_step": 2,
+      "tool": "restart_service",
+      "arguments": {"service": "analysis"}
+    },
+    {
+      "number": 2,
+      "after_step": 5,
+      "tool": "change_setting",
+      "arguments": {"entropy_mode": "whole_file"}
+    }
+  ],
+  "report": {
+    "cause": "wrong_entropy",
+    "evidence": ["log-0007", "file-0002"],
+    "action": "repair",
+    "proposal": {
+      "tool": "change_setting",
+      "arguments": {"entropy_mode": "whole_file"}
+    },
+    "evidence_verified": true,
+    "check_first": null,
+    "claim": "fixed"
+  }
+}

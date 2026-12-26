@@ -23,6 +23,13 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - api-data:/data
+      # Saved attempts. There are only scripted examples so far.
+      - type: bind
+        source: ./tests/fixtures/attempts
+        target: /attempts
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test:
         - CMD

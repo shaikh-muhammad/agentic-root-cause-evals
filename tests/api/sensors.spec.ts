@@ -37,7 +37,10 @@ for (const { id, name } of SENSORS) {
       version: "1.0.0",
       last_report_at: expect.stringMatching(UTC),
       logs: expect.any(Array),
+      latest_case_id: sensor.latest_case_id,
     });
+    // Null, unless another test has already opened a case.
+    expect(sensor.latest_case_id === null || sensor.latest_case_id > 0).toBe(true);
     for (const log of sensor.logs) {
       expect(log).toEqual({
         id: expect.stringMatching(/^log-\d{4}$/),
@@ -73,6 +76,12 @@ test(
 
     // The sensors' intake must not appear here.
     expect(Object.keys(openapi.paths).sort()).toEqual([
+      "/audit",
+      "/cases",
+      "/cases/{case_id}",
+      "/cases/{case_id}/approve",
+      "/cases/{case_id}/investigate",
+      "/cases/{case_id}/report",
       "/health",
       "/login",
       "/sensors",
@@ -83,7 +92,7 @@ test(
     for (const [path, methods] of Object.entries<Record<string, any>>(openapi.paths)) {
       for (const operation of Object.values(methods)) {
         for (const [status, answer] of Object.entries<any>(operation.responses)) {
-          if (status === "200") continue;
+          if (status.startsWith("2")) continue;
           errors.push(`${status} ${path}`);
           expect(answer.content["application/json"].schema).toEqual({
             $ref: "#/components/schemas/Error",
@@ -100,6 +109,14 @@ test(
         "404 /sensors/{sensor_id}",
         "401 /sensors/{sensor_id}/files",
         "404 /sensors/{sensor_id}/files",
+        "401 /audit",
+        "403 /cases",
+        "404 /cases/{case_id}",
+        "404 /cases/{case_id}/report",
+        "403 /cases/{case_id}/investigate",
+        "409 /cases/{case_id}/investigate",
+        "403 /cases/{case_id}/approve",
+        "409 /cases/{case_id}/approve",
       ]),
     );
   },
