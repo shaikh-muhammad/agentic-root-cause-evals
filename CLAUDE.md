@@ -22,7 +22,7 @@ wins.
 When I write "ship: <message>", I approve one commit and one push to the
 current day branch. Do these steps in order and show the raw output:
 
-1. Run `make check`. Stop if it fails.
+1. Run `make clean`, then `make check`. Stop if either fails.
 2. Run `git status --short -uall`. Stop if it lists a file that this task did
    not create or change.
 3. Commit everything with that message.

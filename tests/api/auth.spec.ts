@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn, USERS } from "./session";
+import { signIn, USERS, waitForNewReport } from "./session";
 
 for (const { username, password, role } of USERS) {
   test(`the ${username} signs in and can read`, { tag: ["@R1"] }, async ({ request }) => {
@@ -13,6 +13,8 @@ for (const { username, password, role } of USERS) {
     expect(cookie).toMatch(/; HttpOnly/i);
     expect(cookie).toMatch(/; SameSite=strict/i);
 
+    // With an empty database, a sensor is unknown until its first report.
+    await waitForNewReport(request, "sensor-01");
     for (const path of ["/sensors", "/sensors/sensor-01", "/sensors/sensor-01/files"]) {
       expect((await request.get(path)).status(), path).toBe(200);
     }
