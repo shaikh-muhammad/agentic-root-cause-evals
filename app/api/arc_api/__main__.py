@@ -4,13 +4,12 @@ import asyncio
 
 import uvicorn
 
-from arc_api import attempts, auth, clock, db, intake, main
+from arc_api import attempts, auth, certificates, clock, db, intake, main
 
 
 async def serve() -> None:
     public = uvicorn.Config(main.app, host="0.0.0.0", port=8000)
-    # Certificate checks for the sensors belong here, as ssl_* arguments.
-    reports = uvicorn.Config(intake.app, host="0.0.0.0", port=8001, access_log=False)
+    reports = certificates.server(intake.app, "0.0.0.0", 8001)
     await asyncio.gather(
         uvicorn.Server(public).serve(), uvicorn.Server(reports).serve()
     )

@@ -100,6 +100,10 @@ class SensorSummary(BaseModel):
 
 
 class SensorDetail(SensorSummary):
+    connection_verified: bool = Field(
+        description="Whether the last report came with the sensor's own certificate. "
+        "False means that nobody checked who sent it."
+    )
     checks: list[Check]
     missed_files: int = Field(
         description="Files that arrived while the disk was too full to collect them."

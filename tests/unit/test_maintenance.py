@@ -5,7 +5,7 @@ import json
 import threading
 
 import pytest
-from arc_sensor import maintenance
+from arc_sensor import certificates, maintenance
 from arc_sensor.store import Store
 from sensor_kit import HARDWARE, piece, whole
 
@@ -142,3 +142,76 @@ def test_reads_and_refusals(sensor, call):
     ]:
         assert call(method, path, body)[0] == status, (method, path, body)
     assert sensor.store.logs() == logs
+
+
+@pytest.mark.req("R15")
+def test_an_upgrade_a_retry_and_a_roll_back_say_what_happened(sensor, call):
+    (sensor.store.disk / "updates" / "upgrade.lock").touch()
+
+    status, answer = call("POST", "/upgrade", {"version": "1.1.0"})
+    assert status == 409
+    assert answer["error"].startswith("The upgrade to 1.1.0 stopped: updates/upgrade")
+    assert answer["error"].endswith("1.0.0 keeps running.")
+    state = call("GET", "/version")[1]
+    assert (state["installed"], state["running"]) == ("1.0.0", "1.0.0")
+    assert state["upgrade"]["state"] == "failed"
+
+    assert call("POST", "/delete", {"path": "updates/upgrade.lock"})[0] == 200
+    assert call("POST", "/upgrade", {"version": "1.1.0"}) == (
+        200,
+        {"message": "1.1.0 is installed and running."},
+    )
+    assert call("GET", "/version")[1]["upgrade"] is None
+    assert call("POST", "/rollback", {}) == (
+        200,
+        {"message": "Rolled back from 1.1.0. 1.0.0 is installed and running."},
+    )
+    assert call("POST", "/rollback", {})[0] == 409
+
+
+def test_no_maintenance_call_can_set_a_starting_version_or_the_link(sensor, call):
+    before = call("GET", "/version")
+    assert [release["version"] for release in before[1]["releases"]] == [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0",
+        "1.3.0",
+    ]
+
+    for path, body, status in [
+        ("/upgrade", {"version": "0.9.0"}, 404),
+        ("/upgrade", {"version": "0.9.0", "force": True}, 404),
+        ("/upgrade", {"version": "9.9.9", "force": True}, 404),
+        ("/upgrade", {"version": "1.1.0", "force": "yes"}, 422),
+        ("/upgrade", {"version": "1.1.0", "start": True}, 422),
+        ("/upgrade", {}, 422),
+        ("/settings", {"running": "0.9.0"}, 422),
+        ("/settings", {"link": "up"}, 422),
+        ("/settings", {"link_shown_as": "down"}, 422),
+        ("/settings", {"version_label": ""}, 422),
+        ("/settings", {"certificate_checks": 0}, 422),
+        ("/delete", {"path": "../program/versions.json"}, 422),
+        ("/renew", {"name": "sensor-02"}, 422),
+        ("/rollback", {"version": "0.9.0"}, 422),
+    ]:
+        assert call("POST", path, body)[0] == status, (path, body)
+
+    assert call("GET", "/version") == before
+    assert sensor.store.hardware.link == "up"
+
+
+def test_the_certificate_can_be_read_and_an_absent_authority_is_reported(
+    sensor, call, monkeypatch
+):
+    status, answer = call("GET", "/certificate")
+    assert status == 200
+    assert answer["name"] == "sensor-01"
+    assert answer["message"] == "The certificate is valid."
+    assert answer["checks"] is True
+
+    monkeypatch.setattr(certificates, "SECONDS_TO_RENEW", 0)
+    assert call("POST", "/renew", {}) == (
+        503,
+        {"error": "The authority did not answer. The certificate did not change."},
+    )
+    assert call("GET", "/certificate") == (200, answer)

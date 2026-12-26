@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS sensors (
     name TEXT NOT NULL,
     version TEXT NOT NULL,
     last_report_at TEXT NOT NULL,
+    connection_verified INTEGER NOT NULL,
     health TEXT NOT NULL,
     files TEXT NOT NULL,
     logs TEXT NOT NULL
@@ -124,20 +125,23 @@ def find_session_user(token_hash: str, now: datetime) -> sqlite3.Row | None:
         ).fetchone()
 
 
-def store_report(report: Report, received_at: datetime) -> None:
+def store_report(report: Report, received_at: datetime, verified: bool = False) -> None:
     """Replaces everything known about this sensor."""
     sensor = report.model_dump(mode="json")
     with connect() as db:
         db.execute(
-            "INSERT INTO sensors VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) "
+            "INSERT INTO sensors VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) "
             "DO UPDATE SET name = excluded.name, version = excluded.version, "
-            "last_report_at = excluded.last_report_at, health = excluded.health, "
+            "last_report_at = excluded.last_report_at, "
+            "connection_verified = excluded.connection_verified, "
+            "health = excluded.health, "
             "files = excluded.files, logs = excluded.logs",
             (
                 sensor["id"],
                 sensor["name"],
                 sensor["version"],
                 received_at.isoformat(),
+                verified,
                 json.dumps(sensor["health"]),
                 json.dumps(sensor["files"]),
                 json.dumps(sensor["logs"]),
@@ -187,6 +191,7 @@ def list_audit(limit: int) -> list[dict]:
 def _sensor(row: sqlite3.Row) -> dict:
     return {
         **dict(row),
+        "connection_verified": bool(row["connection_verified"]),
         "health": json.loads(row["health"]),
         "files": json.loads(row["files"]),
         "logs": json.loads(row["logs"]),

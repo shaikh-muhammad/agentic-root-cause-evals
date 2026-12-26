@@ -48,7 +48,7 @@ def test_sensor_keeps_reporting_while_the_api_is_down(store, monkeypatch, capsys
     ]
     sent = []
 
-    def send(url, body):
+    def send(url, body, store):
         sent.append(body)
         outcome = outcomes[len(sent) - 1]
         if outcome is not None:

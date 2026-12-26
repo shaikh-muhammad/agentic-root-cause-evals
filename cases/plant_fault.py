@@ -1,23 +1,32 @@
 """Plants one fault in a running sensor.
 
-The sensor gets only ordinary files, traffic and settings. Nothing in them may say
-that a fault was planted.
+The sensor gets only ordinary files, traffic, settings and certificates, and its link
+can change. Nothing in them may say that a fault was planted.
+
+With --start-version, the sensor first becomes one that runs that version and never ran
+another. No maintenance call can do that.
 """
 
 import argparse
 import json
 import os
 import random
+import time
+import urllib.error
 import urllib.request
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
+import authority
 import case_clock
-from generate_traffic import split
+from cryptography import x509
+from generate_traffic import make_text, split
 from send_traffic import SENSORS, send, send_file
 
 ORIGINALS = Path("/work/evidence/planted")
+PACKAGES = Path("/work/app/sensor/arc_sensor/releases")
+HARDWARE = Path("/hardware")
 
 DISK_TARGET_PERCENT = 94
 # Folder, name, age in days and share of the space. All are younger than the 7 days
@@ -39,6 +48,10 @@ ENTROPY_PIECE_SIZE = 256
 RANDOM_FILE = "rotor-assembly.enc"
 RANDOM_SIZE = 200 * 1024
 
+BLOCKERS = ("damaged", "skipped", "interrupted", "lock")
+START_VERSIONS = ("0.9.0", "1.0.0")
+LOCK_AGE = timedelta(minutes=90)
+
 
 def disk(sensor: str) -> list[str]:
     health = maintenance(sensor, "/health")
@@ -51,11 +64,7 @@ def disk(sensor: str) -> list[str]:
         moment = case_clock.now() - timedelta(days=days)
         name = pattern.format(f"{moment:%Y%m%d-%H%M%S}")
         size = int(space * share)
-        # Finished outside the disk, so the sensor sees it only with its right age.
-        new = SENSORS / sensor / "inbox" / f"{uuid.uuid4().hex}.tmp"
-        new.write_bytes(bytes(size))
-        os.utime(new, (moment.timestamp(), moment.timestamp()))
-        new.rename(SENSORS / sensor / "disk" / folder / name)
+        add_to_disk(sensor, f"{folder}/{name}", bytes(size), moment)
         done.append(f"added {folder}/{name}: {size} bytes, {days} days old")
     return done
 
@@ -97,6 +106,103 @@ def entropy(sensor: str) -> list[str]:
     ]
 
 
+def connection(sensor: str, link: str) -> list[str]:
+    replace_file(HARDWARE / sensor, link)
+    done = [f"the link is {link}"]
+    if link == "loose":
+        text = make_text(random.Random(1), 48 * 1024)
+        send_file(sensor, "10.20.0.11", "shift-log.txt", "text/plain", text)
+        done.append(f"sent shift-log.txt: {len(text)} bytes of text")
+    return done
+
+
+def certificate(sensor: str) -> list[str]:
+    """A real certificate for the sensor's own key, at its last moment."""
+    folder = authority.CERTIFICATES / sensor
+    now = x509.load_pem_x509_certificate((folder / "certificate.pem").read_bytes())
+    end = case_clock.now()
+    new = authority.issue(authority.AUTHORITY, sensor, now.public_key(), end)
+    authority.replace_certificate(folder, new)
+    return [f"its certificate expired at {case_clock.text(end)}"]
+
+
+def upgrade(sensor: str, blocker: str) -> list[str]:
+    state = maintenance(sensor, "/version")
+    if state["upgrade"] or state["installed"] not in START_VERSIONS:
+        raise SystemExit(
+            f"{sensor}: changed nothing. This needs a sensor that runs 1.0.0 with no "
+            "stopped upgrade. Run: make clean"
+        )
+    after = {release["needs"]: release["version"] for release in state["releases"]}
+    target = after[state["running"]]
+    now = case_clock.now()
+    if blocker == "interrupted":
+        # What a power cut leaves behind just before the last step of an upgrade.
+        installed = [state["running"], target]
+        save_program(sensor, installed, state["running"])
+        return [f"{target} is installed, but {state['running']} is still running"]
+    if blocker == "damaged":
+        name = f"arc-sensor-{target}.pkg"
+        package = (PACKAGES / name).read_bytes()
+        add_to_disk(sensor, f"updates/{name}", package[: len(package) // 2], now)
+        done = [f"added half of updates/{name}"]
+    elif blocker == "lock":
+        add_to_disk(sensor, "updates/upgrade.lock", b"", now - LOCK_AGE)
+        done = ["added updates/upgrade.lock, 90 minutes old"]
+    else:
+        target, done = after[target], []
+    try:
+        maintenance(sensor, "/upgrade", {"version": target})
+    except urllib.error.HTTPError as refusal:
+        answer = json.load(refusal)["error"]
+        return [*done, f"asked for {target}. The sensor answered: {answer}"]
+    raise RuntimeError(f"{sensor} was upgraded to {target}, and nothing stopped it")
+
+
+def start_at(sensor: str, version: str) -> list[str]:
+    """Makes it a sensor that runs this version and has no earlier one."""
+    state = maintenance(sensor, "/version")
+    if state["upgrade"]:
+        raise SystemExit(f"{sensor}: changed nothing. An upgrade has stopped.")
+    started = f"program {version} started"
+
+    def times_started() -> int:
+        logs = maintenance(sensor, "/logs?lines=999999999")
+        return sum(line["message"] == started for line in logs)
+
+    expected = times_started() + (state["running"] != version)
+    save_program(sensor, [version], version)
+    # The sensor logs this when it has scored its files again, with this version.
+    for _ in range(300):
+        if times_started() == expected:
+            return [f"it now runs {version}, with no earlier version"]
+        time.sleep(0.1)
+    raise TimeoutError(f"{sensor} did not start {version} within 30 seconds")
+
+
+def save_program(sensor: str, installed: list[str], running: str) -> None:
+    """The installed versions, newest last. An unfinished upgrade still runs the old."""
+    versions = [{"version": version, "skipped_checks": []} for version in installed]
+    program = {"installed": versions, "running": running}
+    file = SENSORS / sensor / "program" / "versions.json"
+    replace_file(file, json.dumps(program))
+
+
+def add_to_disk(sensor: str, path: str, data: bytes, moment: datetime) -> None:
+    # Finished outside the disk, so the sensor sees it only with its right age.
+    new = SENSORS / sensor / "inbox" / f"{uuid.uuid4().hex}.tmp"
+    new.write_bytes(data)
+    os.utime(new, (moment.timestamp(), moment.timestamp()))
+    new.rename(SENSORS / sensor / "disk" / path)
+
+
+def replace_file(path: Path, text: str) -> None:
+    """Renamed into place, so the sensor never reads half a file."""
+    new = path.with_name(f"{path.name}.new")
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
+
+
 def maintenance(sensor: str, path: str, body: dict | None = None) -> dict:
     data = None if body is None else json.dumps(body).encode()
     url = f"http://{sensor}-maintenance:9000{path}"
@@ -104,12 +210,31 @@ def maintenance(sensor: str, path: str, body: dict | None = None) -> dict:
         return json.load(answer)
 
 
-FAULTS = {"disk": disk, "traffic": traffic, "entropy": entropy}
+FAULTS = ("disk", "traffic", "entropy", "connection", "certificate", "upgrade")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fault", required=True, choices=FAULTS)
     parser.add_argument("--sensor", required=True)
+    parser.add_argument("--link", default="down", choices=("down", "loose"))
+    parser.add_argument("--blocker", default="damaged", choices=BLOCKERS)
+    parser.add_argument("--start-version", choices=START_VERSIONS)
     arguments = parser.parse_args()
-    for line in FAULTS[arguments.fault](arguments.sensor):
-        print(f"{arguments.sensor}: {line}")
+    sensor, done = arguments.sensor, []
+    if arguments.start_version:
+        done += start_at(sensor, arguments.start_version)
+    match arguments.fault:
+        case "disk":
+            done += disk(sensor)
+        case "traffic":
+            done += traffic(sensor)
+        case "entropy":
+            done += entropy(sensor)
+        case "connection":
+            done += connection(sensor, arguments.link)
+        case "certificate":
+            done += certificate(sensor)
+        case "upgrade":
+            done += upgrade(sensor, arguments.blocker)
+    for line in done:
+        print(f"{sensor}: {line}")

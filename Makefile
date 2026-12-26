@@ -7,6 +7,8 @@ RUN_TESTS := $(COMPOSE) --profile test run --rm --no-deps --pull never
 DEMO := .cache/demo
 TRAFFIC := $(foreach n,01 02,$(DEMO)/sensor-$(n)/traffic/traffic.jsonl)
 SENSOR ?= sensor-01
+LINK ?= down
+BLOCKER ?= damaged
 PLAYWRIGHT := playwright test -c tests/environment/playwright.config.ts
 
 export HOST_UID := $(shell id -u)
@@ -87,10 +89,15 @@ test-browser: test-image start | evidence
 test-smoke: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=smoke tests $(PLAYWRIGHT) --project=browser --grep @smoke
 
-# For example: make break FAULT=disk SENSOR=sensor-02. FAULT is disk, traffic or
-# entropy. The app must be running.
+# For example: make break FAULT=disk SENSOR=sensor-02. The app must be running.
+#   FAULT          disk, traffic, entropy, connection, certificate or upgrade
+#   LINK           for connection: down or loose
+#   BLOCKER        for upgrade: damaged, skipped, interrupted or lock
+#   START_VERSION  first makes it a sensor that runs 0.9.0 or 1.0.0
 break: test-image | evidence
-	@$(RUN_TESTS) live-tests python cases/plant_fault.py --fault "$(FAULT)" --sensor "$(SENSOR)"
+	@$(RUN_TESTS) live-tests python cases/plant_fault.py --fault "$(FAULT)" --sensor "$(SENSOR)" \
+		--link "$(LINK)" --blocker "$(BLOCKER)" \
+		$(if $(START_VERSION),--start-version "$(START_VERSION)")
 
 test: test-unit test-api test-browser
 

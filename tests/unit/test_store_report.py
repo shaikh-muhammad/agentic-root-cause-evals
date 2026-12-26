@@ -59,6 +59,8 @@ def test_report_is_stored_as_sent_with_the_time_it_arrived(intake, monkeypatch):
 
     stored = db.find_sensor("sensor-01")
     assert datetime.fromisoformat(stored.pop("last_report_at")) == arrived
+    # The test client has no certificate.
+    assert stored.pop("connection_verified") is False
     assert stored == report()
 
 

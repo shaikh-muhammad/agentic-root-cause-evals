@@ -5,7 +5,9 @@ possible on purpose, but nothing here can change a hardware fact or a file outsi
 the simulated disk.
 
     GET  /health  /settings  /logs?lines=50  /files  /score?file=file-0001
+         /certificate  /version
     POST /settings {"name": value}  /delete {"path": "..."}  /restart {"service": "..."}
+         /renew {}  /upgrade {"version": "1.1.0", "force": false}  /rollback {}
 """
 
 import json
@@ -15,9 +17,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, urlsplit
 
-from arc_sensor import clock
+from arc_sensor import certificates, clock, upgrades
 from arc_sensor.entropy import entropy
 from arc_sensor.health import health
+from arc_sensor.releases import RELEASES
 from arc_sensor.store import InvalidSetting, Store, file_name
 
 PORT = 9000
@@ -74,6 +77,35 @@ def delete_file(store: Store, path: str) -> None:
     target.unlink(missing_ok=True)
 
 
+def read_certificate(store: Store) -> dict:
+    certificate = certificates.read()
+    if certificate is None:
+        raise Refused(404, "there is no certificate")
+    problem = certificates.problem(certificate, store.now())
+    return {
+        "name": certificates.name(certificate),
+        "valid_from": clock.text(certificate.not_valid_before_utc),
+        "valid_until": clock.text(certificate.not_valid_after_utc),
+        "message": f"The certificate {problem or 'is valid'}.",
+        "checks": store.settings()["certificate_checks"],
+    }
+
+
+def renew_certificate(store: Store) -> dict:
+    if not certificates.renew():
+        message = "The authority did not answer. The certificate did not change."
+        raise Refused(503, message)
+    until = clock.text(certificates.read().not_valid_after_utc)
+    store.log("INFO", f"certificate renewed: valid until {until}")
+    return {"message": f"The certificate was renewed. It is valid until {until}."}
+
+
+def upgrade(store: Store, version: str, force: bool) -> dict:
+    if version not in RELEASES or RELEASES[version].sha256 is None:
+        raise Refused(404, f"there is no package of {version} in the local store")
+    return {"message": upgrades.upgrade(store, version, force)}
+
+
 def _inside_disk(disk: Path, path: str) -> Path:
     asked = PurePosixPath(path)
     if asked.is_absolute() or ".." in asked.parts or "\0" in path:
@@ -116,6 +148,10 @@ def serve(
                     return store.logs(int(lines))
                 case "/files":
                     return list_files(store)
+                case "/certificate":
+                    return read_certificate(store)
+                case "/version":
+                    return upgrades.state(store)
                 case "/score":
                     return score_file(store, query.get("file", ""))
             raise Refused(404, "there is no such path")
@@ -134,7 +170,16 @@ def serve(
                         raise Refused(404, "there is no such service")
                     store.log("INFO", f"service {service} restarted")
                     return {"restarted": service}
-                case "/delete" | "/restart", _:
+                case "/renew", {**rest} if not rest:
+                    return renew_certificate(store)
+                case "/upgrade", {"version": str(version), **rest} if (
+                    not rest.keys() - {"force"}
+                    and type(rest.get("force", False)) is bool
+                ):
+                    return upgrade(store, version, rest.get("force", False))
+                case "/rollback", {**rest} if not rest:
+                    return {"message": upgrades.roll_back(store)}
+                case "/delete" | "/restart" | "/renew" | "/upgrade" | "/rollback", _:
                     raise Refused(422, "the input is not valid")
             raise Refused(404, "there is no such path")
 
@@ -156,6 +201,8 @@ def serve(
                     status, answer = 200, action(store)
             except Refused as error:
                 status, answer = error.status, {"error": str(error)}
+            except upgrades.NotDone as error:
+                status, answer = 409, {"error": str(error)}
             except InvalidSetting as error:
                 status, answer = 422, {"error": str(error)}
             data = json.dumps(answer).encode()

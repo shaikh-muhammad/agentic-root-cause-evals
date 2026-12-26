@@ -1,6 +1,11 @@
-"""The rules for alerts, disk and traffic (R11, R12, R13), as plain calculations."""
+"""The rules for alerts, disk, traffic and upgrades (R11, R12, R13, R15), as plain
+calculations.
+"""
 
 DISK_WARNING_PERCENT = 80
+UPGRADE_FREE_PERCENT = 20
+# A loose link loses the same pieces every time: one in four of each traffic file.
+LOOSE_LINK_LOSES_EVERY = 4
 RECENT_SECONDS = 5 * 60
 
 # What the sender says the type is. Compressed data always looks random.
@@ -41,6 +46,14 @@ def disk_state(previous: str, used: int, size: int, stop_percent: int) -> str:
 
 def disk_warning(used: int, size: int) -> bool:
     return used * 100 >= size * DISK_WARNING_PERCENT
+
+
+def can_upgrade(used: int, size: int) -> bool:
+    return (size - used) * 100 >= size * UPGRADE_FREE_PERCENT
+
+
+def link_loses(link: str, line_number: int) -> bool:
+    return link == "loose" and line_number % LOOSE_LINK_LOSES_EVERY == 0
 
 
 def has_capacity(processed: int, capacity: int, real_capacity: int) -> bool:

@@ -17,8 +17,8 @@ from datetime import datetime
 from pathlib import Path
 
 from arc_sensor import clock, rules
-from arc_sensor.entropy import score
 from arc_sensor.store import DEBUG, UPDATES, Store, file_name
+from arc_sensor.upgrades import notice_changes
 
 STARTING_TRAFFIC = "starting traffic"
 SECONDS_BETWEEN_LOOKS = 1
@@ -29,6 +29,7 @@ def keep_collecting(store: Store, traffic_file: Path) -> None:
     replay(store, traffic_file)
     while True:
         look_after_disk(store)
+        notice_changes(store)
         read_inbox(store)
         time.sleep(SECONDS_BETWEEN_LOOKS)
 
@@ -114,13 +115,16 @@ def _time_of(store: Store, piece: dict) -> datetime:
 
 
 def _collect(store: Store, piece: dict, line_number: int) -> Path | None:
-    """Every piece is missed, limited, dropped or processed: exactly one of them."""
+    """Every piece is exactly one of: lost, missed, limited, dropped or processed."""
     settings, now, source = store.settings(), _time_of(store, piece), piece["source"]
+    second = int(now.timestamp())
+    if rules.link_loses(store.hardware.link, line_number):
+        _lose(store, second, source, now)
+        return None
     if store.update_disk_state(now) == "stopped":
         _miss(store, piece, now)
         return None
 
-    second = int(now.timestamp())
     counts = store.db.execute(
         "SELECT TOTAL(processed) AS processed, TOTAL(dropped) AS dropped, "
         "TOTAL((processed + dropped) * (source = ?)) AS let_in, "
@@ -148,6 +152,16 @@ def _collect(store: Store, piece: dict, line_number: int) -> Path | None:
         return None
     _count(store, second, source, "processed")
     return _rebuild(store, piece, line_number, now)
+
+
+def _lose(store: Store, second: int, source: str, now: datetime) -> None:
+    """The piece never reached the sensor whole. Logged once a second."""
+    lost = store.db.execute(
+        "SELECT TOTAL(lost) FROM traffic_seconds WHERE second = ?", (second,)
+    ).fetchone()[0]
+    _count(store, second, source, "lost")
+    if not lost:
+        store.log("WARNING", f"receive errors on the link, first from {source}", now)
 
 
 def _count(store: Store, second: int, source: str, column: str) -> None:
@@ -239,8 +253,7 @@ def _rebuild(store: Store, piece: dict, line_number: int, now: datetime) -> Path
 
     received = part.read_bytes()
     content = b"".join(received[p["start"] : p["start"] + p["size"]] for p in pieces)
-    settings = store.settings()
-    entropy = score(content, settings["entropy_mode"], settings["entropy_piece_size"])
+    entropy = store.score(content)
     store.db.execute(
         "UPDATE files SET complete = 1, entropy = ? WHERE number = ?",
         (entropy, file["number"]),
