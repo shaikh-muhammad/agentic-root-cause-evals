@@ -16,3 +16,18 @@ wins.
 - Keep changes to the files named in the prompt.
 - Report the exact commands you ran, with their raw output.
 - Stop and ask if something is unclear.
+
+# Shipping
+
+When I write "ship: <message>", I approve one commit and one push to the
+current day branch. Do these steps in order and show the raw output:
+
+1. Run `make clean`, then `make check`. Stop if either fails.
+2. Run `git status --short -uall`. Stop if it lists a file that this task did
+   not create or change.
+3. Commit everything with that message.
+4. Run the secret scan. Stop if it finds anything:
+   `docker run --rm -v "$PWD":/repo:ro ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner /repo`
+5. Push the branch, then run `gh pr checks --watch`.
+
+Never ship to main. Never merge, amend or force-push.

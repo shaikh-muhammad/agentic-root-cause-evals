@@ -1,0 +1,11 @@
+[tool.ruff]
+target-version = "py314"
+extend-exclude = [".cache", "evidence"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["app/api", "app/sensor"]
+markers = ["req(*ids): the requirements a test covers, for example req(\"R9\")"]

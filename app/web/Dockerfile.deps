@@ -1,0 +1,11 @@
+# Node base and packages for the console. Built only by "make setup".
+# The digest is the multi-platform index for node:24.21.0-trixie-slim.
+
+# Tagged locally, so later builds never have to ask a registry about it.
+FROM node:24.21.0-trixie-slim@sha256:173f125896c3b47ddf056734c7ea789d04595a6a08769a8f78e0df642781fb66 AS base
+ENV NEXT_TELEMETRY_DISABLED=1 NPM_CONFIG_UPDATE_NOTIFIER=false
+WORKDIR /app
+
+FROM base AS deps
+COPY app/web/package.json app/web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
