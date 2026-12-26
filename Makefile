@@ -79,15 +79,17 @@ test-unit: test-image | evidence
 	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
-# Only this run sees the original demo files, for the independent entropy check.
+# Only these three runs see the original demo files, for the independent entropy check.
+WITH_ORIGINALS := -v "$(CURDIR)/$(DEMO):/demo:ro"
+
 test-api: test-image start | evidence
-	$(RUN_TESTS) -e RUN_NAME=api -v "$(CURDIR)/$(DEMO):/demo:ro" live-tests $(PLAYWRIGHT) --project=api
+	$(RUN_TESTS) -e RUN_NAME=api $(WITH_ORIGINALS) live-tests $(PLAYWRIGHT) --project=api
 
 test-browser: test-image start | evidence
-	$(RUN_TESTS) -e RUN_NAME=browser tests $(PLAYWRIGHT) --project=browser
+	$(RUN_TESTS) -e RUN_NAME=browser $(WITH_ORIGINALS) live-tests $(PLAYWRIGHT) --project=browser
 
 test-smoke: test-image start | evidence
-	$(RUN_TESTS) -e RUN_NAME=smoke tests $(PLAYWRIGHT) --project=browser --grep @smoke
+	$(RUN_TESTS) -e RUN_NAME=smoke $(WITH_ORIGINALS) tests $(PLAYWRIGHT) --project=browser --grep @smoke
 
 # For example: make break FAULT=disk SENSOR=sensor-02. The app must be running.
 #   FAULT          disk, traffic, entropy, connection, certificate or upgrade

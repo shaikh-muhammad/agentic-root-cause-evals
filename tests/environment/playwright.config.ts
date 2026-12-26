@@ -27,7 +27,16 @@ export default defineConfig({
     {
       name: "browser",
       testDir: "../browser",
-      use: { ...devices["Desktop Chrome"], baseURL: "http://console:3000" },
+      // The same clock and sensors, so these tests take turns too.
+      workers: 1,
+      // A sensor reports every 5 seconds, and the console asks every 3 seconds.
+      timeout: 120_000,
+      expect: { timeout: 20_000 },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: "http://console:3000",
+      },
     },
   ],
 });
