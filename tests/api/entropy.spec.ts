@@ -9,7 +9,16 @@ import { signIn, waitForNewReport } from "./session";
 const DEMO = "/demo";
 const INCOMPLETE = "pump-readings.csv";
 
-type File = { name: string; size: number; complete: boolean; entropy: number | null };
+// The only demo file that looks random and has no compressed type.
+const ALERT = "impeller-design.enc";
+
+type File = {
+  name: string;
+  size: number;
+  complete: boolean;
+  entropy: number | null;
+  alert: string | null;
+};
 
 test("the independent calculation is right on known data", { tag: "@R10" }, () => {
   const allValues = Uint8Array.from({ length: 65_536 }, (_, i) => i >> 8);
@@ -22,8 +31,8 @@ test("the independent calculation is right on known data", { tag: "@R10" }, () =
 
 for (const id of ["sensor-01", "sensor-02"]) {
   test(
-    `${id} reports the entropy of the original files`,
-    { tag: ["@R9", "@R10"] },
+    `${id} reports the entropy of the original files, and one alert`,
+    { tag: ["@R9", "@R10", "@R11"] },
     async ({ request }) => {
       await signIn(request);
       await waitForNewReport(request, id);
@@ -37,6 +46,8 @@ for (const id of ["sensor-01", "sensor-02"]) {
       expect(files.map((file) => file.name).sort()).toEqual(names);
 
       for (const file of files) {
+        const alert = file.name === ALERT ? "high_entropy" : null;
+        expect.soft(file.alert, file.name).toBe(alert);
         const original = readFileSync(`${originals}/${file.name}`);
         if (file.name === INCOMPLETE) {
           expect.soft(file.complete, file.name).toBe(false);

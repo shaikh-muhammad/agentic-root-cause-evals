@@ -10,7 +10,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from arc_api import auth, cases, db, errors
+from arc_api import auth, cases, clock, db, errors
 from arc_api.models import (
     AgentReport,
     Approve,
@@ -25,6 +25,7 @@ from arc_api.models import (
     SensorSummary,
     User,
 )
+from arc_api.status import with_status
 
 # The image holds the Swagger UI files. Unit tests run without them.
 SWAGGER_UI_DIR = Path(os.environ.get("SWAGGER_UI_DIR", "/opt/swagger-ui"))
@@ -66,7 +67,8 @@ def login(credentials: Credentials, response: Response) -> User:
 
 @app.get("/sensors", dependencies=SIGNED_IN, responses=errors.responses(401))
 def list_sensors() -> list[SensorSummary]:
-    return db.list_sensors()
+    now = clock.now()
+    return [with_status(sensor, now) for sensor in db.list_sensors()]
 
 
 @app.get(
@@ -76,7 +78,7 @@ def list_sensors() -> list[SensorSummary]:
 )
 def get_sensor(sensor_id: str) -> SensorDetail:
     return {
-        **_find_sensor(sensor_id),
+        **with_status(_find_sensor(sensor_id), clock.now()),
         "latest_case_id": db.find_latest_case_id(sensor_id),
     }
 

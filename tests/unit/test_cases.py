@@ -40,7 +40,16 @@ ALLOWED = {
 
 def report_from(sensor_id, version="1.0.0"):
     sensor = {"id": sensor_id, "name": "Wing", "version": version}
-    db.store_report(Report(**sensor, files=[], logs=[]), clock.now())
+    health = {
+        "disk_used": 0,
+        "disk_size": 1,
+        "dropped_total": 0,
+        "dropped_recent": 0,
+        "missed_files": 0,
+        "limited_pieces": 0,
+        "checks": [],
+    }
+    db.store_report(Report(**sensor, health=health, files=[], logs=[]), clock.now())
 
 
 @pytest.fixture

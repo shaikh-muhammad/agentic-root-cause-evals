@@ -50,8 +50,15 @@ def make_zip(rng: random.Random) -> bytes:
     return buffer.getvalue()
 
 
-def split(source: str, file_id: str, name: str, type_: str, data: bytes) -> list[dict]:
-    chunks = [data[i : i + PIECE_SIZE] for i in range(0, len(data), PIECE_SIZE)]
+def split(
+    source: str,
+    file_id: str,
+    name: str,
+    type_: str,
+    data: bytes,
+    piece_size: int = PIECE_SIZE,
+) -> list[dict]:
+    chunks = [data[i : i + piece_size] for i in range(0, len(data), piece_size)]
     return [
         {
             "source": source,

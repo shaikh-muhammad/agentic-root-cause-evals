@@ -45,6 +45,7 @@ class File(Strict):
     entropy: float | None = Field(
         ge=0, le=8, description="Bits per byte. Null when the file is incomplete."
     )
+    alert: Literal["high_entropy"] | None
 
 
 class LogLine(Strict):
@@ -54,24 +55,58 @@ class LogLine(Strict):
     message: str
 
 
+class Check(Strict):
+    name: str
+    result: Literal["ok", "failed"]
+    reading: str
+
+
+class SensorHealth(Strict):
+    disk_used: int = Field(ge=0, description="Bytes.")
+    disk_size: int = Field(gt=0, description="Bytes.")
+    dropped_total: int = Field(ge=0)
+    dropped_recent: int = Field(ge=0)
+    missed_files: int = Field(ge=0)
+    limited_pieces: int = Field(ge=0)
+    checks: list[Check]
+
+
 class Report(Strict):
     """Everything a sensor knows. Each report replaces the one before it."""
 
     id: str = Field(pattern=r"^[a-z0-9-]{1,32}$")
     name: str
     version: str
+    health: SensorHealth
     files: list[File]
     logs: list[LogLine]
+
+
+Status = Literal["healthy", "degraded", "offline"]
 
 
 class SensorSummary(BaseModel):
     id: str
     name: str
+    status: Status = Field(
+        description="Offline after 60 seconds without a report, or degraded when "
+        "any check fails."
+    )
     version: str
+    disk_used_percent: int
+    dropped_total: int = Field(description="Pieces dropped since the first start.")
+    dropped_recent: int = Field(description="Pieces dropped in the last 5 minutes.")
     last_report_at: datetime
 
 
 class SensorDetail(SensorSummary):
+    checks: list[Check]
+    missed_files: int = Field(
+        description="Files that arrived while the disk was too full to collect them."
+    )
+    limited_pieces: int = Field(
+        description="Pieces refused by a source limit. They are not dropped traffic."
+    )
     logs: list[LogLine] = Field(description="The most recent lines, oldest first.")
     latest_case_id: int | None
 

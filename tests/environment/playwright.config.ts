@@ -20,6 +20,8 @@ export default defineConfig({
     {
       name: "api",
       testDir: "../api",
+      // The tests share one case clock and two sensors, so they take turns.
+      workers: 1,
       use: { baseURL: "http://api:8000" },
     },
     {

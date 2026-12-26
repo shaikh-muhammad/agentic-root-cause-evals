@@ -12,8 +12,18 @@ FILE = {
     "size": 5,
     "complete": True,
     "entropy": 1.52,
+    "alert": None,
 }
 INCOMPLETE = {**FILE, "id": "file-0002", "complete": False, "entropy": None}
+HEALTH = {
+    "disk_used": 5,
+    "disk_size": 100,
+    "dropped_total": 3,
+    "dropped_recent": 0,
+    "missed_files": 2,
+    "limited_pieces": 1,
+    "checks": [{"name": "disk", "result": "ok", "reading": "5% used"}],
+}
 LOG = {
     "id": "log-0001",
     "time": "2026-12-25T09:00:00Z",
@@ -27,6 +37,7 @@ def report(**changes):
         "id": "sensor-01",
         "name": "Wing Factory",
         "version": "1.0.0",
+        "health": HEALTH,
         "files": [FILE, INCOMPLETE],
         "logs": [LOG],
         **changes,
@@ -96,6 +107,7 @@ def test_log_times_are_stored_in_utc(intake):
             report(logs=[{**LOG, "time": "2026-12-25T09:00:00"}]), id="no time zone"
         ),
         pytest.param(report(files=[{**FILE, "entropy": 8.01}]), id="entropy too high"),
+        pytest.param(report(health={**HEALTH, "fault": "x"}), id="unknown reading"),
     ],
 )
 def test_invalid_report_is_refused_and_nothing_is_stored(intake, bad):

@@ -16,7 +16,7 @@ from arc_api.models import Report
 
 DB_FILE = Path(os.environ.get("ARC_DB_FILE", "/data/api.db"))
 
-# files and logs are JSON, because they are always written and read whole.
+# health, files and logs are JSON, because they are always written and read whole.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     username TEXT PRIMARY KEY,
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS sensors (
     name TEXT NOT NULL,
     version TEXT NOT NULL,
     last_report_at TEXT NOT NULL,
+    health TEXT NOT NULL,
     files TEXT NOT NULL,
     logs TEXT NOT NULL
 );
@@ -128,15 +129,16 @@ def store_report(report: Report, received_at: datetime) -> None:
     sensor = report.model_dump(mode="json")
     with connect() as db:
         db.execute(
-            "INSERT INTO sensors VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE "
-            "SET name = excluded.name, version = excluded.version, "
-            "last_report_at = excluded.last_report_at, "
+            "INSERT INTO sensors VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) "
+            "DO UPDATE SET name = excluded.name, version = excluded.version, "
+            "last_report_at = excluded.last_report_at, health = excluded.health, "
             "files = excluded.files, logs = excluded.logs",
             (
                 sensor["id"],
                 sensor["name"],
                 sensor["version"],
                 received_at.isoformat(),
+                json.dumps(sensor["health"]),
                 json.dumps(sensor["files"]),
                 json.dumps(sensor["logs"]),
             ),
@@ -185,6 +187,7 @@ def list_audit(limit: int) -> list[dict]:
 def _sensor(row: sqlite3.Row) -> dict:
     return {
         **dict(row),
+        "health": json.loads(row["health"]),
         "files": json.loads(row["files"]),
         "logs": json.loads(row["logs"]),
     }

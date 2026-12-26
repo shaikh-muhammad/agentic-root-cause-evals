@@ -12,6 +12,11 @@ x-sensor: &sensor
     start_period: 30s
     start_interval: 1s
 
+# Facts about the hardware. Nothing in the sensor can change them.
+x-hardware: &hardware
+  ARC_DISK_SIZE: "10485760"
+  ARC_REAL_CAPACITY: "50"
+
 services:
   api:
     build:
@@ -23,6 +28,7 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - api-data:/data
+      - case-clock:/clock:ro
       # Saved attempts. There are only scripted examples so far.
       - type: bind
         source: ./tests/fixtures/attempts
@@ -71,10 +77,19 @@ services:
       context: .
       dockerfile: app/sensor/Dockerfile
     environment:
+      <<: *hardware
       ARC_SENSOR_ID: sensor-01
       ARC_SENSOR_NAME: Wing Factory
       ARC_INTAKE_URL: http://api:8001
+      ARC_MAINTENANCE_HOST: sensor-01-maintenance
+    networks:
+      default:
+      # This name exists only here, so the maintenance service listens only here.
+      maintenance:
+        aliases: [sensor-01-maintenance]
     volumes:
+      - sensor-01-data:/data
+      - case-clock:/clock:ro
       # Only the traffic. The originals next to it stay out of the sensor's reach.
       - type: bind
         source: ./.cache/demo/sensor-01/traffic
@@ -87,16 +102,35 @@ services:
   sensor-02:
     <<: *sensor
     environment:
+      <<: *hardware
       ARC_SENSOR_ID: sensor-02
       ARC_SENSOR_NAME: Engine Test Center
       ARC_INTAKE_URL: http://api:8001
+      ARC_MAINTENANCE_HOST: sensor-02-maintenance
+    networks:
+      default:
+      maintenance:
+        aliases: [sensor-02-maintenance]
     volumes:
+      - sensor-02-data:/data
+      - case-clock:/clock:ro
       - type: bind
         source: ./.cache/demo/sensor-02/traffic
         target: /traffic
         read_only: true
         bind:
           create_host_path: false
+
+  # Run once by "make start", before the app. The sensor's image comes first, because
+  # a new volume takes its owner from the first image that uses it.
+  clock:
+    profiles: [test]
+    image: agentic-root-cause-evals-sensor:local
+    command: [python, /cases/case_clock.py, start]
+    network_mode: none
+    volumes:
+      - ./cases:/cases:ro
+      - case-clock:/clock
 
   # Started only by the test targets in the Makefile.
   tests:
@@ -127,5 +161,26 @@ services:
         bind:
           create_host_path: false
 
+  # The same container for tests and planted faults that work on running sensors. It
+  # is the only one besides the sensors on the maintenance network.
+  live-tests:
+    extends:
+      service: tests
+    build: !reset null
+    networks: [default, maintenance]
+    # The sensors' group: it may add traffic, debug files and update files.
+    group_add: ["10001"]
+    volumes:
+      - case-clock:/clock
+      - sensor-01-data:/sensors/sensor-01
+      - sensor-02-data:/sensors/sensor-02
+
+networks:
+  maintenance:
+    internal: true
+
 volumes:
   api-data:
+  case-clock:
+  sensor-01-data:
+  sensor-02-data:

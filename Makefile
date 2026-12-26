@@ -6,6 +6,7 @@ COMPOSE := docker compose
 RUN_TESTS := $(COMPOSE) --profile test run --rm --no-deps --pull never
 DEMO := .cache/demo
 TRAFFIC := $(foreach n,01 02,$(DEMO)/sensor-$(n)/traffic/traffic.jsonl)
+SENSOR ?= sensor-01
 PLAYWRIGHT := playwright test -c tests/environment/playwright.config.ts
 
 export HOST_UID := $(shell id -u)
@@ -20,7 +21,7 @@ require-images = @for name in $(1); do \
 	done
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
-	test-smoke test check build-images test-image
+	test-smoke test check break build-images test-image
 
 doctor:
 	./scripts/doctor.sh
@@ -41,16 +42,19 @@ test-image:
 build: build-images
 	$(COMPOSE) build api console sensor-01
 
-# New traffic needs a fresh sensor, because a running one does not replay again.
+# New demo traffic needs a fresh sensor, because a sensor reads it only once.
 # The sensor's number is also its seed.
 $(TRAFFIC): $(DEMO)/sensor-%/traffic/traffic.jsonl: cases/generate_traffic.py | build-images
-	$(COMPOSE) rm --stop --force sensor-$*
+	@if docker volume inspect $(PROJECT)_sensor-$*-data >/dev/null 2>&1; then \
+		echo "The demo traffic changed, but sensor-$* still has its old data. Run: make clean"; \
+		exit 1; fi
 	mkdir -p $(DEMO)/sensor-$*
 	docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
 		-v "$(CURDIR)/cases:/cases:ro" -v "$(CURDIR)/$(DEMO)/sensor-$*:/demo" \
 		$(PROJECT)-sensor-deps:local python /cases/generate_traffic.py --seed $* --out /demo
 
 start: build $(TRAFFIC)
+	$(RUN_TESTS) clock
 	$(COMPOSE) up --detach --wait --wait-timeout 120 --no-build --pull never
 
 stop:
@@ -75,13 +79,18 @@ test-unit: test-image | evidence
 
 # Only this run sees the original demo files, for the independent entropy check.
 test-api: test-image start | evidence
-	$(RUN_TESTS) -e RUN_NAME=api -v "$(CURDIR)/$(DEMO):/demo:ro" tests $(PLAYWRIGHT) --project=api
+	$(RUN_TESTS) -e RUN_NAME=api -v "$(CURDIR)/$(DEMO):/demo:ro" live-tests $(PLAYWRIGHT) --project=api
 
 test-browser: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=browser tests $(PLAYWRIGHT) --project=browser
 
 test-smoke: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=smoke tests $(PLAYWRIGHT) --project=browser --grep @smoke
+
+# For example: make break FAULT=disk SENSOR=sensor-02. FAULT is disk, traffic or
+# entropy. The app must be running.
+break: test-image | evidence
+	@$(RUN_TESTS) live-tests python cases/plant_fault.py --fault "$(FAULT)" --sensor "$(SENSOR)"
 
 test: test-unit test-api test-browser
 
