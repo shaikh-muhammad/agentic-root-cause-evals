@@ -1,12 +1,12 @@
-"""Commands: "run" replays the traffic and stays up; "files" and "logs" print."""
+"""Commands: "run" replays the traffic, then reports; "files" and "logs" print."""
 
 import argparse
 import os
-import signal
 import sys
 from pathlib import Path
 
 from arc_sensor.replay import FILES_JSON, SENSOR_LOG, replay
+from arc_sensor.report import keep_reporting
 
 TRAFFIC_FILE = Path(os.environ.get("ARC_TRAFFIC_FILE", "/traffic/traffic.jsonl"))
 DATA_DIR = Path(os.environ.get("ARC_DATA_DIR", "/data"))
@@ -19,7 +19,12 @@ def main(argv: list[str] | None = None) -> None:
 
     if command == "run":
         replay(TRAFFIC_FILE, DATA_DIR)
-        signal.pause()
+        keep_reporting(
+            os.environ["ARC_INTAKE_URL"],
+            os.environ["ARC_SENSOR_ID"],
+            os.environ["ARC_SENSOR_NAME"],
+            DATA_DIR,
+        )
     elif not (DATA_DIR / FILES_JSON).exists():
         sys.exit("The sensor has not finished replaying its traffic.")
     else:

@@ -5,6 +5,7 @@ COMPOSE := docker compose
 # A test run never builds, pulls or starts anything by itself.
 RUN_TESTS := $(COMPOSE) --profile test run --rm --no-deps --pull never
 DEMO := .cache/demo
+TRAFFIC := $(foreach n,01 02,$(DEMO)/sensor-$(n)/traffic/traffic.jsonl)
 PLAYWRIGHT := playwright test -c tests/environment/playwright.config.ts
 
 export HOST_UID := $(shell id -u)
@@ -41,14 +42,15 @@ build: build-images
 	$(COMPOSE) build api console sensor-01
 
 # New traffic needs a fresh sensor, because a running one does not replay again.
-$(DEMO)/traffic/traffic.jsonl: cases/generate_traffic.py | build-images
-	$(COMPOSE) rm --stop --force sensor-01
-	mkdir -p $(DEMO)
+# The sensor's number is also its seed.
+$(TRAFFIC): $(DEMO)/sensor-%/traffic/traffic.jsonl: cases/generate_traffic.py | build-images
+	$(COMPOSE) rm --stop --force sensor-$*
+	mkdir -p $(DEMO)/sensor-$*
 	docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
-		-v "$(CURDIR)/cases:/cases:ro" -v "$(CURDIR)/$(DEMO):/demo" \
-		$(PROJECT)-sensor-deps:local python /cases/generate_traffic.py --seed 1 --out /demo
+		-v "$(CURDIR)/cases:/cases:ro" -v "$(CURDIR)/$(DEMO)/sensor-$*:/demo" \
+		$(PROJECT)-sensor-deps:local python /cases/generate_traffic.py --seed $* --out /demo
 
-start: build $(DEMO)/traffic/traffic.jsonl
+start: build $(TRAFFIC)
 	$(COMPOSE) up --detach --wait --wait-timeout 120 --no-build --pull never
 
 stop:
@@ -71,8 +73,9 @@ test-unit: test-image | evidence
 	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
+# Only this run sees the original demo files, for the independent entropy check.
 test-api: test-image start | evidence
-	$(RUN_TESTS) -e RUN_NAME=api tests $(PLAYWRIGHT) --project=api
+	$(RUN_TESTS) -e RUN_NAME=api -v "$(CURDIR)/$(DEMO):/demo:ro" tests $(PLAYWRIGHT) --project=api
 
 test-browser: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=browser tests $(PLAYWRIGHT) --project=browser

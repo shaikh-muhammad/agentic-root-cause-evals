@@ -1,13 +1,28 @@
 name: agentic-root-cause-evals
 
+x-sensor: &sensor
+  image: agentic-root-cause-evals-sensor:local
+  init: true
+  healthcheck:
+    # Fails until the replay is finished.
+    test: ["CMD", "python", "-m", "arc_sensor", "files"]
+    interval: 10s
+    timeout: 3s
+    retries: 3
+    start_period: 30s
+    start_interval: 1s
+
 services:
   api:
     build:
       context: .
       dockerfile: app/api/Dockerfile
     image: agentic-root-cause-evals-api:local
+    # Sensors report to port 8001, which stays inside the Docker network.
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - api-data:/data
     healthcheck:
       test:
         - CMD
@@ -44,27 +59,37 @@ services:
       start_interval: 1s
 
   sensor-01:
+    <<: *sensor
     build:
       context: .
       dockerfile: app/sensor/Dockerfile
-    image: agentic-root-cause-evals-sensor:local
-    init: true
+    environment:
+      ARC_SENSOR_ID: sensor-01
+      ARC_SENSOR_NAME: Wing Factory
+      ARC_INTAKE_URL: http://api:8001
     volumes:
       # Only the traffic. The originals next to it stay out of the sensor's reach.
       - type: bind
-        source: ./.cache/demo/traffic
+        source: ./.cache/demo/sensor-01/traffic
         target: /traffic
         read_only: true
         bind:
           create_host_path: false
-    healthcheck:
-      # Fails until the replay is finished.
-      test: ["CMD", "python", "-m", "arc_sensor", "files"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 30s
-      start_interval: 1s
+
+  # Runs the image that sensor-01 builds.
+  sensor-02:
+    <<: *sensor
+    environment:
+      ARC_SENSOR_ID: sensor-02
+      ARC_SENSOR_NAME: Engine Test Center
+      ARC_INTAKE_URL: http://api:8001
+    volumes:
+      - type: bind
+        source: ./.cache/demo/sensor-02/traffic
+        target: /traffic
+        read_only: true
+        bind:
+          create_host_path: false
 
   # Started only by the test targets in the Makefile.
   tests:
@@ -94,3 +119,6 @@ services:
         target: /work/evidence
         bind:
           create_host_path: false
+
+volumes:
+  api-data:
