@@ -202,3 +202,33 @@ The 12 in the brief are a draft. Shaikh chooses the final 12 on day 5.
 - Until 2027-01-03 at 4pm PT, plan usage counts at half the normal rate. Double
   any estimate that is used after that.
   https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion
+
+## Added on day 3 (2026-12-26)
+
+### 17. Tools and evidence
+
+- A repair the agent asks for is a proposal. In the experiment it is approved
+  automatically, and the log records the proposal and the approval.
+- Evidence is verified only if every cited line or reading exists and was shown
+  to the agent in that attempt.
+- The agent can see what each traffic source is, its usual rate and its rate now.
+- If an investigation ends without a fix or a report, the case is Escalated.
+
+### 18. Approvals in the console
+
+- The console plays back a saved attempt. An approval there is recorded, but it
+  runs nothing on the two demo sensors.
+- Repairs run for real while recording, and again in `make replay`.
+
+### 19. Sensor limits to state in the README
+
+- The sensor deletes only old debug and update files by itself, never a
+  collected file.
+- With certificate checks turned off, a sensor looks Healthy but its connection
+  is "Not verified". The API accepts such a report from inside the Docker network.
+- The compressed-file exception to alerts trusts the type the sender gives.
+
+### 20. The day 2 check
+
+The brief asks for all six faults to be triggered by hand. Automated tests did it
+instead: they plant each fault and check the console. Nobody repeated it by hand.

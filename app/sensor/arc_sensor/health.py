@@ -3,6 +3,8 @@
 A wrong entropy score fails no check: the sensor cannot know that it is wrong.
 """
 
+from datetime import UTC, datetime
+
 from arc_sensor import certificates, clock, rules, upgrades
 from arc_sensor.store import Store
 
@@ -39,6 +41,42 @@ def health(store: Store) -> dict:
             _certificate(store),
             _link(store),
         ],
+    }
+
+
+def traffic(store: Store, known: dict[str, dict]) -> dict:
+    """What each source sent. The same 5 minutes as the dropped traffic check.
+
+    The busiest second can be older, so a burst can still be seen later.
+    """
+    now = int(store.now().timestamp())
+    sources = {source: _source(source, about) for source, about in known.items()}
+    for row in store.traffic_seconds():
+        source = sources.setdefault(row["source"], _source(row["source"], {}))
+        counts = {name: row[name] for name in ("processed", "dropped", "limited")}
+        if rules.is_recent(row["second"], now):
+            for name, count in counts.items():
+                source[name] += count
+        pieces = sum(counts.values())
+        if source["busiest"] is None or pieces > source["busiest"]["pieces"]:
+            moment = datetime.fromtimestamp(row["second"], UTC)
+            source["busiest"] = {"pieces": pieces, "time": clock.text(moment)}
+    return {
+        "capacity": store.settings()["capacity"],
+        "real_capacity": store.hardware.real_capacity,
+        "sources": list(sources.values()),
+    }
+
+
+def _source(source: str, about: dict) -> dict:
+    return {
+        "source": source,
+        "name": about.get("name"),
+        "usual_per_second": about.get("usual_per_second"),
+        "processed": 0,
+        "dropped": 0,
+        "limited": 0,
+        "busiest": None,
     }
 
 

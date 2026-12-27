@@ -30,6 +30,7 @@ export const diskFiles = (id: string) => read(id, "/files");
 export const allLogs = (id: string) => read(id, "/logs?lines=999999999");
 export const version = (id: string) => read(id, "/version");
 export const certificate = (id: string) => read(id, "/certificate");
+export const traffic = (id: string) => read(id, "/traffic");
 export const changeSettings = (id: string, body: object) => change(id, "/settings", body);
 export const deleteFile = (id: string, path: string) => change(id, "/delete", { path });
 
@@ -174,7 +175,7 @@ export function putBackAfterEachTest(id: string) {
 
   test.afterEach(async ({ request }) => {
     // Nothing the sensor holds may say that a fault was planted.
-    const held = [allLogs, diskFiles, version, certificate, settings];
+    const held = [allLogs, diskFiles, version, certificate, settings, traffic];
     const text = JSON.stringify(await Promise.all(held.map((read) => read(id))));
     expect.soft(text).not.toMatch(/fault|plant|break/i);
     await putBack(request, id, before);

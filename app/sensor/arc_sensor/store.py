@@ -314,6 +314,15 @@ class Store:
     def file_rows(self) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM files ORDER BY number").fetchall()
 
+    # Traffic
+
+    def traffic_seconds(self) -> list[sqlite3.Row]:
+        """What reached the sensor, by second and source. Lost pieces never did."""
+        return self.db.execute(
+            "SELECT second, source, processed, dropped, limited FROM traffic_seconds "
+            "WHERE processed + dropped + limited > 0 ORDER BY second, source"
+        ).fetchall()
+
     # Disk
 
     def disk_files(self) -> dict[str, os.stat_result]:

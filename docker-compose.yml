@@ -194,6 +194,8 @@ services:
       - ./app/web:/work/app/web:ro
       - ./app/sensor:/work/app/sensor:ro
       - ./cases:/work/cases:ro
+      - ./agent:/work/agent:ro
+      - ./RUNBOOK.md:/work/RUNBOOK.md:ro
       - ./tests:/work/tests:ro
       - ./pyproject.toml:/work/pyproject.toml:ro
       - type: bind
@@ -220,6 +222,39 @@ services:
       - sensor-02-certificate:/certificates/sensor-02
       - sensor-01-data:/sensors/sensor-01
       - sensor-02-data:/sensors/sensor-02
+
+  # The repair agent's only way to a sensor: an MCP server on stdin and stdout, for one
+  # attempt. It reaches the maintenance ports and nothing else. An attempt with the
+  # runbook also needs these options of "docker compose run":
+  #   -e ARC_RUNBOOK=yes -v "$PWD/RUNBOOK.md:/runbook/RUNBOOK.md:ro"
+  agent-tools:
+    profiles: [agent]
+    image: agentic-root-cause-evals-tests:local
+    pull_policy: never
+    command: [python, -m, agent.tools]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /srv
+    networks: [maintenance]
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      ARC_SENSOR_ID: ${ARC_SENSOR_ID:-sensor-01}
+      # "automatic" approves every proposal. Without it, no repair runs.
+      ARC_APPROVER: ${ARC_APPROVER:-}
+    volumes:
+      - ./agent/tools:/srv/agent/tools:ro
+      - case-clock:/clock:ro
+      # A new, empty folder for each attempt. The server never overwrites a log.
+      - type: bind
+        source: ${ARC_LOG_DIR:-./evidence/attempt}
+        target: /log
+        bind:
+          create_host_path: false
 
 networks:
   maintenance:

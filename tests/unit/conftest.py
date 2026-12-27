@@ -1,4 +1,7 @@
+import json
+import threading
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 import arc_api.certificates
 import arc_api.clock
@@ -7,7 +10,13 @@ import arc_sensor.clock
 import authority
 import case_clock
 import pytest
+from arc_sensor import maintenance
+from arc_sensor.store import Store
 from sensor_kit import Sensor
+
+from agent.tools.attempt import Attempt
+from agent.tools.sensor import Sensor as AgentSensor
+from agent.tools.sensor import read_clock
 
 
 @pytest.fixture(autouse=True)
@@ -56,3 +65,52 @@ def sensor(tmp_path):
     sensor = Sensor(tmp_path)
     yield sensor
     sensor.store.db.close()
+
+
+SOURCES = {"10.0.0.1": {"name": "Office file server", "usual_per_second": 2}}
+
+
+@pytest.fixture
+def maintenance_url(sensor, tmp_path, monkeypatch):
+    """The sensor's real maintenance service, on this machine."""
+    sources = tmp_path / "sources.json"
+    sources.write_text(json.dumps(SOURCES))
+    monkeypatch.setattr(maintenance, "SOURCES_FILE", sources)
+    monkeypatch.setattr(maintenance, "PORT", 0)
+    server = maintenance.serve(
+        "127.0.0.1",
+        lambda: Store(sensor.data_dir, sensor.hardware),
+        lambda service: service == "analysis",
+    )
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture
+def new_attempt(maintenance_url, case_clock_file, tmp_path):
+    """Makes attempts on the sensor. Each has a log of its own, read with events()."""
+    attempts = []
+
+    def make(**changes):
+        log_file = tmp_path / f"attempt-{len(attempts) + 1}.jsonl"
+        attempt = Attempt(
+            **{
+                "sensor_id": "sensor-01",
+                "sensor": AgentSensor(maintenance_url),
+                "clock": partial(read_clock, case_clock_file),
+                "log_file": log_file,
+                "approver": "automatic",
+                **changes,
+            }
+        )
+        attempt.events = lambda: [
+            json.loads(line) for line in log_file.read_text().splitlines()
+        ]
+        attempts.append(attempt)
+        return attempt
+
+    yield make
+    for attempt in attempts:
+        attempt.close()

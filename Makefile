@@ -60,10 +60,10 @@ start: build $(TRAFFIC)
 	$(COMPOSE) up --detach --wait --wait-timeout 120 --no-build --pull never
 
 stop:
-	$(COMPOSE) --profile test stop
+	$(COMPOSE) --profile test --profile agent stop
 
 clean:
-	$(COMPOSE) --profile test down --volumes --remove-orphans
+	$(COMPOSE) --profile test --profile agent down --volumes --remove-orphans
 
 # Created here, so that Docker never creates it as root.
 evidence:
@@ -76,7 +76,7 @@ lint: test-image | evidence
 		&& tsc --noEmit -p tests/environment/tsconfig.json'
 
 test-unit: test-image | evidence
-	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov-report=term \
+	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov=agent.tools --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
 # Only these three runs see the original demo files, for the independent entropy check.
