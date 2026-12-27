@@ -23,7 +23,8 @@ require-images = @for name in $(1); do \
 	done
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
-	test-smoke test check break build-images test-image attempt-images rehearse replay
+	test-smoke test check break build-images test-image attempt-images \
+	record-practice rehearse replay
 
 doctor:
 	./scripts/doctor.sh
@@ -102,6 +103,10 @@ break: test-image | evidence
 		$(if $(START_VERSION),--start-version "$(START_VERSION)")
 
 # An attempt has a sensor of its own, and never touches the app or its data.
+#   CASE        for example practice-01
+#   CONDITION   without_runbook, with_runbook or both
+# The one setting for the model that the agent uses.
+MODEL ?= claude-haiku-5-5
 CONDITION ?= both
 FROM ?= results
 PAUSE ?= 0
@@ -109,9 +114,14 @@ PAUSE ?= 0
 attempt-images: build-images test-image
 	$(COMPOSE) build api sensor-01
 
-# A scripted investigation, with no AI. It saves only in .cache/rehearsals/.
-rehearse: attempt-images
-	@CASE="$(CASE)" CONDITION="$(CONDITION)" ./scripts/rehearse.sh
+# Uses a Claude plan, so it asks first. It builds the images itself, after its checks.
+# Ctrl+C once finishes the attempt and then stops.
+record-practice:
+	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model "$(MODEL)"
+
+# The same with a script in place of Claude. It saves only in .cache/rehearsals/.
+rehearse:
+	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model none --rehearse
 
 # Repeats every saved attempt at a case, with no AI and no network. For example:
 #   make replay CASE=practice-01

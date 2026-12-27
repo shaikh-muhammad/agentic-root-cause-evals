@@ -1,13 +1,17 @@
 """Stands in for the claude command in a rehearsal. It is a script, not an AI.
 
 It starts the tool server from the same MCP config, and plays one investigation: it
-finds the changed setting, puts it back, confirms that on a new file and reports.
+finds the changed setting, puts it back, confirms that on a new file and reports. It
+prints what Claude Code would print, but every message says that it is scripted.
 """
 
 import argparse
 import json
+import os
 import re
 import subprocess
+import sys
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
@@ -102,20 +106,94 @@ class Server:
         self._process.wait(timeout=30)
 
 
-def main() -> None:
+class Stream:
+    """Prints messages in Claude Code's format, each marked as scripted."""
+
+    def __init__(self, model: str) -> None:
+        self._model, self._turns = model, 0
+        self._session = str(uuid.uuid4())
+
+    def send(self, type_: str, **fields: object) -> None:
+        ids = {"session_id": self._session, "uuid": str(uuid.uuid4())}
+        message = {"type": type_, "scripted": True, **fields, **ids}
+        print(json.dumps(message), flush=True)
+
+    def first(self, tools: list[str], version: str) -> None:
+        self.send(
+            "system",
+            subtype="init",
+            cwd=os.getcwd(),
+            tools=tools,
+            mcp_servers=[{"name": "sensor", "status": "connected"}],
+            model=self._model,
+            apiKeySource="none",
+            claude_code_version=version,
+            permissionMode="default",
+        )
+
+    def answer(self, block: dict) -> None:
+        self._turns += 1
+        message = {"role": "assistant", "model": self._model, "content": [block]}
+        self.send("assistant", message=message)
+
+    def tool_result(self, id_: str, text: str, is_error: bool) -> None:
+        block = {"type": "tool_result", "tool_use_id": id_, "is_error": is_error}
+        content = [{**block, "content": [{"type": "text", "text": text}]}]
+        self.send("user", message={"role": "user", "content": content})
+
+    def end(self, text: str) -> None:
+        self.answer({"type": "text", "text": text})
+        nothing = dict.fromkeys(("input_tokens", "output_tokens"), 0)
+        self.send(
+            "result",
+            subtype="success",
+            is_error=False,
+            num_turns=self._turns,
+            result=text,
+            usage=nothing,
+        )
+
+
+def read_options(arguments: list[str] | None = None) -> argparse.Namespace:
+    """Exactly the options that the recorder gives Claude Code. Any other stops it."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    for name in ("--restricted", "--strict-mcp-config", "--no-session-persistence"):
+        parser.add_argument(name, action="store_true", required=True)
+    parser.add_argument("--verbose", action="store_true", required=True)
+    parser.add_argument("-p", dest="text", required=True)
+    parser.add_argument("--tools", choices=[""], required=True)
     parser.add_argument("--mcp-config", type=Path, required=True)
-    config = json.loads(parser.parse_args().mcp_config.read_text(encoding="utf-8"))
+    parser.add_argument("--allowedTools", choices=["mcp__sensor__*"], required=True)
+    parser.add_argument("--system-prompt-file", type=Path, required=True)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--max-turns", type=int, required=True)
+    parser.add_argument("--output-format", choices=["stream-json"], required=True)
+    return parser.parse_args(arguments)
+
+
+def main() -> None:
+    options = read_options()
+    if os.listdir():
+        sys.exit("The folder is not empty.")
+    if not options.text or not options.system_prompt_file.read_text(encoding="utf-8"):
+        sys.exit("There is no text or no prompt.")
+    config = json.loads(options.mcp_config.read_text(encoding="utf-8"))
     sensor = config["mcpServers"]["sensor"]
-    server = Server([sensor["command"], *sensor["args"]])
+    server, stream = Server([sensor["command"], *sensor["args"]]), Stream(options.model)
+    tools = [tool["name"] for tool in server.ask("tools/list", {})["tools"]]
+    stream.first([f"mcp__sensor__{tool}" for tool in tools], "scripted")
 
     def call(tool: str, arguments: dict) -> str:
+        id_ = f"toolu_scripted{uuid.uuid4().hex[:8]}"
+        name = f"mcp__sensor__{tool}"
+        stream.answer({"type": "tool_use", "id": id_, "name": name, "input": arguments})
         result = server.ask("tools/call", {"name": tool, "arguments": arguments})
         text = result["content"][0]["text"]
-        print(f"scripted: {tool} {json.dumps(arguments)}: {text.splitlines()[0]}")
+        stream.tool_result(id_, text, result.get("isError", False))
         return text
 
-    investigate(call, [tool["name"] for tool in server.ask("tools/list", {})["tools"]])
+    investigate(call, tools)
+    stream.end("This was a scripted rehearsal.")
     server.close()
 
 
