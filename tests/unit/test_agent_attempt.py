@@ -177,7 +177,7 @@ def test_the_4th_search_is_refused_and_searches_use_no_checks(new_attempt):
 
     refused = attempt.call("search_runbook", {"words": "disk"})
 
-    assert refused.text == "All 3 searches are used. Finish your report now."
+    assert refused.text == "All 3 searches are used. Continue without the runbook."
     assert [e.get("heading") for e in attempt.events()[1:]] == [
         "Disk full",
         None,

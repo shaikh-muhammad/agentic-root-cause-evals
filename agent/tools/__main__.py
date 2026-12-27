@@ -3,6 +3,7 @@
 ARC_SENSOR_ID   the sensor
 ARC_RUNBOOK     yes or no. It must agree with whether the runbook file is there
 ARC_APPROVER    automatic, or empty: then nothing is approved and no repair runs
+ARC_HELPER_URL  what moves a held case clock. Without it, the clock runs by itself
 """
 
 import os
@@ -26,6 +27,7 @@ def attempt_from(environment: Mapping[str, str]) -> Attempt:
     url = environment.get("ARC_MAINTENANCE_URL", f"http://{sensor_id}-maintenance:9000")
     clock_file = Path(environment.get("ARC_CLOCK_FILE", "/clock/clock.json"))
     approver = environment.get("ARC_APPROVER", "")
+    helper_url = environment.get("ARC_HELPER_URL")
     if approver not in ("", "automatic"):
         sys.exit(f"There is no approver {approver!r}.")
     return Attempt(
@@ -35,6 +37,7 @@ def attempt_from(environment: Mapping[str, str]) -> Attempt:
         log_file=Path(environment.get("ARC_LOG_FILE", "/log/log.jsonl")),
         runbook=_runbook(environment),
         approver=approver or None,
+        helper=Sensor(helper_url) if helper_url else None,
     )
 
 

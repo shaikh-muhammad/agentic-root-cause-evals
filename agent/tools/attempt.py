@@ -21,6 +21,14 @@ from agent.tools.readings import Line, escape, quote
 from agent.tools.runbook import Runbook
 from agent.tools.sensor import NoAnswer, Refused, Sensor, utc_text
 
+NO_ANSWER = "The sensor did not answer."
+# Without the runbook the work can go on, so a used-up search must not end it.
+AT_LIMIT = {
+    "check": "Finish your report now.",
+    "repair": "Finish your report now.",
+    "search": "Continue without the runbook.",
+}
+
 
 @dataclass(frozen=True)
 class Result:
@@ -54,9 +62,13 @@ class Attempt:
         log_file: Path,
         runbook: Runbook | None = None,
         approver: str | None = None,
+        helper: Sensor | None = None,
     ) -> None:
-        """The approver approves every proposal. Without one, no repair ever runs."""
-        self._sensor, self._clock = sensor, clock
+        """The approver approves every proposal. Without one, no repair ever runs.
+
+        The helper moves a held case clock. Without one, the clock runs by itself.
+        """
+        self._sensor, self._clock, self._helper = sensor, clock, helper
         self._runbook, self._approver = runbook, approver
         self.tools = [
             tool for tool in TOOLS if tool.kind != "search" or runbook is not None
@@ -98,9 +110,12 @@ class Attempt:
         if tool.kind in LIMITS:
             limit, kind = LIMITS[tool.kind], PLURAL[tool.kind]
             if self._used[tool.kind] >= limit:
-                text = f"All {limit} {kind} are used. Finish your report now."
+                text = f"All {limit} {kind} are used. {AT_LIMIT[tool.kind]}"
                 return refuse("limit", text)
             self._used[tool.kind] += 1
+            if not self._helped("/step"):
+                more = {"no_answer": True}
+                return self._end("call", name, arguments, NO_ANSWER, False, **more)
 
         problem = _problem(tool, arguments)
         if tool.kind == "report":
@@ -117,6 +132,15 @@ class Attempt:
             return self._propose(name, arguments)
         return self._check(name, arguments)
 
+    def _helped(self, path: str) -> bool:
+        """/step lets case time pass before a call, /settle ends a repair's effects."""
+        if self._helper is not None:
+            try:
+                self._helper.post(path, {})
+            except NoAnswer, Refused:
+                return False
+        return True
+
     # Checks
 
     def _check(self, name: str, arguments: dict) -> Result:
@@ -126,8 +150,8 @@ class Attempt:
             text = f"The sensor refused: {escape(str(error))}"
             return self._end("call", name, arguments, text, False)
         except NoAnswer:
-            text = "The sensor did not answer."
-            return self._end("call", name, arguments, text, False, no_answer=True)
+            more = {"no_answer": True}
+            return self._end("call", name, arguments, NO_ANSWER, False, **more)
         text = "\n".join([*intro, *map(str, lines)])
         shown = [line.id for line in lines]
         result = self._end("call", name, arguments, text, shown=shown)
@@ -191,9 +215,13 @@ class Attempt:
         ok, text = True, f"Proposal {number} was approved and run. "
         try:
             text += f"The sensor answered: {self._repair(name, arguments)}"
+            answered = True
         except Refused as error:
             ok, text = False, f"{text}The sensor refused: {escape(str(error))}"
+            answered = True
         except NoAnswer:
+            answered = False
+        if not (answered and self._helped("/settle")):
             ok, more["no_answer"] = False, True
             text = (
                 f"Proposal {number} was approved, but the sensor did not answer. It is "

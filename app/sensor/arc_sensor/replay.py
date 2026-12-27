@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 import sqlite3
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -22,16 +21,17 @@ from arc_sensor.upgrades import notice_changes
 
 STARTING_TRAFFIC = "starting traffic"
 SECONDS_BETWEEN_LOOKS = 1
+# Next to the disk. It is only written while the case clock is held.
+ROUND_DONE = "rounds/analysis"
 SECONDS_PER_DAY = 24 * 60 * 60
 
 
 def keep_collecting(store: Store, traffic_file: Path) -> None:
     replay(store, traffic_file)
-    while True:
+    for _ in clock.rounds(SECONDS_BETWEEN_LOOKS, store.disk.parent / ROUND_DONE):
         look_after_disk(store)
         notice_changes(store)
         read_inbox(store)
-        time.sleep(SECONDS_BETWEEN_LOOKS)
 
 
 def replay(store: Store, traffic_file: Path) -> None:

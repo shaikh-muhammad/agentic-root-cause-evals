@@ -23,7 +23,7 @@ require-images = @for name in $(1); do \
 	done
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
-	test-smoke test check break build-images test-image
+	test-smoke test check break build-images test-image attempt-images rehearse replay
 
 doctor:
 	./scripts/doctor.sh
@@ -76,7 +76,7 @@ lint: test-image | evidence
 		&& tsc --noEmit -p tests/environment/tsconfig.json'
 
 test-unit: test-image | evidence
-	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov=agent.tools --cov-report=term \
+	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov=agent --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
 # Only these three runs see the original demo files, for the independent entropy check.
@@ -100,6 +100,23 @@ break: test-image | evidence
 	@$(RUN_TESTS) live-tests python cases/plant_fault.py --fault "$(FAULT)" --sensor "$(SENSOR)" \
 		--link "$(LINK)" --blocker "$(BLOCKER)" \
 		$(if $(START_VERSION),--start-version "$(START_VERSION)")
+
+# An attempt has a sensor of its own, and never touches the app or its data.
+CONDITION ?= both
+FROM ?= results
+PAUSE ?= 0
+
+attempt-images: build-images test-image
+	$(COMPOSE) build api sensor-01
+
+# A scripted investigation, with no AI. It saves only in .cache/rehearsals/.
+rehearse: attempt-images
+	@CASE="$(CASE)" CONDITION="$(CONDITION)" ./scripts/rehearse.sh
+
+# Repeats every saved attempt at a case, with no AI and no network. For example:
+#   make replay CASE=practice-01
+replay: attempt-images
+	@CASE="$(CASE)" FROM="$(FROM)" PAUSE="$(PAUSE)" ./scripts/replay.sh
 
 test: test-unit test-api test-browser
 

@@ -49,9 +49,13 @@ def _message(error: urllib.error.HTTPError) -> str:
 
 
 def read_clock(file: Path) -> str:
-    """The case time now. The file holds a case time and the real moment it was set."""
+    """The case time now. The file holds a case time and the real moment it was set.
+
+    A held clock has no real moment, and stands still.
+    """
     clock = json.loads(file.read_text(encoding="utf-8"))
-    passed = timedelta(seconds=time.time() - clock["real_time"])
+    held = clock["real_time"] is None
+    passed = timedelta(seconds=0 if held else time.time() - clock["real_time"])
     now = datetime.fromisoformat(clock["case_time"]).astimezone(UTC) + passed
     return utc_text(now)
 

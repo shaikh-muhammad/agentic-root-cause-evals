@@ -130,6 +130,8 @@ port on a real appliance. Faults never cut it.
   report. That report is graded normally.
 - `--max-turns` is 30, not the 25 in the brief, so the turn limit doesn't cut
   off an attempt that uses every allowed check, search and repair.
+- The search limit is different: the agent is told to continue without the
+  runbook, because a used-up search must not end the work.
 
 ### 14. Hand scoring and the judge
 
