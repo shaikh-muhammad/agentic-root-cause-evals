@@ -21,6 +21,9 @@ from agent.tools.attempt import Attempt
 from agent.tools.runbook import Runbook
 from agent.tools.sensor import Sensor, read_clock
 
+# Claude Code puts this before the name of each tool of this server.
+PREFIX = "mcp__sensor__"
+
 
 def attempt_from(environment: Mapping[str, str]) -> Attempt:
     sensor_id = environment["ARC_SENSOR_ID"]
@@ -51,6 +54,15 @@ def _runbook(environment: Mapping[str, str]) -> Runbook | None:
     return Runbook(file.read_text(encoding="utf-8")) if wanted == "yes" else None
 
 
+def without_prefix(name: str, arguments: dict | None) -> dict | None:
+    """A report whose proposal names the tool as the server does. The rest stays."""
+    proposal = (arguments or {}).get("proposal") if name == "report" else None
+    if not isinstance(proposal, dict) or not isinstance(proposal.get("tool"), str):
+        return arguments
+    tool = proposal["tool"].removeprefix(PREFIX)
+    return {**arguments, "proposal": {**proposal, "tool": tool}}
+
+
 def server_for(attempt: Attempt) -> Server:
     async def list_tools(context, params) -> types.ListToolsResult:
         return types.ListToolsResult(
@@ -67,7 +79,8 @@ def server_for(attempt: Attempt) -> Server:
     async def call_tool(context, params) -> types.CallToolResult:
         # Not in a thread, on purpose: calls run one after the other, and a client that
         # stops waiting cannot interrupt one before it is logged.
-        result = attempt.call(params.name, params.arguments)
+        arguments = without_prefix(params.name, params.arguments)
+        result = attempt.call(params.name, arguments)
         return types.CallToolResult(
             content=[types.TextContent(type="text", text=result.text)],
             is_error=not result.ok,

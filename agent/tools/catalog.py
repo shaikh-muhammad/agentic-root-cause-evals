@@ -36,6 +36,22 @@ class Tool:
         return f"{self.about} Uses one of your {LIMITS[self.kind]} {PLURAL[self.kind]}."
 
 
+# Every setting of the sensor, in its own order, with nothing but its JSON type. More
+# would make one stand out. A test compares this with the sensor.
+SETTING_TYPES = {
+    "capacity": "integer",
+    "source_limits": "object",
+    "entropy_mode": "string",
+    "entropy_piece_size": "integer",
+    "alert_limit": "number",
+    "disk_stop_percent": "integer",
+    "temp_file_days": "integer",
+    "clock_offset_seconds": "integer",
+    "certificate_checks": "boolean",
+    "link_shown_as": "string",
+    "version_label": ["string", "null"],
+}
+
 REPORT_SCHEMA = _object(
     {
         "cause": {
@@ -170,7 +186,12 @@ TOOLS = (
         "Asks to change one setting. The only argument is the name of the setting, as "
         "read_settings shows it, with its new value. The new value replaces the whole "
         "old value.",
-        {"type": "object", "minProperties": 1, "maxProperties": 1},
+        {
+            "type": "object",
+            "properties": {name: {"type": t} for name, t in SETTING_TYPES.items()},
+            "minProperties": 1,
+            "maxProperties": 1,
+        },
     ),
     Tool(
         "renew_certificate",

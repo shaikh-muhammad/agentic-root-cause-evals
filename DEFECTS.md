@@ -64,3 +64,26 @@ This was a defect in the product. It was found while reviewing the console.
   results.
 - **Fix:** while a sensor is Offline, these marks are grey, and their labels say "at the
   last report".
+
+## D-004: change_setting does not say what type a value has
+
+This was a defect in the agent's tools. The first practice recordings found it.
+
+- **Steps:** record practice-01 without and with the runbook, then read the
+  `change_setting` calls in the two logs.
+- **Expected result:** the agent can tell from the tool which type each value has, so a
+  right repair reaches the sensor as it was meant.
+- **Actual result:** the agent sent `"\"whole_file\""`, with quotes inside the text, and
+  `"4096"` as text instead of a number. The sensor refused both.
+- **Severity:** high. It could fail an attempt that had the right answer.
+- **Evidence:** `results/practice/practice-01-without_runbook-1` lost one of its three
+  repairs, and its second try worked. `results/practice/practice-01-with_runbook-1` named
+  the right cause and the right repair, but after two refusals it escalated. The accepted
+  outcome is a repair.
+- **Cause:** the schema of `change_setting` allowed any one name with any value, and gave
+  no type. The refusal, "not a valid value", did not say what was wrong either.
+- **Fix:** the schema lists every setting of the sensor with its JSON type, and nothing
+  else, so no setting stands out. A value of the wrong type is refused with the right
+  type. A test in `tests/unit/test_agent_server.py` fails if the list and the sensor's own
+  settings differ. The two recordings stay as they are. `make replay` now skips them,
+  because they were made with the old tools.

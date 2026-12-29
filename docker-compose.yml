@@ -181,8 +181,9 @@ services:
     # The host user, so nothing in evidence/ is owned by root.
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     init: true
-    # In memory, because tests make keys and certificates there.
-    tmpfs: [/tmp]
+    # In memory, because tests make keys and certificates there. "exec", because a test
+    # puts a stand-in for Docker there.
+    tmpfs: ["/tmp:exec"]
     shm_size: 1gb
     working_dir: /work
     environment:
@@ -196,6 +197,7 @@ services:
       - ./cases:/work/cases:ro
       - ./agent:/work/agent:ro
       - ./RUNBOOK.md:/work/RUNBOOK.md:ro
+      - ./scripts:/work/scripts:ro
       - ./tests:/work/tests:ro
       - ./pyproject.toml:/work/pyproject.toml:ro
       - type: bind

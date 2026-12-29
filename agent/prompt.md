@@ -14,6 +14,7 @@ After a repair, check that it worked before you say so.
 - You have 15 checks and 3 repairs. If you have the search_runbook tool, you also
   have 3 searches. A call that fails counts too. When you have no checks or repairs
   left that you need, finish your report.
+- If you have the search_runbook tool, use it before you decide what to do.
 - Calling a repair tool proposes that repair. The answer says whether it was
   approved and what the sensor did.
 - Each line that a tool shows starts with an ID in square brackets, for example

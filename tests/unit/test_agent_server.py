@@ -62,12 +62,109 @@ def test_descriptions_give_no_hints():
     for tool in TOOLS:
         shown = f"{tool.description} {json.dumps(tool.schema)}"
         # An example with a real setting could be the answer to a case. The name
-        # "capacity" is also a normal word, which read_traffic needs.
-        named = [name for name in SETTINGS if name in shown and name != "capacity"]
+        # "capacity" is also a normal word, which read_traffic needs. The schema of
+        # change_setting names every setting alike, which the next test checks.
+        text = tool.description if tool.name == "change_setting" else shown
+        named = [name for name in SETTINGS if name in text and name != "capacity"]
         assert not named, tool.name
         if tool.kind == "report":
             shown = tool.description  # Its causes have to name the faults.
         assert not re.search(rf"\b({words})", shown, re.IGNORECASE), tool.name
+
+
+VALUES = {
+    "string": ["x"],
+    "integer": [0, 1, 90],
+    "number": [0.5],
+    "boolean": [True, False],
+    "object": [{}],
+    "array": [[]],
+    "null": [None],
+}
+
+
+def types_that_the_sensor_takes(setting):
+    """Found by trying values of every JSON type."""
+    default, is_valid = SETTINGS[setting]
+    found = {name for name, values in VALUES.items() if any(map(is_valid, values))}
+    # A setting can take only a few words. Its default is one of them.
+    if isinstance(default, str):
+        found.add("string")
+    # Every whole number is a number too.
+    return found - {"integer"} if "number" in found else found
+
+
+def test_change_setting_lists_the_sensors_own_settings_with_only_their_types(
+    new_attempt,
+):
+    listed = ask(new_attempt(), lambda client: client.list_tools())
+    [schema] = [t.input_schema for t in listed.tools if t.name == "change_setting"]
+
+    properties = schema.pop("properties")
+    assert schema == {"type": "object", "minProperties": 1, "maxProperties": 1}
+    # In the order of read_settings, so that none stands out.
+    assert list(properties) == list(SETTINGS)
+    for name, shown in properties.items():
+        assert list(shown) == ["type"], name
+        types = shown["type"] if isinstance(shown["type"], list) else [shown["type"]]
+        assert set(types) == types_that_the_sensor_takes(name), name
+
+
+def test_a_value_of_the_wrong_type_is_refused_with_the_right_type(sensor, new_attempt):
+    attempt = new_attempt()
+
+    refused = attempt.call("change_setting", {"entropy_piece_size": "256"})
+
+    assert not refused.ok
+    assert "entropy_piece_size: '256' is not of type 'integer'" in refused.text
+    assert attempt.call("change_setting", {"entropy_piece_size": 256}).ok
+    assert sensor.store.settings()["entropy_piece_size"] == 256
+
+
+REPORT = {
+    "cause": "unknown",
+    "evidence": ["mcp__sensor__change_setting"],
+    "action": "none",
+    "proposal": None,
+    "check_first": "mcp__sensor__change_setting",
+    "claim": "not_fixed",
+}
+
+
+@pytest.mark.req("R16")
+@pytest.mark.parametrize(
+    ("named", "saved"),
+    [
+        ("mcp__sensor__change_setting", "change_setting"),
+        ("change_setting", "change_setting"),
+        ("mcp__other__change_setting", "mcp__other__change_setting"),
+    ],
+)
+def test_the_proposal_names_the_tool_without_the_prefix(new_attempt, named, saved):
+    """Claude Code adds the prefix to the names of the tools. Nothing else changes."""
+    attempt = new_attempt()
+    arguments = {"version_label": "mcp__sensor__x"}
+    report = {**REPORT, "proposal": {"tool": named, "arguments": arguments}}
+
+    answer = ask(attempt, lambda client: client.call_tool("report", report))
+
+    assert not answer.is_error
+    assert attempt.events()[-1]["report"] == {
+        **report,
+        "proposal": {"tool": saved, "arguments": arguments},
+        "evidence_verified": False,
+    }
+
+
+@pytest.mark.parametrize("proposal", ["mcp__sensor__x", {"tool": 1}, [], {}])
+def test_a_malformed_proposal_still_reaches_the_attempt(new_attempt, proposal):
+    attempt = new_attempt()
+    report = {**REPORT, "proposal": proposal}
+
+    answer = ask(attempt, lambda client: client.call_tool("report", report))
+
+    assert answer.is_error
+    assert attempt.events()[-1]["arguments"] == report
 
 
 @pytest.mark.req("R18")

@@ -123,7 +123,9 @@ record-practice:
 rehearse:
 	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model none --rehearse
 
-# Repeats every saved attempt at a case, with no AI and no network. For example:
+# Repeats every saved attempt at a case, with no AI and no network. It skips those that
+# were made with other tools, or another prompt, runbook or case. It needs only Git, Make
+# and Docker. For example:
 #   make replay CASE=practice-01
 replay: attempt-images
 	@CASE="$(CASE)" FROM="$(FROM)" PAUSE="$(PAUSE)" ./scripts/replay.sh
