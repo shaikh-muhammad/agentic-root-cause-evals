@@ -4,6 +4,7 @@
 #   start ID CASE_FILE          new volumes, a held clock, the sensor and its fault
 #   tools ID RUNBOOK            the agent's tool server, on stdin and stdout
 #   replay ID RUNBOOK LOG       repeats the calls in a saved log
+#   baseline ID                 handles the case with fixed rules, and no runbook
 #   remove ID                   removes all of it, also after a failed start
 #
 # ID is 8 random characters, 0 to 9 and a to f. RUNBOOK is yes or no.
@@ -63,6 +64,10 @@ case $action in
     compose "${run[@]}" -T "${options[@]}" -e ARC_REPLAY_PAUSE="${PAUSE:-0}" \
       -v "$PWD/agent/replay.py:/srv/agent/replay.py:ro" -v "$log:/saved/log.jsonl:ro" \
       agent-tools python -m agent.replay </dev/null
+    ;;
+  baseline)
+    compose "${run[@]}" -T -v "$PWD/agent/baseline.py:/srv/agent/baseline.py:ro" \
+      agent-tools python -m agent.baseline </dev/null
     ;;
   remove)
     # Down needs the folder's name, but not the folder.

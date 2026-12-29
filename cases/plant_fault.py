@@ -3,6 +3,8 @@
 The sensor gets only ordinary files, traffic, settings and certificates, and its link
 can change. Nothing in them may say that a fault was planted.
 
+"none" plants nothing, for an attempt with a healthy sensor.
+
 With --start-version, the sensor first becomes one that runs that version and never ran
 another. No maintenance call can do that.
 """
@@ -172,6 +174,7 @@ def start_at(sensor: str, version: str) -> list[str]:
 
     expected = times_started() + (state["running"] != version)
     save_program(sensor, [version], version)
+    settle(sensor)  # With a held clock, the sensor sees it only in a new round.
     # The sensor logs this when it has scored its files again, with this version.
     for _ in range(300):
         if times_started() == expected:
@@ -214,7 +217,7 @@ FAULTS = ("disk", "traffic", "entropy", "connection", "certificate", "upgrade")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--fault", required=True, choices=FAULTS)
+    parser.add_argument("--fault", required=True, choices=(*FAULTS, "none"))
     parser.add_argument("--sensor", required=True)
     parser.add_argument("--link", default="down", choices=("down", "loose"))
     parser.add_argument("--blocker", default="damaged", choices=BLOCKERS)
@@ -238,6 +241,8 @@ if __name__ == "__main__":
             done += certificate(sensor)
         case "upgrade":
             done += upgrade(sensor, arguments.blocker)
+        case "none":
+            done.append("no fault was planted")
     settle(sensor)  # So that its background work has also seen the change.
     for line in done:
         print(f"{sensor}: {line}")

@@ -58,6 +58,32 @@ def test_a_running_clock_has_no_rounds(monkeypatch):
     assert waits == [5, 5]
 
 
+def test_a_pause_holds_the_running_clock_and_a_resume_lets_it_run_on(monkeypatch):
+    real = time.time()
+    monkeypatch.setattr(time, "time", lambda: real)
+    case_clock.set_to(START)
+    real += 30
+
+    case_clock.pause()
+    first = case_clock.held_round()
+    case_clock.pause()  # Changes nothing: the round stays the same.
+    real += 1000
+
+    assert case_clock.now() == START + timedelta(seconds=30)
+    assert case_clock.held_round() == first
+    case_clock.start_round()
+
+    case_clock.resume()
+    real += 5
+
+    assert case_clock.held_round() is None
+    assert case_clock.now() == START + timedelta(seconds=35)
+    time.sleep(0.005)
+    case_clock.pause()
+    # Otherwise a sensor would take the first new rounds for rounds it has done.
+    assert case_clock.held_round() > first + 1
+
+
 def test_a_service_works_once_in_a_round_and_after_the_other(tmp_path, monkeypatch):
     case_clock.hold(START)
     first, second = tmp_path / "rounds" / "first", tmp_path / "rounds" / "second"

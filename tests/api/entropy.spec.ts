@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { shannonEntropy } from "../acceptance/entropy";
 import { signIn, waitForNewReport } from "./session";

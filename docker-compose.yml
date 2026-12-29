@@ -197,6 +197,7 @@ services:
       - ./cases:/work/cases:ro
       - ./agent:/work/agent:ro
       - ./RUNBOOK.md:/work/RUNBOOK.md:ro
+      - ./REQUIREMENTS.md:/work/REQUIREMENTS.md:ro
       - ./scripts:/work/scripts:ro
       - ./tests:/work/tests:ro
       - ./pyproject.toml:/work/pyproject.toml:ro

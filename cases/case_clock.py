@@ -1,9 +1,12 @@
 """Sets the one clock that the API and the sensors share. They can only read it.
 
-    start          creates it, just after the starting traffic. Keeps an existing one
+    start          creates it, just after the starting traffic. Keeps an existing one,
+                   and lets a held one run again
     set TIME       for example 2026-12-25T09:02:00Z
     move SECONDS   forward only
     hold           creates a clock that stands still, at the same time. For an attempt
+    pause          holds the clock that is there, for tests that cannot wait
+    resume         lets it run again, from the time it has now
 
 The time runs on by itself from the moment it was set. A held clock only moves when it
 is moved. It also has the number of a round: the sensor does its background work once in
@@ -47,6 +50,19 @@ def hold(moment: datetime) -> None:
     _write(moment, {"real_time": None, "round": 0})
 
 
+def pause() -> None:
+    """The sensors keep the number of the last round that they did, also from an earlier
+    pause. Real time gives a number that is above all of those.
+    """
+    if held_round() is None:
+        _write(now(), {"real_time": None, "round": time.time_ns() // 1_000_000})
+
+
+def resume() -> None:
+    if held_round() is not None:
+        _write(now(), {"real_time": time.time()})
+
+
 def start_round() -> int:
     """Only for a held clock. The time stays the same."""
     number = held_round() + 1
@@ -83,6 +99,8 @@ if __name__ == "__main__":
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("start")
     commands.add_parser("hold")
+    commands.add_parser("pause")
+    commands.add_parser("resume")
     commands.add_parser("set").add_argument("time", type=datetime.fromisoformat)
     commands.add_parser("move").add_argument("seconds", type=int)
     arguments = parser.parse_args()
@@ -90,9 +108,14 @@ if __name__ == "__main__":
         set_to(arguments.time)
     elif arguments.command == "move":
         move(arguments.seconds)
+    elif arguments.command == "pause":
+        pause()
+    elif arguments.command == "resume":
+        resume()
     elif CLOCK_FILE.exists():
         if arguments.command == "hold":
             raise SystemExit("There is a case clock already.")
+        resume()  # A test run that was killed can have left it held.
     elif arguments.command == "hold":
         hold(START)
     else:

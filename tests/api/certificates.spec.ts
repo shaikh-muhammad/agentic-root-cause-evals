@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { request as httpsRequest } from "node:https";
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import {
   ALL_OK,

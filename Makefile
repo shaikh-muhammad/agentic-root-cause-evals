@@ -23,8 +23,8 @@ require-images = @for name in $(1); do \
 	done
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
-	test-smoke test check break build-images test-image attempt-images \
-	record-practice rehearse replay
+	test-smoke test-map test check break build-images test-image attempt-images \
+	record-practice rehearse replay baseline
 
 doctor:
 	./scripts/doctor.sh
@@ -129,6 +129,18 @@ rehearse:
 #   make replay CASE=practice-01
 replay: attempt-images
 	@CASE="$(CASE)" FROM="$(FROM)" PAUSE="$(PAUSE)" ./scripts/replay.sh
+
+# Handles a case with fixed rules and no AI (agent/baseline.py), on a fresh sensor, and
+# saves the run in results/baseline/. It needs only Git, Make and Docker. For example:
+#   make baseline CASE=practice-01
+baseline: attempt-images
+	@./scripts/baseline.sh "cases/practice/$(CASE)/case.json" results
+
+# Writes report/requirement-map.md from the tags in the tests and the last saved results
+# of test-unit, test-api and test-browser. Fails if a requirement is not proven.
+test-map: test-image | evidence
+	mkdir -p report
+	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/requirement_map.py
 
 test: test-unit test-api test-browser
 

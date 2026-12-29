@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect } from "@playwright/test";
 
+import { passTime } from "./clock";
+
 export const USERS = [
   { username: "engineer", password: "engineer-demo", role: "engineer" },
   { username: "viewer", password: "viewer-demo", role: "viewer" },
@@ -26,6 +28,7 @@ async function lastReport(request: APIRequestContext, sensorId: string) {
  */
 export async function waitForNewReport(request: APIRequestContext, sensorId: string) {
   const before = await lastReport(request, sensorId);
+  await passTime(1); // With a held clock, nothing arrives by itself.
   await expect
     .poll(
       async () => {

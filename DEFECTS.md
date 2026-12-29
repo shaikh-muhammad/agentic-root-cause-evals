@@ -87,3 +87,38 @@ This was a defect in the agent's tools. The first practice recordings found it.
   type. A test in `tests/unit/test_agent_server.py` fails if the list and the sensor's own
   settings differ. The two recordings stay as they are. `make replay` now skips them,
   because they were made with the old tools.
+
+## D-005: The expired-certificate test can pass on, or fail, because of an old log line
+
+This was a defect in a test, not in the product. It was found on 2026-12-29, while
+measuring the API tests.
+
+- **Steps:** run `make test-api` twice without `make clean`.
+- **Expected result:** the test waits until the sensor has logged that this certificate
+  was refused.
+- **Actual result:** in the second run it can go on at once, and then fail:
+  `tests/api/certificates.spec.ts:41` did not find the new expiry time in the log.
+- **Severity:** medium. It fails at random on a database that is not empty. `make check`
+  in CI starts with an empty one.
+- **Evidence:** that run had 51 passed and 1 failed. The log still held "the API refused
+  it. The certificate expired at 2026-12-25T11:16:50Z" from an earlier run.
+- **Cause:** `expectOffline` compared the last "report not sent" line, also when "reports
+  are sent again" came after it.
+- **Fix:** it now compares the last line about reports of either kind, so a problem that
+  is over no longer counts.
+
+## D-006: With a held clock, a sensor cannot be given another start version
+
+This was a defect in `cases/plant_fault.py`, not in the product. The API tests found it on
+2026-12-29, when they started to hold the case clock.
+
+- **Steps:** hold the case clock, then plant a fault with `--start-version 0.9.0`.
+- **Expected result:** the sensor runs 0.9.0, and then gets the fault.
+- **Actual result:** "sensor-01 did not start 0.9.0 within 30 seconds".
+- **Severity:** high for the experiment. The clock is held in every attempt, so no attempt
+  at a case with a start version could have started. No case has one yet.
+- **Evidence:** "from 0.9.0: the scores are wrong until the upgrade to 1.0.0 is finished"
+  failed with that message after 33 seconds.
+- **Cause:** a sensor notices the version in its background work. With a held clock it
+  does that only in a new round, and the script waited without starting one.
+- **Fix:** the script starts a round first. The same test now covers it.
