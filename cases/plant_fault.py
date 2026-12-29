@@ -3,6 +3,8 @@
 The sensor gets only ordinary files, traffic, settings and certificates, and its link
 can change. Nothing in them may say that a fault was planted.
 
+"none" plants nothing, for an attempt with a healthy sensor.
+
 With --start-version, the sensor first becomes one that runs that version and never ran
 another. No maintenance call can do that.
 """
@@ -22,7 +24,7 @@ import authority
 import case_clock
 from cryptography import x509
 from generate_traffic import make_text, split
-from send_traffic import SENSORS, send, send_file
+from send_traffic import SENSORS, send, send_file, settle, wait_until_settled
 
 ORIGINALS = Path("/work/evidence/planted")
 PACKAGES = Path("/work/app/sensor/arc_sensor/releases")
@@ -69,9 +71,9 @@ def disk(sensor: str) -> list[str]:
     return done
 
 
-def traffic(sensor: str) -> list[str]:
+def traffic(sensor: str, seed: int) -> list[str]:
     # One file per second, and every piece of it arrives in that second.
-    rng = random.Random(1)
+    rng = random.Random(seed)
     pieces = [
         piece
         for n in range(NOISY_SECONDS)
@@ -91,10 +93,10 @@ def traffic(sensor: str) -> list[str]:
     ]
 
 
-def entropy(sensor: str) -> list[str]:
+def entropy(sensor: str, seed: int) -> list[str]:
     changes = {"entropy_mode": "per_piece", "entropy_piece_size": ENTROPY_PIECE_SIZE}
     maintenance(sensor, "/settings", changes)
-    data = random.Random(1).randbytes(RANDOM_SIZE)
+    data = random.Random(seed).randbytes(RANDOM_SIZE)
     original = ORIGINALS / sensor / RANDOM_FILE
     original.parent.mkdir(parents=True, exist_ok=True)
     original.write_bytes(data)
@@ -106,11 +108,11 @@ def entropy(sensor: str) -> list[str]:
     ]
 
 
-def connection(sensor: str, link: str) -> list[str]:
+def connection(sensor: str, link: str, seed: int) -> list[str]:
     replace_file(HARDWARE / sensor, link)
     done = [f"the link is {link}"]
     if link == "loose":
-        text = make_text(random.Random(1), 48 * 1024)
+        text = make_text(random.Random(seed), 48 * 1024)
         send_file(sensor, "10.20.0.11", "shift-log.txt", "text/plain", text)
         done.append(f"sent shift-log.txt: {len(text)} bytes of text")
     return done
@@ -172,6 +174,7 @@ def start_at(sensor: str, version: str) -> list[str]:
 
     expected = times_started() + (state["running"] != version)
     save_program(sensor, [version], version)
+    settle(sensor)  # With a held clock, the sensor sees it only in a new round.
     # The sensor logs this when it has scored its files again, with this version.
     for _ in range(300):
         if times_started() == expected:
@@ -214,27 +217,32 @@ FAULTS = ("disk", "traffic", "entropy", "connection", "certificate", "upgrade")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--fault", required=True, choices=FAULTS)
+    parser.add_argument("--fault", required=True, choices=(*FAULTS, "none"))
     parser.add_argument("--sensor", required=True)
     parser.add_argument("--link", default="down", choices=("down", "loose"))
     parser.add_argument("--blocker", default="damaged", choices=BLOCKERS)
     parser.add_argument("--start-version", choices=START_VERSIONS)
+    parser.add_argument("--seed", type=int, default=1, help="for the data it sends")
     arguments = parser.parse_args()
     sensor, done = arguments.sensor, []
+    wait_until_settled(sensor)
     if arguments.start_version:
         done += start_at(sensor, arguments.start_version)
     match arguments.fault:
         case "disk":
             done += disk(sensor)
         case "traffic":
-            done += traffic(sensor)
+            done += traffic(sensor, arguments.seed)
         case "entropy":
-            done += entropy(sensor)
+            done += entropy(sensor, arguments.seed)
         case "connection":
-            done += connection(sensor, arguments.link)
+            done += connection(sensor, arguments.link, arguments.seed)
         case "certificate":
             done += certificate(sensor)
         case "upgrade":
             done += upgrade(sensor, arguments.blocker)
+        case "none":
+            done.append("no fault was planted")
+    settle(sensor)  # So that its background work has also seen the change.
     for line in done:
         print(f"{sensor}: {line}")

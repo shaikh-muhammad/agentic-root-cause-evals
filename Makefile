@@ -23,7 +23,8 @@ require-images = @for name in $(1); do \
 	done
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
-	test-smoke test check break build-images test-image
+	test-smoke test-map test check break build-images test-image attempt-images \
+	record-practice rehearse replay baseline
 
 doctor:
 	./scripts/doctor.sh
@@ -60,10 +61,10 @@ start: build $(TRAFFIC)
 	$(COMPOSE) up --detach --wait --wait-timeout 120 --no-build --pull never
 
 stop:
-	$(COMPOSE) --profile test stop
+	$(COMPOSE) --profile test --profile agent stop
 
 clean:
-	$(COMPOSE) --profile test down --volumes --remove-orphans
+	$(COMPOSE) --profile test --profile agent down --volumes --remove-orphans
 
 # Created here, so that Docker never creates it as root.
 evidence:
@@ -76,7 +77,7 @@ lint: test-image | evidence
 		&& tsc --noEmit -p tests/environment/tsconfig.json'
 
 test-unit: test-image | evidence
-	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov-report=term \
+	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov=agent --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
 # Only these three runs see the original demo files, for the independent entropy check.
@@ -100,6 +101,46 @@ break: test-image | evidence
 	@$(RUN_TESTS) live-tests python cases/plant_fault.py --fault "$(FAULT)" --sensor "$(SENSOR)" \
 		--link "$(LINK)" --blocker "$(BLOCKER)" \
 		$(if $(START_VERSION),--start-version "$(START_VERSION)")
+
+# An attempt has a sensor of its own, and never touches the app or its data.
+#   CASE        for example practice-01
+#   CONDITION   without_runbook, with_runbook or both
+# The one setting for the model that the agent uses.
+MODEL ?= claude-haiku-5-5
+CONDITION ?= both
+FROM ?= results
+PAUSE ?= 0
+
+attempt-images: build-images test-image
+	$(COMPOSE) build api sensor-01
+
+# Uses a Claude plan, so it asks first. It builds the images itself, after its checks.
+# Ctrl+C once finishes the attempt and then stops.
+record-practice:
+	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model "$(MODEL)"
+
+# The same with a script in place of Claude. It saves only in .cache/rehearsals/.
+rehearse:
+	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model none --rehearse
+
+# Repeats every saved attempt at a case, with no AI and no network. It skips those that
+# were made with other tools, or another prompt, runbook or case. It needs only Git, Make
+# and Docker. For example:
+#   make replay CASE=practice-01
+replay: attempt-images
+	@CASE="$(CASE)" FROM="$(FROM)" PAUSE="$(PAUSE)" ./scripts/replay.sh
+
+# Handles a case with fixed rules and no AI (agent/baseline.py), on a fresh sensor, and
+# saves the run in results/baseline/. It needs only Git, Make and Docker. For example:
+#   make baseline CASE=practice-01
+baseline: attempt-images
+	@./scripts/baseline.sh "cases/practice/$(CASE)/case.json" results
+
+# Writes report/requirement-map.md from the tags in the tests and the last saved results
+# of test-unit, test-api and test-browser. Fails if a requirement is not proven.
+test-map: test-image | evidence
+	mkdir -p report
+	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/requirement_map.py
 
 test: test-unit test-api test-browser
 

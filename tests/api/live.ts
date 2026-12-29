@@ -1,8 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import { type APIRequestContext, expect } from "@playwright/test";
 
+import { settle } from "./clock";
+import { test } from "./fixtures";
+import { runScript } from "./scripts";
 import { signIn, waitForNewReport } from "./session";
 
 /** Calls a sensor's maintenance service, which only this container can reach. */
@@ -30,16 +32,11 @@ export const diskFiles = (id: string) => read(id, "/files");
 export const allLogs = (id: string) => read(id, "/logs?lines=999999999");
 export const version = (id: string) => read(id, "/version");
 export const certificate = (id: string) => read(id, "/certificate");
+export const traffic = (id: string) => read(id, "/traffic");
 export const changeSettings = (id: string, body: object) => change(id, "/settings", body);
 export const deleteFile = (id: string, path: string) => change(id, "/delete", { path });
 
-/** Runs a script from cases/. */
-export function runCase(script: string, ...args: string[]): string {
-  return execFileSync("python", [`cases/${script}`, ...args], {
-    cwd: "/work",
-    encoding: "utf8",
-  });
-}
+export const runCase = runScript;
 
 export const plant = (fault: string, id: string, ...options: string[]) =>
   runCase("plant_fault.py", "--fault", fault, "--sensor", id, ...options);
@@ -53,6 +50,7 @@ export async function waitForStatus(
   id: string,
   status: string,
 ) {
+  await settle();
   await expect
     .poll(async () => (await sensor(request, id)).status, {
       message: `${id} becomes ${status}`,
@@ -84,6 +82,13 @@ export const notSent = async (id: string): Promise<string[]> =>
     .map((log: any) => log.message)
     .filter((message: string) => message.startsWith("report not sent: "));
 
+/** The last thing the sensor said about its reports. A problem that is over is not it. */
+const lastAboutReports = async (id: string): Promise<string | undefined> =>
+  (await allLogs(id))
+    .map((log: any) => log.message)
+    .filter((message: string) => /^report(s are sent again$| not sent: )/.test(message))
+    .at(-1);
+
 /**
  * Waits until the sensor has logged this reason, and then moves the clock past the 60
  * seconds. The other sensor reports again, so only this one stays offline.
@@ -93,9 +98,8 @@ export async function expectOffline(
   id: string,
   reason: RegExp,
 ) {
-  await expect
-    .poll(async () => (await notSent(id)).at(-1), { timeout: 20_000 })
-    .toMatch(reason);
+  await settle();
+  await expect.poll(() => lastAboutReports(id), { timeout: 20_000 }).toMatch(reason);
   runCase("case_clock.py", "move", "60");
   const other = id === "sensor-01" ? "sensor-02" : "sensor-01";
   await waitForStatus(request, other, "healthy");
@@ -158,7 +162,6 @@ export async function putBack(
 
 /** Every test in the file starts from a healthy sensor, and puts it back. */
 export function putBackAfterEachTest(id: string) {
-  // Each step waits for a report, and a sensor sends one every 5 seconds.
   test.describe.configure({ timeout: 90_000 });
   let before: Awaited<ReturnType<typeof remember>>;
   let isFirst = true;
@@ -174,7 +177,7 @@ export function putBackAfterEachTest(id: string) {
 
   test.afterEach(async ({ request }) => {
     // Nothing the sensor holds may say that a fault was planted.
-    const held = [allLogs, diskFiles, version, certificate, settings];
+    const held = [allLogs, diskFiles, version, certificate, settings, traffic];
     const text = JSON.stringify(await Promise.all(held.map((read) => read(id))));
     expect.soft(text).not.toMatch(/fault|plant|break/i);
     await putBack(request, id, before);

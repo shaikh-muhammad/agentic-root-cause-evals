@@ -4,6 +4,7 @@ The same seed always gives the same bytes. This script shares no code with the
 sensor, so the originals can be used to check the sensor independently.
 
     OUT/traffic/traffic.jsonl   what the sensor replays
+    OUT/traffic/sources.json    what each source is, and what it usually sends
     OUT/originals/              never shown to the sensor
 """
 
@@ -19,6 +20,17 @@ from pathlib import Path
 START = datetime(2026, 12, 25, 9, 0, tzinfo=UTC)
 PIECE_SIZE = 4096
 DUPLICATES = 3
+# Every source that demo traffic can come from, also traffic that is sent later.
+SOURCES = {
+    "10.20.0.11": {"name": "Office file server", "usual_per_second": 10},
+    "10.20.0.12": {"name": "Design workstation", "usual_per_second": 10},
+    "10.20.0.13": {"name": "Pump controller", "usual_per_second": 5},
+    "10.20.0.14": {"name": "Rotor test bench", "usual_per_second": 10},
+    "10.20.0.66": {
+        "name": "Telemetry mirror, a second copy of 10.20.0.13",
+        "usual_per_second": 5,
+    },
+}
 WORDS = (
     "valve pump north south gate shift crew note check pressure reading normal steady "
     "panel morning evening replaced filter tested sealed before after the and with was"
@@ -109,6 +121,8 @@ def generate(seed: int, out: Path) -> None:
             time = (START + timedelta(seconds=second)).isoformat()
             line = {"time": time.replace("+00:00", "Z"), **piece}
             traffic.write(json.dumps(line) + "\n")
+    text = json.dumps(SOURCES, indent=2) + "\n"
+    (traffic_dir / "sources.json").write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

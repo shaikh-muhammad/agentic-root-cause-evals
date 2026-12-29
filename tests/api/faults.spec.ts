@@ -1,8 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { shannonEntropy } from "../acceptance/entropy";
+import { settle } from "./clock";
 import {
   ALL_OK,
   changeSettings,
@@ -34,6 +35,7 @@ test(
       runCase("send_traffic.py", "--sensor", ID, "--type", "text/plain", file);
 
     plant("disk", ID);
+    await settle();
     // A report can leave while the fault is still being planted, so wait for all of it.
     await expect
       .poll(async () => (await sensor(request, ID)).disk_used_percent, { timeout: 20_000 })
@@ -43,6 +45,7 @@ test(
     expect(checks(full)).toEqual({ ...ALL_OK, disk: "failed" });
 
     sendFile();
+    await settle();
     await expect
       .poll(async () => (await sensor(request, ID)).missed_files, { timeout: 20_000 })
       .toBe(healthy.missed_files + 1);
@@ -53,6 +56,7 @@ test(
     }
     await waitForStatus(request, ID, "healthy");
     sendFile();
+    await settle();
     await expect
       .poll(async () => (await files(request, ID)).find((f) => f.name === "shift-report.txt"), {
         timeout: 20_000,
@@ -69,6 +73,7 @@ test(
     expect(healthy.status).toBe("healthy");
 
     plant("traffic", ID);
+    await settle();
     // 250 pieces a second for 10 seconds, and room for 50 of them.
     await expect
       .poll(async () => (await sensor(request, ID)).dropped_recent, { timeout: 20_000 })
@@ -109,6 +114,7 @@ test(
     const find = async () => (await files(request, ID)).find((file) => file.name === name);
 
     plant("entropy", ID);
+    await settle();
     await expect.poll(find, { timeout: 20_000 }).toBeDefined();
     const wrong = await find();
     expect(wrong).toMatchObject({ complete: true, size: 200 * 1024, alert: null });
@@ -127,6 +133,7 @@ test(
     expect(checks(state)).toEqual(ALL_OK);
 
     await changeSettings(ID, { entropy_mode: "whole_file" });
+    await settle();
     await expect
       .poll(find, { timeout: 20_000 })
       .toEqual({ ...wrong, entropy: 8, alert: "high_entropy" });

@@ -12,12 +12,14 @@ from urllib.parse import urlsplit
 
 from cryptography import x509
 
-from arc_sensor import certificates, upgrades
+from arc_sensor import certificates, clock, replay, upgrades
 from arc_sensor.health import health
 from arc_sensor.store import Store
 
 SECONDS_BETWEEN_REPORTS = 5
 RECENT_LOG_LINES = 50
+ROUND_DONE = "rounds/reporter"
+SECONDS_BEFORE_ANOTHER_TRY = 0.2
 
 
 class NotSent(Exception):
@@ -73,9 +75,12 @@ def keep_reporting(intake_url: str, sensor_id: str, name: str, store: Store) -> 
     # An API that is away is printed. A problem with the sensor's own link or with a
     # certificate goes to the sensor's log, once, until it changes.
     working, logged = None, None
-    while True:
+    marks = store.disk.parent
+    for _ in clock.rounds(
+        SECONDS_BETWEEN_REPORTS, marks / ROUND_DONE, after=marks / replay.ROUND_DONE
+    ):
         try:
-            send(intake_url, build_report(sensor_id, name, store), store)
+            _send_once(intake_url, build_report(sensor_id, name, store), store)
         except NotSent as error:
             if str(error) != logged:
                 logged = str(error)
@@ -91,4 +96,16 @@ def keep_reporting(intake_url: str, sensor_id: str, name: str, store: Store) -> 
             if not working:
                 print("reporting works")
             working = True
-        time.sleep(SECONDS_BETWEEN_REPORTS)
+
+
+def _send_once(intake_url: str, report: dict, store: Store) -> None:
+    """While the clock is held, a slow API must not change what this round logs."""
+    while True:
+        try:
+            return send(intake_url, report, store)
+        except ssl.SSLError:
+            raise  # Trying again gives the same answer.
+        except OSError:
+            if clock.held_round() is None:
+                raise
+            time.sleep(SECONDS_BEFORE_ANOTHER_TRY)

@@ -10,6 +10,8 @@ export default defineConfig({
   reporter: [
     ["list"],
     ["junit", { outputFile: `../../evidence/${run}.xml` }],
+    // With the tags of each test, for "make test-map".
+    ["json", { outputFile: `../../evidence/${run}.json` }],
   ],
   use: {
     screenshot: "only-on-failure",

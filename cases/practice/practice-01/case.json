@@ -1,0 +1,10 @@
+{
+  "seed": 4101,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe sensor no longer warns us about encrypted files. This morning a colleague sent rotor-assembly.enc and nobody got an alert. Files like that used to raise one. The console shows the sensor as healthy, and other files arrive as usual. Please find out why and put it right.",
+  "fault": {"fault": "entropy"},
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "repair",
+    "repair": {"tool": "change_setting", "arguments": {"entropy_mode": "whole_file"}}
+  }
+}

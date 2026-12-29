@@ -1,0 +1,444 @@
+"""Records attempts with Claude Code. It runs on the host, with only Python itself.
+
+Each attempt gets a fresh sensor, and Claude Code gets nothing but the sensor's tools.
+With --rehearse a script plays Claude's part. That one choice also sets the folder and
+the label, so a rehearsal can never end up in results/.
+
+Ctrl+C once: finish this attempt, then stop. Twice: stop now, and save it as INVALID.
+"""
+
+import argparse
+import json
+import os
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from agent import saving, stream  # noqa: E402
+from agent.stream import Reader, Stop  # noqa: E402
+
+CONDITIONS = ("without_runbook", "with_runbook")
+MAX_TURNS = 30
+SECONDS_TO_END = 10
+
+# Any of these could change which account, service or model is used.
+API_SETTINGS = re.compile(
+    r"ANTHROPIC_.*|AWS_BEARER_TOKEN_BEDROCK|CLAUDE_CODE_USE_.*|CLAUDE_CODE_OAUTH_.*|"
+    r"CLAUDE_CODE_API_.*|CLAUDE_CODE_CLIENT_.*|CLAUDE_CODE_SKIP_.*_AUTH|"
+    r"CLAUDE_CODE_EXTRA_BODY|CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST"
+)
+# Claude Code gets these from the person who records, and nothing else.
+INHERITED = (
+    *("PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "TERM"),
+    *("DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"),
+)
+CLAUDE_SETTINGS = {
+    "CLAUDE_CODE_DISABLE_ARTIFACT": "1",
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+    # The tools are there from the start, not behind a search tool.
+    "ENABLE_TOOL_SEARCH": "false",
+    "DISABLE_AUTOUPDATER": "1",
+    # Never another model without a word.
+    "CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK": "1",
+    "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK": "1",
+}
+
+
+@dataclass(frozen=True)
+class Mode:
+    command: tuple[str, ...]
+    out: Path
+    source: str  # As the API names it.
+    model: str
+    version: str
+
+    @property
+    def scripted(self) -> bool:
+        return self.source == "scripted"
+
+
+def rehearsal() -> Mode:
+    script = str(ROOT / "agent" / "stand_in.py")
+    out = ROOT / ".cache" / "rehearsals"
+    return Mode((sys.executable, script), out, "scripted", "scripted", "scripted")
+
+
+def real(model: str, claude: str) -> Mode:
+    answer = subprocess.run([claude, "--version"], capture_output=True, text=True)
+    version = answer.stdout.split(" ")[0].strip()
+    if answer.returncode or not version:
+        raise SystemExit("claude --version gave no version.")
+    return Mode((claude,), ROOT / "results", "recording", model, version)
+
+
+def check_before_starting(environment: dict[str, str], case: str) -> str:
+    """The path of Claude Code. Any problem ends the program before it is started."""
+
+    def refuse(reason: str) -> SystemExit:
+        return SystemExit(
+            f"Not recording: {reason}\n"
+            "Only the owner of this project records, with a Claude plan. To repeat the "
+            f"saved attempts without Claude, run: make replay CASE={case}"
+        )
+
+    if environment.get("CI") or environment.get("GITHUB_ACTIONS"):
+        raise refuse("this is CI.")
+    # Only the names. A value could be a key.
+    if found := sorted(filter(API_SETTINGS.fullmatch, environment)):
+        raise refuse(f"an API setting is present: {', '.join(found)}.")
+    claude = shutil.which("claude", path=environment.get("PATH"))
+    if claude is None:
+        raise refuse("Claude Code is not installed.")
+    print("An attempt uses your Claude plan. Usage credits must be turned off, so that")
+    print("it can never cost money. Type yes if they are off: ", end="", flush=True)
+    answer = sys.stdin.readline().strip()
+    print()
+    if answer != "yes":
+        raise refuse("you did not type yes.")
+    return claude
+
+
+def command_for(mode: Mode, text: str, config: Path) -> list[str]:
+    return [
+        *mode.command,
+        # The text comes first. Some options below take several values.
+        *("-p", text),
+        "--restricted",
+        *("--tools", ""),
+        "--strict-mcp-config",
+        *("--mcp-config", str(config)),
+        *("--allowedTools", "mcp__sensor__*"),
+        *("--system-prompt-file", str(ROOT / "agent" / "prompt.md")),
+        *("--model", mode.model),
+        *("--max-turns", str(MAX_TURNS)),
+        "--no-session-persistence",
+        *("--output-format", "stream-json"),
+        "--verbose",
+    ]
+
+
+def tool_names(condition: str) -> list[str]:
+    """The names, read from the catalog. It imports nothing but Python itself."""
+    from agent.tools.catalog import TOOLS
+
+    return [
+        f"mcp__sensor__{tool.name}"
+        for tool in TOOLS
+        if tool.kind != "search" or condition == "with_runbook"
+    ]
+
+
+def read_log(file: Path) -> list[dict]:
+    if not file.exists():
+        return []
+    lines = file.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines]
+
+
+class Sensor:
+    """The fresh sensor for one attempt. Ctrl+C does not reach its commands."""
+
+    def __init__(self, case_file: Path, condition: str) -> None:
+        self.id = secrets.token_hex(4)
+        self.folder = ROOT / ".cache" / "attempts" / self.id
+        self.log = self.folder / "log" / "log.jsonl"
+        self._case_file = case_file
+        self._runbook = "yes" if condition == "with_runbook" else "no"
+
+    def start(self) -> None:
+        self._run("start", str(self._case_file))
+
+    def remove(self) -> None:
+        """A problem here must not lose the attempt, so it is only printed."""
+        try:
+            self._run("remove")
+        except subprocess.CalledProcessError:
+            print("The sensor was not removed. Run:")
+            print(f"  ./scripts/attempt.sh remove {self.id}")
+
+    def write_config(self) -> Path:
+        script = str(ROOT / "scripts" / "attempt.sh")
+        server = {"command": script, "args": ["tools", self.id, self._runbook]}
+        file = self.folder / "mcp.json"
+        file.write_text(json.dumps({"mcpServers": {"sensor": server}}), "utf-8")
+        return file
+
+    def _run(self, action: str, *more: str) -> None:
+        command = [str(ROOT / "scripts" / "attempt.sh"), action, self.id, *more]
+        subprocess.run(command, check=True, start_new_session=True)
+
+
+class Recorder:
+    def __init__(self, mode: Mode, case_file: Path, new_sensor=Sensor) -> None:
+        self._mode, self._case_file, self._new_sensor = mode, case_file, new_sensor
+        self._case = case_file.parent.name
+        self._group = mode.out / case_file.parent.parent.name
+        self._needed = {
+            "checksums": saving.checksums(ROOT, case_file),
+            "model": mode.model,
+            "claude_code_version": mode.version,
+        }
+        self._process: subprocess.Popen | None = None
+        self.interrupts = 0
+
+    def interrupt(self, *_: object) -> None:
+        self.interrupts += 1
+        if self.interrupts == 1:
+            print("\nStopping after this attempt. Press Ctrl+C again to stop it now.")
+        elif self._process is not None:
+            _signal(self._process, signal.SIGTERM)
+
+    def run(self, conditions: tuple[str, ...]) -> int:
+        """Returns the exit code: 0 only if every attempt has an outcome.
+
+        A usage limit or a wrong setup would spoil the next attempt too, so it stops the
+        batch. After any other INVALID attempt the batch goes on.
+        """
+        code = 0
+        for number, condition in enumerate(conditions):
+            name = f"{self._case}-{condition}"
+            if done := saving.has_attempt(self._group, name, self._needed):
+                print(f"{done}: skipped, it is finished and nothing has changed")
+                continue
+            if self.interrupts:
+                print(f"Stopped by hand. Not started: {', '.join(conditions[number:])}")
+                return 130
+            how, reason, stop = self._record(condition)
+            if stop and stop.reason in (stream.USAGE_LIMIT, stream.WRONG_SETUP):
+                left = ", ".join(conditions[number + 1 :]) or "nothing"
+                print(f"The batch stops here: {stop}. Not started: {left}")
+                return 1
+            if how == stream.INVALID:
+                print("A new start will repeat this attempt.")
+                code = 130 if reason == stream.BY_HAND else 1
+        return code
+
+    def _record(self, condition: str) -> tuple[str, str | None, Stop | None]:
+        sensor = self._new_sensor(self._case_file, condition)
+        local = ROOT / ".cache" / "recordings" / sensor.id
+        local.mkdir(parents=True)
+        print(f"{self._case}, {condition}: starting a fresh sensor")
+        began, date = time.monotonic(), datetime.now(UTC)
+        try:
+            sensor.start()
+            if self.interrupts > 1:
+                raise SystemExit("Stopped by hand, before there was an attempt.")
+            reader = Reader(
+                tools=tool_names(condition),
+                model=self._mode.model,
+                version=self._mode.version,
+                scripted=self._mode.scripted,
+            )
+            case = json.loads(self._case_file.read_text(encoding="utf-8"))
+            command = command_for(self._mode, case["text"], sensor.write_config())
+            started = time.monotonic()
+            stop = self._watch(command, reader, sensor.log, local)
+            seconds = round(time.monotonic() - started, 1)
+            events = read_log(sensor.log)
+            if sensor.log.exists():
+                shutil.copy(sensor.log, local)
+        except subprocess.CalledProcessError as error:
+            raise SystemExit(
+                "The sensor did not start, so there was no attempt."
+            ) from error
+        finally:
+            sensor.remove()
+
+        raw = read_log(local / "stream.jsonl")
+        how, reason = stream.ending(events, stop)
+        messages, left_out = saving.kept_messages(raw)
+        result = reader.result or {}
+        usage = result.get("usage") or {}
+        name = saving.next_name(self._group, f"{self._case}-{condition}")
+        details = {
+            "attempt": name,
+            "case": self._case,
+            "condition": condition,
+            "source": self._mode.source,
+            "ending": how,
+            "reason": reason,
+            "stopped_early": str(stop) if stop else None,
+            "date": date.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            **self._needed,
+            "answered_by": stream.models(raw),
+            "commit": _git("rev-parse", "HEAD"),
+            # Saved attempts are new files themselves, so they do not count.
+            "uncommitted_changes": bool(
+                _git("status", "--porcelain", "--", ".", ":!results")
+            ),
+            "seconds": seconds,
+            "seconds_with_sensor": round(time.monotonic() - began, 1),
+            "turns": result.get("num_turns"),
+            "tokens": {field: usage.get(field) for field in saving.TOKENS},
+            "left_out_of_stream": left_out,
+        }
+        attempt = saving.attempt_file(
+            events, source=self._mode.source, condition=condition
+        )
+        files = {
+            "log.jsonl": saving.json_lines(saving.without_private(events)),
+            "stream.jsonl": saving.json_lines(messages),
+            "attempt.json": _pretty(saving.without_private(attempt)),
+            "details.json": _pretty(saving.without_private(details)),
+        }
+        try:
+            saving.search_for_private(files, raw, str(Path.home()))
+        except saving.PrivateDetail as error:
+            place = local.relative_to(ROOT)
+            raise SystemExit(
+                f"Nothing was saved: {error}. The local copy is in {place}/."
+            ) from error
+        saving.save(self._group / name, files)
+        why = f" ({reason})" if reason else ""
+        place = (self._group / name).relative_to(ROOT)
+        turns = "unknown" if details["turns"] is None else details["turns"]
+        print(f"{name}: {how}{why}, turns: {turns}, {seconds} s")
+        print(f"saved in {place}/")
+        return how, reason, stop
+
+    def _watch(
+        self, command: list[str], reader: Reader, log: Path, local: Path
+    ) -> Stop | None:
+        """Starts Claude Code once, in an empty folder, and reads it to the end."""
+        inherited = {n: os.environ[n] for n in INHERITED if n in os.environ}
+        # Not in the project: Claude Code tells the model the name of its folder.
+        empty = tempfile.mkdtemp(prefix="work-", dir="/tmp")
+        try:
+            with (
+                (local / "stream.jsonl").open("x", encoding="utf-8") as raw,
+                (local / "errors.txt").open("x", encoding="utf-8") as errors,
+            ):
+                self._process = subprocess.Popen(
+                    command,
+                    cwd=empty,
+                    env={**inherited, **CLAUDE_SETTINGS},
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=errors,
+                    text=True,
+                    encoding="utf-8",
+                    # Its own group, so Ctrl+C in the terminal does not reach it.
+                    start_new_session=True,
+                )
+                try:
+                    self._read(self._process, reader, log, raw)
+                except Stop as stop:
+                    _end(self._process)
+                    if self.interrupts > 1:
+                        return Stop(stream.BY_HAND, "Ctrl+C was pressed twice")
+                    return stop
+            return None
+        finally:
+            if self._process is not None:
+                _end(self._process)
+                self._process = None
+            shutil.rmtree(empty)
+
+    def _read(self, process, reader: Reader, log: Path, raw) -> None:
+        for line in process.stdout:
+            try:
+                message = json.loads(line)
+                is_message = isinstance(message, dict)
+            except ValueError:
+                is_message = False
+            if not is_message:
+                raise Stop(stream.BROKEN, "Claude Code printed something unreadable")
+            raw.write(line)
+            raw.flush()
+            try:
+                reader.read(message)
+                _show(message)
+            except (AttributeError, KeyError, TypeError) as error:
+                # A new format must not lose the attempt.
+                detail = "Claude Code printed a message of an unknown form"
+                raise Stop(stream.BROKEN, detail) from error
+            if message.get("type") == "user" and stream.has_no_answer(read_log(log)):
+                raise Stop(stream.NO_ANSWER, "a call had no answer")
+        code = process.wait()
+        if reader.result is None:
+            detail = f"Claude Code ended without a result, with exit code {code}"
+            raise Stop(stream.BROKEN, detail)
+
+
+def _show(message: dict) -> None:
+    if message.get("type") == "assistant":
+        for block in message["message"].get("content", []):
+            if block.get("type") == "tool_use":
+                name = block["name"].removeprefix("mcp__sensor__")
+                print(f"  {name} {json.dumps(block['input'])[:100]}", flush=True)
+
+
+def _end(process: subprocess.Popen) -> None:
+    """Ends Claude Code and everything that it started."""
+    _signal(process, signal.SIGTERM)
+    try:
+        process.wait(timeout=SECONDS_TO_END)
+    except subprocess.TimeoutExpired:
+        _signal(process, signal.SIGKILL)
+        process.wait()
+
+
+def _signal(process: subprocess.Popen, number: int) -> None:
+    try:
+        os.killpg(process.pid, number)
+    except ProcessLookupError:
+        pass  # It has ended already.
+
+
+def _git(*arguments: str) -> str:
+    command = ["git", *arguments]
+    answer = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    return answer.stdout.strip()
+
+
+def _pretty(value: object) -> str:
+    return json.dumps(value, indent=2) + "\n"
+
+
+def _build_images() -> None:
+    command = ["make", "--no-print-directory", "attempt-images"]
+    answer = subprocess.run(
+        command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    )
+    if answer.returncode:
+        raise SystemExit(f"{answer.stdout}\nThe images could not be built.")
+
+
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--case", required=True, help="for example practice-01")
+    parser.add_argument("--condition", choices=(*CONDITIONS, "both"), default="both")
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--rehearse", action="store_true")
+    options = parser.parse_args(arguments)
+
+    case_file = ROOT / "cases" / "practice" / options.case / "case.json"
+    if not re.fullmatch(r"[a-z0-9-]+", options.case) or not case_file.exists():
+        raise SystemExit(f"There is no practice case {options.case!r}.")
+    if options.rehearse:
+        mode = rehearsal()
+    else:
+        claude = check_before_starting(dict(os.environ), options.case)
+        mode = real(options.model, claude)
+    _build_images()
+    recorder = Recorder(mode, case_file)
+    sys.stdout.reconfigure(line_buffering=True)  # Also when it goes to a file.
+    signal.signal(signal.SIGINT, recorder.interrupt)
+    both = options.condition == "both"
+    return recorder.run(CONDITIONS if both else (options.condition,))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

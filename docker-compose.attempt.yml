@@ -1,0 +1,80 @@
+# One attempt's own sensor. It is used on top of docker-compose.yml, so an attempt has the
+# same services as the app. Only scripts/attempt.sh uses it, with a project name of its
+# own: every volume and network is new, and nothing is shared with the app.
+#
+# ARC_ATTEMPT_DIR is a folder in .cache/attempts/. Its name says nothing about the case,
+# because a container can see where its mounts come from.
+
+services:
+  api:
+    ports: !reset []
+
+  console:
+    ports: !reset []
+
+  sensor-01:
+    depends_on:
+      # The sensor logs whether its reports are accepted, so the API must be there first.
+      api:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${ARC_ATTEMPT_DIR:?}/traffic
+        target: /traffic
+        read_only: true
+        bind:
+          create_host_path: false
+
+  clock:
+    command: [python, /cases/case_clock.py, hold]
+
+  # Moves the clock, delivers traffic, and waits until the sensor has settled. It gets
+  # single files, so nothing on the agent's network has a case folder.
+  case-helper:
+    image: agentic-root-cause-evals-sensor:local
+    command: [python, /helper/case_helper.py]
+    init: true
+    networks:
+      maintenance:
+        aliases: [case-helper]
+    environment:
+      ARC_HELPER_HOST: case-helper
+      ARC_SENSOR_ID: sensor-01
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./cases/case_helper.py:/helper/case_helper.py:ro
+      - ./cases/case_clock.py:/helper/case_clock.py:ro
+      - ./cases/send_traffic.py:/helper/send_traffic.py:ro
+      - ./cases/generate_traffic.py:/helper/generate_traffic.py:ro
+      - ${ARC_ATTEMPT_DIR:?}/arrivals:/arrivals:ro
+      - case-clock:/clock
+      - sensor-01-data:/sensors/sensor-01
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://case-helper:9100/', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # Plants the fault. The original files it sends stay in the attempt's folder.
+  live-tests:
+    volumes:
+      - type: bind
+        source: ${ARC_ATTEMPT_DIR:?}
+        target: /work/evidence
+        bind:
+          create_host_path: false
+
+  agent-tools:
+    environment:
+      ARC_HELPER_URL: http://case-helper:9100
+      ARC_APPROVER: automatic
+
+networks:
+  default:
+    internal: true

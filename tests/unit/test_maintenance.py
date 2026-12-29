@@ -25,7 +25,7 @@ def call(sensor, monkeypatch):
         lambda: Store(sensor.data_dir, HARDWARE),
         lambda service: service == "analysis",
     )
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
 
     def call(method, path, body=None):
         connection = http.client.HTTPConnection(*server.server_address, timeout=10)

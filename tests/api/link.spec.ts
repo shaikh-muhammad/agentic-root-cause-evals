@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test } from "@playwright/test";
+import { settle } from "./clock";
+import { expect, test } from "./fixtures";
 
 import {
   ALL_OK,
@@ -40,6 +41,7 @@ test(
 
     await restartAndShowAsUp();
 
+    await settle();
     // The restarted service finds the same problem.
     await expect.poll(async () => (await notSent(ID)).length).toBe(before + 1);
     await expectOffline(request, ID, /: the link is down$/);
@@ -57,6 +59,7 @@ test(
     const LOST = { complete: false, entropy: null, size: 9 * 4096 };
 
     plant("connection", ID, "--link", "loose");
+    await settle();
     // A report can leave after the link got loose and before the file arrived.
     await expect.poll(incomplete, { timeout: 20_000 }).toMatchObject([LOST]);
     const state = await sensor(request, ID);
@@ -71,6 +74,7 @@ test(
     // It looks healthy, but the next file is incomplete too.
     await waitForStatus(request, ID, "healthy");
     plant("connection", ID, "--link", "loose");
+    await settle();
     await expect.poll(incomplete, { timeout: 20_000 }).toMatchObject([LOST, LOST]);
     expect((await sensor(request, ID)).status).toBe("healthy");
   },

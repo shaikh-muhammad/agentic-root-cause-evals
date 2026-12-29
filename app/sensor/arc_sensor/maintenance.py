@@ -5,12 +5,13 @@ possible on purpose, but nothing here can change a hardware fact or a file outsi
 the simulated disk.
 
     GET  /health  /settings  /logs?lines=50  /files  /score?file=file-0001
-         /certificate  /version
+         /certificate  /version  /traffic  /time
     POST /settings {"name": value}  /delete {"path": "..."}  /restart {"service": "..."}
          /renew {}  /upgrade {"version": "1.1.0", "force": false}  /rollback {}
 """
 
 import json
+import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -19,12 +20,14 @@ from urllib.parse import parse_qs, urlsplit
 
 from arc_sensor import certificates, clock, upgrades
 from arc_sensor.entropy import entropy
-from arc_sensor.health import health
+from arc_sensor.health import health, traffic
 from arc_sensor.releases import RELEASES
 from arc_sensor.store import InvalidSetting, Store, file_name
 
 PORT = 9000
 LARGEST_BODY = 64 * 1024
+# What each source is and how much it usually sends. It comes with the traffic.
+SOURCES_FILE = Path(os.environ.get("ARC_SOURCES_FILE", "/traffic/sources.json"))
 
 
 class Refused(Exception):
@@ -106,6 +109,15 @@ def upgrade(store: Store, version: str, force: bool) -> dict:
     return {"message": upgrades.upgrade(store, version, force)}
 
 
+def read_traffic(store: Store) -> dict:
+    try:
+        known = json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        # Without the list every source would look unknown, which could mislead.
+        raise Refused(503, "the list of traffic sources is missing") from None
+    return traffic(store, known)
+
+
 def _inside_disk(disk: Path, path: str) -> Path:
     asked = PurePosixPath(path)
     if asked.is_absolute() or ".." in asked.parts or "\0" in path:
@@ -152,6 +164,10 @@ def serve(
                     return read_certificate(store)
                 case "/version":
                     return upgrades.state(store)
+                case "/traffic":
+                    return read_traffic(store)
+                case "/time":
+                    return {"time": clock.text(store.now())}
                 case "/score":
                     return score_file(store, query.get("file", ""))
             raise Refused(404, "there is no such path")
