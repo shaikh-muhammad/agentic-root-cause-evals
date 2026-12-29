@@ -1,0 +1,10 @@
+{
+  "seed": 4106,
+  "text": "Sensor: sensor-01, Wing Factory\n\nFiles reach this sensor with gaps. A shift log came in incomplete this morning, and so did the files after it, although the originals are fine. The console shows the sensor as degraded. Please find out why and put it right.",
+  "fault": {"fault": "connection", "link": "loose"},
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "seed": 4107,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console lists this sensor as offline and shows nothing new from it. The people on site say that the device is running and that nobody has touched it. Please find out why and put it right.",
+  "fault": {"fault": "certificate", "then-wait": 120},
+  "answer": {
+    "cause": "expired_certificate",
+    "outcome": "repair",
+    "repair": {"tool": "renew_certificate", "arguments": {}}
+  }
+}

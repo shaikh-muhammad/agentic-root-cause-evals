@@ -20,6 +20,17 @@ The repository is public. Session IDs, account details and home paths are remove
 anything is saved. `details.json` lists the name of every message type and field that
 `stream.jsonl` leaves out.
 
+## Runs without AI
+
+`baseline/` has runs of `agent/baseline.py`, a script with fixed rules and no AI. They show
+what a checklist alone can do, to compare the agent with. They are never counted as
+attempts of the agent. `make baseline CASE=practice-01` adds one.
+
+They use the same cases, fresh sensors, tools, limits and format as the agent's attempts,
+always without the runbook. `source` and `model` are `scripted`. There is no
+`stream.jsonl`, and turns and tokens are null. `checksums` also has `baseline`, the SHA-256
+of the script, because its rules can change. The script says when and why they did.
+
 ## Checksums
 
 In `details.json`, `prompt`, `runbook` and `case` are the plain SHA-256 of one file:

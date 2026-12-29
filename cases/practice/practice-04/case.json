@@ -1,0 +1,10 @@
+{
+  "seed": 4104,
+  "text": "Sensor: sensor-01, Wing Factory\n\nSince this morning, file after file on this sensor is marked incomplete. The people who sent them say that nothing is wrong with the originals. The console shows the sensor as degraded. Please find out why and put it right.",
+  "fault": {"fault": "traffic", "traffic": "genuine"},
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

@@ -51,7 +51,7 @@ def run(new_attempt):
     """Runs the script. Returns the report, the repairs and every event."""
 
     def run(**changes):
-        attempt = new_attempt(helper=Steps(), **changes)
+        attempt = new_attempt(**{"helper": Steps(), **changes})
         baseline.handle(attempt)
         events = attempt.events()
         repairs = [
@@ -137,9 +137,9 @@ def test_it_never_says_fixed_while_the_check_still_fails(sensor, run):
     assert len(sensor.files) == 3
 
 
-def burst(source, count):
+def burst(source, count, file_id="burst"):
     return [
-        piece(n, count, b"x", file_id="burst", source=source)
+        piece(n, count, b"x", file_id=file_id, source=source)
         for n in range(1, count + 1)
     ]
 
@@ -155,7 +155,26 @@ def test_an_unknown_source_is_limited_and_the_other_limits_stay(sensor, run):
 
     limits = {**limits, "10.0.0.66": 1}
     assert repairs == [("change_setting", {"source_limits": limits})]
-    assert_fixed(sensor, report, "too_much_traffic", repairs)
+    # The 5 minutes are not over, but the total did not rise in three checks.
+    assert failing(sensor) == ["dropped traffic"]
+    assert (report["cause"], report["claim"]) == ("too_much_traffic", "fixed")
+
+
+def test_traffic_that_is_still_dropped_is_never_called_repaired(sensor, run):
+    class MoreTraffic(Steps):
+        def post(self, path, body):
+            super().post(path, body)
+            if path == "/step":
+                time = case_clock.text(case_clock.now())
+                sensor.send(*burst("10.0.0.1", 9, f"more {time}"), time=time)
+
+    sensor.send(*burst("10.0.0.66", 9))
+
+    report, repairs, _ = run(helper=MoreTraffic())
+
+    limits = {"source_limits": {"10.0.0.66": 1}}
+    assert repairs == [("change_setting", limits)]
+    assert_escalated(report, "too_much_traffic")
 
 
 def test_with_only_usual_traffic_it_asks_for_more_capacity(sensor, run):
@@ -240,6 +259,24 @@ def test_wrong_scores_are_found_and_the_changed_setting_is_put_back(sensor, run)
     report, repairs, _ = run()
 
     assert repairs == [("change_setting", {"entropy_mode": "whole_file"})]
+    assert sensor.files == real
+    assert_fixed(sensor, report, "wrong_entropy", repairs)
+
+
+def test_it_does_not_take_its_own_change_for_the_fault(sensor, run):
+    """The change that it tries first is not the one that matters."""
+    # Larger than the 4,096 bytes that the first repair puts back.
+    sensor.send(whole("c", bytes(3_000) + b"x" * 3_000))
+    real = sensor.files
+    sensor.store.change_settings({"entropy_mode": "per_piece"})
+    sensor.store.change_settings({"entropy_piece_size": 128})
+
+    report, repairs, _ = run()
+
+    assert repairs == [
+        ("change_setting", {"entropy_piece_size": 4096}),
+        ("change_setting", {"entropy_mode": "whole_file"}),
+    ]
     assert sensor.files == real
     assert_fixed(sensor, report, "wrong_entropy", repairs)
 

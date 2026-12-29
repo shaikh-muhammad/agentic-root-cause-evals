@@ -5,6 +5,8 @@ can change. Nothing in them may say that a fault was planted.
 
 "none" plants nothing, for an attempt with a healthy sensor.
 
+Only the cases use --keep-days, --traffic and --then-wait. "make break" does not.
+
 With --start-version, the sensor first becomes one that runs that version and never ran
 another. No maintenance call can do that.
 """
@@ -23,7 +25,8 @@ from pathlib import Path
 import authority
 import case_clock
 from cryptography import x509
-from generate_traffic import make_text, split
+from generate_traffic import make_csv, make_text, split
+from heavy_traffic import heavy, mix
 from send_traffic import SENSORS, send, send_file, settle, wait_until_settled
 
 ORIGINALS = Path("/work/evidence/planted")
@@ -41,6 +44,18 @@ DISK_FILES = [
     ("updates", "update-{}.pkg", 6, 0.20),
 ]
 
+# With --keep-days: the setting was changed this long ago, and these files came since.
+DAYS_SINCE_CHANGE = 20
+KEPT_FILES = [
+    ("debug", "capture-{}.log", 2, 0.20),
+    ("debug", "capture-{}.log", 6, 0.25),
+    ("updates", "update-{}.pkg", 10, 0.15),
+    ("debug", "capture-{}.log", 14, 0.20),
+    ("updates", "update-{}.pkg", 18, 0.20),
+]
+
+GENUINE_SECONDS = 10
+
 NOISY_SOURCE = "10.20.0.66"
 NOISY_PIECES_PER_SECOND = 250
 NOISY_SECONDS = 10
@@ -55,20 +70,46 @@ START_VERSIONS = ("0.9.0", "1.0.0")
 LOCK_AGE = timedelta(minutes=90)
 
 
-def disk(sensor: str) -> list[str]:
+def disk(sensor: str, files: list[tuple] = DISK_FILES) -> list[str]:
     health = maintenance(sensor, "/health")
     target = health["disk_size"] * DISK_TARGET_PERCENT // 100
     space = target - health["disk_used"]
     if space <= 0:
         return ["changed nothing: the disk is already that full"]
     done = []
-    for folder, pattern, days, share in DISK_FILES:
+    for folder, pattern, days, share in files:
         moment = case_clock.now() - timedelta(days=days)
         name = pattern.format(f"{moment:%Y%m%d-%H%M%S}")
         size = int(space * share)
         add_to_disk(sensor, f"{folder}/{name}", bytes(size), moment)
         done.append(f"added {folder}/{name}: {size} bytes, {days} days old")
     return done
+
+
+def disk_kept_longer(sensor: str, keep_days: int, seed: int) -> list[str]:
+    """Temporary files are kept for longer, so they pile up until the disk is full."""
+    change = {"temp_file_days": keep_days}
+    maintenance(sensor, "/settings", change)
+    case_clock.move(DAYS_SINCE_CHANGE * 24 * 60 * 60)
+    settle(sensor)
+    done = [f"changed settings: {json.dumps(change)}, {DAYS_SINCE_CHANGE} days ago"]
+    done += disk(sensor, KEPT_FILES)
+    rng = random.Random(seed)
+    for source, name, type_, data in (
+        ("10.20.0.11", "shift-notes-00.txt", "text/plain", make_text(rng, 3072)),
+        ("10.20.0.13", "pump-readings-00.csv", "text/csv", make_csv(rng, 200)),
+    ):
+        send_file(sensor, source, name, type_, data)
+        done.append(f"sent {name}, which the full disk misses")
+    return done
+
+
+def genuine_traffic(sensor: str, seed: int) -> list[str]:
+    """All known sources send more than usual, and none of them stands out."""
+    rng = random.Random(seed)
+    pieces = mix(rng, heavy(rng, "genuine", GENUINE_SECONDS, number=0))
+    send(sensor, pieces)
+    return [f"sent {len(pieces)} pieces from 4 sources in {GENUINE_SECONDS} seconds"]
 
 
 def traffic(sensor: str, seed: int) -> list[str]:
@@ -223,14 +264,21 @@ if __name__ == "__main__":
     parser.add_argument("--blocker", default="damaged", choices=BLOCKERS)
     parser.add_argument("--start-version", choices=START_VERSIONS)
     parser.add_argument("--seed", type=int, default=1, help="for the data it sends")
+    parser.add_argument("--keep-days", type=int, help="for disk: why it filled up")
+    parser.add_argument("--traffic", default="noisy", choices=("noisy", "genuine"))
+    parser.add_argument("--then-wait", type=int, default=0, help="seconds of case time")
     arguments = parser.parse_args()
     sensor, done = arguments.sensor, []
     wait_until_settled(sensor)
     if arguments.start_version:
         done += start_at(sensor, arguments.start_version)
     match arguments.fault:
+        case "disk" if arguments.keep_days:
+            done += disk_kept_longer(sensor, arguments.keep_days, arguments.seed)
         case "disk":
             done += disk(sensor)
+        case "traffic" if arguments.traffic == "genuine":
+            done += genuine_traffic(sensor, arguments.seed)
         case "traffic":
             done += traffic(sensor, arguments.seed)
         case "entropy":
@@ -243,6 +291,9 @@ if __name__ == "__main__":
             done += upgrade(sensor, arguments.blocker)
         case "none":
             done.append("no fault was planted")
+    if arguments.then_wait:
+        settle(sensor)
+        case_clock.move(arguments.then_wait)
     settle(sensor)  # So that its background work has also seen the change.
     for line in done:
         print(f"{sensor}: {line}")

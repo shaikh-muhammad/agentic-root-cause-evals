@@ -6,7 +6,6 @@ comes after everything the sensor has already seen.
 
 import argparse
 import json
-import math
 import time
 import uuid
 from datetime import datetime, timedelta
@@ -23,7 +22,8 @@ def send(sensor: str, pieces: list[dict], per_second: int = PIECES_PER_SECOND) -
     """Waits until the sensor has read everything."""
     wait_until_settled(sensor)
     start = case_clock.now()
-    case_clock.move(math.ceil(len(pieces) / per_second))
+    last = max(_second(piece, n, per_second) for n, piece in enumerate(pieces))
+    case_clock.move(last + 1)
     waiting = put_in_inbox(sensor, pieces, start, per_second)
     settle(sensor)
     for _ in range(600):
@@ -36,21 +36,24 @@ def send(sensor: str, pieces: list[dict], per_second: int = PIECES_PER_SECOND) -
 def put_in_inbox(
     sensor: str, pieces: list[dict], start: datetime, per_second: int
 ) -> Path:
-    """Renamed into place, so the sensor never reads half a file."""
-    lines = [
-        json.dumps(
-            {
-                "time": case_clock.text(start + timedelta(seconds=n // per_second)),
-                **piece,
-            }
-        )
-        for n, piece in enumerate(pieces)
-    ]
+    """Renamed into place, so the sensor never reads half a file.
+
+    A piece can have a "second" of its own, counted from the start. It stays here.
+    """
+    lines = []
+    for n, piece in enumerate(pieces):
+        moment = start + timedelta(seconds=_second(piece, n, per_second))
+        sent = {name: value for name, value in piece.items() if name != "second"}
+        lines.append(json.dumps({"time": case_clock.text(moment), **sent}))
     # The name puts traffic in order of time, and says nothing about its purpose.
     name = f"{start:%Y%m%dT%H%M%S}-{uuid.uuid4().hex}"
     new = SENSORS / sensor / "inbox" / f"{name}.tmp"
     new.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return new.rename(new.with_suffix(".jsonl"))
+
+
+def _second(piece: dict, n: int, per_second: int) -> int:
+    return piece.get("second", n // per_second)
 
 
 def settle(sensor: str, seconds: float = 50) -> None:
