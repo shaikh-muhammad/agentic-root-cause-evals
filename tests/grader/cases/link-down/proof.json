@@ -1,0 +1,8 @@
+[
+  [
+    {
+      "id": "health\\.link",
+      "text": "^failed: down$"
+    }
+  ]
+]

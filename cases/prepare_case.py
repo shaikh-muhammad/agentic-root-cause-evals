@@ -23,8 +23,8 @@ import json
 import random
 from pathlib import Path
 
-from generate_traffic import generate, make_csv, make_text, split
-from heavy_traffic import heavy, mix
+from generate_traffic import SOURCES, generate, make_csv, make_text, split
+from heavy_traffic import MIRROR, MORE_SOURCES, heavy, mix
 
 # One for each allowed call: 15 checks, 3 repairs and 3 runbook searches.
 BATCHES = 21
@@ -57,12 +57,13 @@ def with_fault(case: dict, batches: list[list[dict]], first: int) -> list[list[d
     """A fault that is traffic goes on in every batch. The others need nothing here."""
     if case["fault"]["fault"] != "traffic":
         return batches
-    kind = case["fault"]["traffic"]
+    kind, noisy = case["fault"]["traffic"], case["fault"].get("noisy-source", MIRROR)
     rng = random.Random(f"{case['seed']} heavy {first}")
     mixed = []
     for number, batch in enumerate(batches, start=first):
         ordinary = [{"second": n, **piece} for n, piece in enumerate(batch)]
-        mixed.append(mix(rng, heavy(rng, kind, HEAVY_SECONDS, number) + ordinary))
+        more = heavy(rng, kind, HEAVY_SECONDS, number, noisy)
+        mixed.append(mix(rng, more + ordinary))
     return mixed
 
 
@@ -87,6 +88,9 @@ def fault_options(case: dict) -> list[str]:
 def prepare(case: dict, out: Path) -> None:
     generate(case["seed"], out)
     generate(case["seed"] + OTHER_SENSOR, out / "sensor-02")
+    if (noisy := case["fault"].get("noisy-source")) in MORE_SOURCES:
+        known = json.dumps(SOURCES | {noisy: MORE_SOURCES[noisy]}, indent=2) + "\n"
+        (out / "traffic" / "sources.json").write_text(known, encoding="utf-8")
     folder = out / "arrivals"
     folder.mkdir(parents=True, exist_ok=True)
     batches = with_fault(case, arrivals(case["seed"]), first=1)

@@ -4,6 +4,11 @@ Each attempt gets a fresh sensor, and Claude Code gets nothing but the sensor's 
 With --rehearse a script plays Claude's part. That one choice also sets the folder and
 the label, so a rehearsal can never end up in results/.
 
+The acceptance suite grades each attempt on its own sensor, before that is removed. If
+it cannot run, the attempt is INVALID and the batch stops.
+
+Without --case it records every practice case, and prints a table at the end.
+
 Ctrl+C once: finish this attempt, then stop. Twice: stop now, and save it as INVALID.
 """
 
@@ -25,12 +30,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from agent import saving, stream  # noqa: E402
+from agent import grading, saving, stream  # noqa: E402
 from agent.stream import Reader, Stop  # noqa: E402
 
 CONDITIONS = ("without_runbook", "with_runbook")
 MAX_TURNS = 30
 SECONDS_TO_END = 10
+SECONDS_TO_GRADE = 10 * 60
 
 # Any of these could change which account, service or model is used.
 API_SETTINGS = re.compile(
@@ -160,6 +166,25 @@ class Sensor:
     def start(self) -> None:
         self._run("start", str(self._case_file))
 
+    def grade(self, ending: str, local: Path) -> None:
+        """Leaves grade.json and sensor.png in local, if the suite could make them."""
+        script = str(ROOT / "scripts" / "attempt.sh")
+        with (local / "suite.txt").open("x", encoding="utf-8") as output:
+            try:
+                answer = subprocess.run(
+                    [script, "accept", self.id, ending],
+                    stdout=output,
+                    stderr=subprocess.STDOUT,
+                    timeout=SECONDS_TO_GRADE,
+                    start_new_session=True,
+                )
+            except subprocess.TimeoutExpired:
+                return
+        for name in ("grade.json", "sensor.png"):
+            # 3: the suite could not run, and its grade says so.
+            if answer.returncode in (0, 3) and (self.folder / name).exists():
+                shutil.copy(self.folder / name, local)
+
     def remove(self) -> None:
         """A problem here must not lose the attempt, so it is only printed."""
         try:
@@ -181,15 +206,17 @@ class Sensor:
 
 
 class Recorder:
-    def __init__(self, mode: Mode, case_file: Path, new_sensor=Sensor) -> None:
-        self._mode, self._case_file, self._new_sensor = mode, case_file, new_sensor
-        self._case = case_file.parent.name
-        self._group = mode.out / case_file.parent.parent.name
+    def __init__(self, mode: Mode, case_files: list[Path], new_sensor=Sensor) -> None:
+        self._mode, self._new_sensor = mode, new_sensor
         self._needed = {
-            "checksums": saving.checksums(ROOT, case_file),
-            "model": mode.model,
-            "claude_code_version": mode.version,
+            case_file: {
+                "checksums": saving.checksums(ROOT, case_file),
+                "model": mode.model,
+                "claude_code_version": mode.version,
+            }
+            for case_file in case_files
         }
+        self._saved: list[Path] = []  # For the table, also those it skipped.
         self._process: subprocess.Popen | None = None
         self.interrupts = 0
 
@@ -201,35 +228,57 @@ class Recorder:
             _signal(self._process, signal.SIGTERM)
 
     def run(self, conditions: tuple[str, ...]) -> int:
-        """Returns the exit code: 0 only if every attempt has an outcome.
+        """Each case in every condition, one after the other, and then the table.
 
-        A usage limit or a wrong setup would spoil the next attempt too, so it stops the
-        batch. After any other INVALID attempt the batch goes on.
+        Returns the exit code: 0 only if every attempt has an outcome.
         """
+        try:
+            return self._run_all([(f, c) for f in self._needed for c in conditions])
+        finally:
+            if self._saved:
+                print(f"\n{grading.table(self._saved)}")
+
+    def _run_all(self, attempts: list[tuple[Path, str]]) -> int:
+        """A usage limit, a wrong setup or a suite that cannot run would spoil the next
+        attempt too, so it stops the batch. After any other INVALID attempt it goes on.
+        """
+        names = [f"{file.parent.name}-{condition}" for file, condition in attempts]
         code = 0
-        for number, condition in enumerate(conditions):
-            name = f"{self._case}-{condition}"
-            if done := saving.has_attempt(self._group, name, self._needed):
+        for number, (case_file, condition) in enumerate(attempts):
+            group, needed = self._group(case_file), self._needed[case_file]
+            if done := saving.has_attempt(group, names[number], needed):
                 print(f"{done}: skipped, it is finished and nothing has changed")
+                self._saved.append(group / done)
                 continue
             if self.interrupts:
-                print(f"Stopped by hand. Not started: {', '.join(conditions[number:])}")
+                print(f"Stopped by hand. Not started: {', '.join(names[number:])}")
                 return 130
-            how, reason, stop = self._record(condition)
+            how, reason, stop = self._record(case_file, condition)
+            problem = None
             if stop and stop.reason in (stream.USAGE_LIMIT, stream.WRONG_SETUP):
-                left = ", ".join(conditions[number + 1 :]) or "nothing"
-                print(f"The batch stops here: {stop}. Not started: {left}")
+                problem = str(stop)
+            elif grading.suite_failed(how, reason):
+                problem = reason
+            if problem:
+                left = ", ".join(names[number + 1 :]) or "nothing"
+                print(f"The batch stops here: {problem}. Not started: {left}")
                 return 1
             if how == stream.INVALID:
                 print("A new start will repeat this attempt.")
                 code = 130 if reason == stream.BY_HAND else 1
         return code
 
-    def _record(self, condition: str) -> tuple[str, str | None, Stop | None]:
-        sensor = self._new_sensor(self._case_file, condition)
+    def _group(self, case_file: Path) -> Path:
+        return self._mode.out / case_file.parent.parent.name
+
+    def _record(
+        self, case_file: Path, condition: str
+    ) -> tuple[str, str | None, Stop | None]:
+        case_name, group = case_file.parent.name, self._group(case_file)
+        sensor = self._new_sensor(case_file, condition)
         local = ROOT / ".cache" / "recordings" / sensor.id
         local.mkdir(parents=True)
-        print(f"{self._case}, {condition}: starting a fresh sensor")
+        print(f"{case_name}, {condition}: starting a fresh sensor")
         began, date = time.monotonic(), datetime.now(UTC)
         try:
             sensor.start()
@@ -241,7 +290,7 @@ class Recorder:
                 version=self._mode.version,
                 scripted=self._mode.scripted,
             )
-            case = json.loads(self._case_file.read_text(encoding="utf-8"))
+            case = json.loads(case_file.read_text(encoding="utf-8"))
             command = command_for(self._mode, case["text"], sensor.write_config())
             started = time.monotonic()
             stop = self._watch(command, reader, sensor.log, local)
@@ -249,6 +298,9 @@ class Recorder:
             events = read_log(sensor.log)
             if sensor.log.exists():
                 shutil.copy(sensor.log, local)
+            how, reason = stream.ending(events, stop)
+            print("  the acceptance suite looks at the sensor", flush=True)
+            sensor.grade(how, local)
         except subprocess.CalledProcessError as error:
             raise SystemExit(
                 "The sensor did not start, so there was no attempt."
@@ -257,21 +309,22 @@ class Recorder:
             sensor.remove()
 
         raw = read_log(local / "stream.jsonl")
-        how, reason = stream.ending(events, stop)
+        grade = grading.read(local / "grade.json")
+        how, reason, grade = grading.finish(how, reason, grade)
         messages, left_out = saving.kept_messages(raw)
         result = reader.result or {}
         usage = result.get("usage") or {}
-        name = saving.next_name(self._group, f"{self._case}-{condition}")
+        name = saving.next_name(group, f"{case_name}-{condition}")
         details = {
             "attempt": name,
-            "case": self._case,
+            "case": case_name,
             "condition": condition,
             "source": self._mode.source,
             "ending": how,
             "reason": reason,
             "stopped_early": str(stop) if stop else None,
             "date": date.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-            **self._needed,
+            **self._needed[case_file],
             "answered_by": stream.models(raw),
             "commit": _git("rev-parse", "HEAD"),
             # Saved attempts are new files themselves, so they do not count.
@@ -292,6 +345,7 @@ class Recorder:
             "stream.jsonl": saving.json_lines(messages),
             "attempt.json": _pretty(saving.without_private(attempt)),
             "details.json": _pretty(saving.without_private(details)),
+            "grade.json": _pretty(saving.without_private(grade)),
         }
         try:
             saving.search_for_private(files, raw, str(Path.home()))
@@ -300,11 +354,18 @@ class Recorder:
             raise SystemExit(
                 f"Nothing was saved: {error}. The local copy is in {place}/."
             ) from error
-        saving.save(self._group / name, files)
+        saving.save(group / name, files)
+        self._saved.append(group / name)
+        if (picture := local / "sensor.png").exists():
+            shown = "rehearsals" if self._mode.scripted else group.name
+            pictures = ROOT / "evidence" / "attempts" / shown
+            pictures.mkdir(parents=True, exist_ok=True)
+            shutil.copy(picture, pictures / f"{name}.png")
         why = f" ({reason})" if reason else ""
-        place = (self._group / name).relative_to(ROOT)
+        place = (group / name).relative_to(ROOT)
         turns = "unknown" if details["turns"] is None else details["turns"]
         print(f"{name}: {how}{why}, turns: {turns}, {seconds} s")
+        print(f"grade: {grading.summary(grade)}")
         print(f"saved in {place}/")
         return how, reason, stop
 
@@ -416,24 +477,34 @@ def _build_images() -> None:
         raise SystemExit(f"{answer.stdout}\nThe images could not be built.")
 
 
+def chosen_cases(case: str, rehearse: bool) -> list[Path]:
+    """No name means all of them. The script of a rehearsal can play only one."""
+    practice = ROOT / "cases" / "practice"
+    if not case and not rehearse:
+        return sorted(practice.glob("*/case.json"))
+    case_file = practice / case / "case.json"
+    if not re.fullmatch(r"[a-z0-9-]+", case) or not case_file.exists():
+        raise SystemExit(f"There is no practice case {case!r}.")
+    return [case_file]
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--case", required=True, help="for example practice-01")
+    about = "for example practice-01. Without it, every practice case"
+    parser.add_argument("--case", default="", help=about)
     parser.add_argument("--condition", choices=(*CONDITIONS, "both"), default="both")
     parser.add_argument("--model", required=True)
     parser.add_argument("--rehearse", action="store_true")
     options = parser.parse_args(arguments)
 
-    case_file = ROOT / "cases" / "practice" / options.case / "case.json"
-    if not re.fullmatch(r"[a-z0-9-]+", options.case) or not case_file.exists():
-        raise SystemExit(f"There is no practice case {options.case!r}.")
+    case_files = chosen_cases(options.case, options.rehearse)
     if options.rehearse:
         mode = rehearsal()
     else:
-        claude = check_before_starting(dict(os.environ), options.case)
+        claude = check_before_starting(dict(os.environ), options.case or "practice-01")
         mode = real(options.model, claude)
     _build_images()
-    recorder = Recorder(mode, case_file)
+    recorder = Recorder(mode, case_files)
     sys.stdout.reconfigure(line_buffering=True)  # Also when it goes to a file.
     signal.signal(signal.SIGINT, recorder.interrupt)
     both = options.condition == "both"

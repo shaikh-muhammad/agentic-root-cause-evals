@@ -18,6 +18,7 @@ from sensor_kit import HARDWARE, Sensor, piece, whole
 
 from agent import baseline, save_baseline, saving
 from agent.tools.sensor import Sensor as AgentSensor
+from tests.acceptance import judge
 
 RANDOM_LOOKING = bytes(range(256)) * 4
 LOCK = "updates/upgrade.lock"
@@ -304,7 +305,12 @@ def test_a_run_is_saved_like_a_recording_and_never_replaces_one(sensor, run, tmp
         "seconds_with_sensor": 12,
     }
 
-    names = [save_baseline.save(log, case_file, tmp_path, about) for _ in range(2)]
+    grade = tmp_path / "grade.json"
+    good = {**judge.invalid(None), "outcome": "Left alone correctly", "right": True}
+    grade.write_text(json.dumps(good))
+    files = (log, grade, case_file, tmp_path)
+
+    names = [save_baseline.save(*files, about) for _ in range(2)]
 
     assert names == [f"practice-01-without_runbook-{number}" for number in (1, 2)]
     folder = tmp_path / "baseline" / names[0]
@@ -317,3 +323,11 @@ def test_a_run_is_saved_like_a_recording_and_never_replaces_one(sensor, run, tmp
     made = json.loads((folder / "attempt.json").read_text())
     assert SavedAttempt(id=names[0], **made).report.cause == "no_fault"
     assert (folder / "log.jsonl").read_text() == log.read_text()
+    assert json.loads((folder / "grade.json").read_text()) == good
+
+    grade.unlink()  # The suite could not run.
+    folder = tmp_path / "baseline" / save_baseline.save(*files, about)
+    details = json.loads((folder / "details.json").read_text())
+    reason = "the suite could not run"
+    assert (details["ending"], details["reason"]) == ("INVALID", reason)
+    assert json.loads((folder / "grade.json").read_text())["outcome"] == "INVALID"

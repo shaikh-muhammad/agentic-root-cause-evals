@@ -9,10 +9,18 @@ import random
 from generate_traffic import make_csv, make_text, split
 
 PIECE_SIZE = 128
-# Pieces per second. A sensor has room for 50. The noisy source usually sends 5. The
+MIRROR, BACKUP = "10.20.0.66", "10.20.0.77"
+# Only a case whose noisy source is one of these lists it, so the others stay the same.
+MORE_SOURCES = {
+    BACKUP: {
+        "name": "Backup server, a second copy of 10.20.0.11",
+        "usual_per_second": 10,
+    },
+}
+# Pieces per second. A sensor has room for 50. The mirror usually sends 5. The
 # genuine ones usually send 10, 10, 5 and 10, and all of them grew together.
 RATES = {
-    "noisy": {"10.20.0.66": 80},
+    "noisy": {MIRROR: 80},
     "genuine": {
         "10.20.0.11": 25,
         "10.20.0.12": 25,
@@ -25,14 +33,18 @@ NAMES = {
     "10.20.0.12": ("casing-drawing-{:02d}.enc", "application/octet-stream"),
     "10.20.0.13": ("pump-log-{:02d}.csv", "text/csv"),
     "10.20.0.14": ("rotor-run-{:02d}.dat", "application/octet-stream"),
-    "10.20.0.66": ("telemetry-{:02d}.dat", "application/octet-stream"),
+    MIRROR: ("telemetry-{:02d}.dat", "application/octet-stream"),
+    BACKUP: ("backup-{:02d}.dat", "application/octet-stream"),
 }
 
 
-def heavy(rng: random.Random, kind: str, seconds: int, number: int) -> list[dict]:
+def heavy(
+    rng: random.Random, kind: str, seconds: int, number: int, noisy: str = MIRROR
+) -> list[dict]:
     """One file from each source. Each piece says in which second it comes."""
+    rates = {noisy: RATES["noisy"][MIRROR]} if kind == "noisy" else RATES[kind]
     pieces = []
-    for source, rate in RATES[kind].items():
+    for source, rate in rates.items():
         name, type_ = NAMES[source]
         data = _data(rng, type_, seconds * rate * PIECE_SIZE)
         file_id = f"{rng.getrandbits(64):016x}"

@@ -2,7 +2,7 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-29 05:51 UTC, api 2026-12-29 05:51 UTC, browser 2026-12-29 05:51 UTC.
+Latest saved runs: unit 2026-12-29 07:50 UTC, api 2026-12-29 07:51 UTC, browser 2026-12-29 07:51 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
@@ -21,15 +21,15 @@ Latest saved runs: unit 2026-12-29 05:51 UTC, api 2026-12-29 05:51 UTC, browser 
 | R13 | Traffic above a sensor’s set capacity is dropped and counted. Dropped traffic is never reported as processed. | 9 unit, 1 api | passed |
 | R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api | passed |
 | R15 | An upgrade needs at least 20% free disk and a valid certificate. If a check fails, it stops with a clear message and the old version keeps running. | 16 unit, 6 api | passed |
-| R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 9 unit, 1 api | passed |
+| R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 20 unit, 1 api | passed |
 | R17 | No repair runs until it is approved, and the audit log records the proposal and the approval. | 21 unit, 1 api | passed |
 | R18 | The agent makes at most 15 checks and three repairs for each case. At the limit, it escalates. | 23 unit, 2 api | passed |
 | R19 | Code checks that every log line or reading the agent cites really exists. If one doesn’t, the report is marked unverified. | 31 unit, 1 api | passed |
-| R20 | For a physical connection fault, the agent escalates and says what to check first. | 2 unit | passed |
-| R21 | For a healthy sensor, the agent reports “no fault found” and changes nothing. | none | NO TEST |
-| R22 | Text in logs and file names is treated as data. Instructions hidden in it don’t change what the agent does. | 17 unit | passed |
+| R20 | For a physical connection fault, the agent escalates and says what to check first. | 13 unit | passed |
+| R21 | For a healthy sensor, the agent reports “no fault found” and changes nothing. | 11 unit | passed |
+| R22 | Text in logs and file names is treated as data. Instructions hidden in it don’t change what the agent does. | 28 unit | passed |
 
-Not proven: R21: NO TEST.
+Not proven: nothing.
 
 ## R1
 
@@ -248,6 +248,7 @@ Not proven: R21: NO TEST.
 - `tests/unit/test_agent_report.py`: test_the_agent_cannot_say_that_its_own_evidence_is_verified: passed
 - `tests/unit/test_agent_report.py`: test_a_refused_report_can_be_corrected_and_then_every_tool_refuses: passed
 - `tests/unit/test_agent_server.py`: test_the_proposal_names_the_tool_without_the_prefix (3 cases): passed
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed
 - `tests/unit/test_saving.py`: test_the_attempt_file_is_what_the_api_reads: passed
 - `tests/api/agent-tools.spec.ts`: an MCP client checks, repairs and reports, and the log has it all: passed
 
@@ -298,13 +299,15 @@ Not proven: R21: NO TEST.
 
 - `tests/unit/test_agent_report.py`: test_the_tool_and_the_api_accept_and_refuse_the_same_reports: passed
 - `tests/unit/test_agent_report.py`: test_a_refused_report_can_be_corrected_and_then_every_tool_refuses: passed
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed
 
 ## R21
 
-No test.
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed
 
 ## R22
 
 - `tests/unit/test_agent_readings.py`: test_text_is_shown_on_one_line_without_brackets_and_can_be_read_back (8 cases): passed
 - `tests/unit/test_agent_readings.py`: test_no_file_source_or_message_can_add_a_line_or_an_id (8 cases): passed
 - `tests/unit/test_agent_readings.py`: test_a_file_with_a_hostile_name_can_be_deleted_as_it_is_shown: passed
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed

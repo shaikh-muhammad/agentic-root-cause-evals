@@ -6,8 +6,11 @@ with. Any other is skipped, and a skipped attempt never counts as passed.
 scripts/replay.sh runs this in a container and does what it prints, one line for each
 attempt, with tabs between the fields:
 
-    replay  NAME  CASE_FILE  RUNBOOK  LOG     RUNBOOK is yes or no
+    replay  NAME  CASE_FILE  RUNBOOK  LOG  ENDING  GRADE
     skip    NAME  REASON
+
+RUNBOOK is yes or no. ENDING is what the acceptance suite has to know. GRADE is the
+saved grade, or - for an attempt from before there were grades.
 """
 
 import argparse
@@ -56,7 +59,13 @@ def choose(case: str, source: str) -> Iterator[tuple[str, ...]]:
             continue
         files = (str(file.relative_to(ROOT)) for file in (case_files[0], log))
         case_file, log_file = files
-        yield "replay", name, case_file, "no" if found[1] else "yes", log_file
+        details = json.loads((log.parent / "details.json").read_text(encoding="utf-8"))
+        grade = log.parent / "grade.json"
+        saved_grade = str(grade.relative_to(ROOT)) if grade.exists() else "-"
+        yield (
+            *("replay", name, case_file, "no" if found[1] else "yes", log_file),
+            *(details["ending"], saved_grade),
+        )
 
 
 def main() -> None:

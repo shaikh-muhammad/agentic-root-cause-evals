@@ -1,0 +1,13 @@
+{
+  "seed": 9109,
+  "text": "Sensor: sensor-01, Wing Factory\n\nNothing new comes in on this sensor. Files that were sent this morning are not in the list, although nobody got an error. The console shows the sensor as degraded or offline. Please find out why and put it right.",
+  "fault": {
+    "fault": "connection",
+    "link": "down"
+  },
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

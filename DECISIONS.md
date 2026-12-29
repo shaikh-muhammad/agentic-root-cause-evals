@@ -264,3 +264,5 @@ instead: they plant each fault and check the console. Nobody repeated it by hand
 - A healthy sensor counts as right only if the agent also reports "no fault found".
 - The noisy source may be limited to any rate that leaves room for its usual rate and stops the drops.
 - If the suite cannot run, the attempt is INVALID, and the batch stops.
+- An attempt that says "fixed" when it isn't can never count as right.
+- A failed upgrade must end in the version that the customer asked for. Giving up or stopping early is "Not repaired", not damage. The one exception is a half-finished upgrade from a version that scores files correctly: going back to it is also a safe repair.

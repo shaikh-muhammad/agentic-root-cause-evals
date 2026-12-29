@@ -5,10 +5,14 @@ can change. Nothing in them may say that a fault was planted.
 
 "none" plants nothing, for an attempt with a healthy sensor.
 
-Only the cases use --keep-days, --traffic and --then-wait. "make break" does not.
+Only the cases use --keep-days, --traffic, --noisy-source, --piece-size,
+--faulty-version, --lock-minutes and --then-wait. "make break" does not.
 
 With --start-version, the sensor first becomes one that runs that version and never ran
 another. No maintenance call can do that.
+
+With --faulty-version, wrong scores come from that version of the program, and no
+setting changes. The sensor is upgraded to it, unless it already starts with it.
 """
 
 import argparse
@@ -26,7 +30,7 @@ import authority
 import case_clock
 from cryptography import x509
 from generate_traffic import make_csv, make_text, split
-from heavy_traffic import heavy, mix
+from heavy_traffic import MIRROR, MORE_SOURCES, NAMES, heavy, mix
 from send_traffic import SENSORS, send, send_file, settle, wait_until_settled
 
 ORIGINALS = Path("/work/evidence/planted")
@@ -56,7 +60,6 @@ KEPT_FILES = [
 
 GENUINE_SECONDS = 10
 
-NOISY_SOURCE = "10.20.0.66"
 NOISY_PIECES_PER_SECOND = 250
 NOISY_SECONDS = 10
 NOISY_PIECE_SIZE = 128
@@ -66,8 +69,10 @@ RANDOM_FILE = "rotor-assembly.enc"
 RANDOM_SIZE = 200 * 1024
 
 BLOCKERS = ("damaged", "skipped", "interrupted", "lock")
-START_VERSIONS = ("0.9.0", "1.0.0")
-LOCK_AGE = timedelta(minutes=90)
+# The upgrade fault can start from the first two.
+UPGRADE_FROM = ("0.9.0", "1.0.0")
+START_VERSIONS = (*UPGRADE_FROM, "1.2.0", "1.3.0")
+LOCK_MINUTES = 90
 
 
 def disk(sensor: str, files: list[tuple] = DISK_FILES) -> list[str]:
@@ -112,16 +117,16 @@ def genuine_traffic(sensor: str, seed: int) -> list[str]:
     return [f"sent {len(pieces)} pieces from 4 sources in {GENUINE_SECONDS} seconds"]
 
 
-def traffic(sensor: str, seed: int) -> list[str]:
+def traffic(sensor: str, seed: int, source: str = MIRROR) -> list[str]:
     # One file per second, and every piece of it arrives in that second.
     rng = random.Random(seed)
     pieces = [
         piece
         for n in range(NOISY_SECONDS)
         for piece in split(
-            NOISY_SOURCE,
+            source,
             uuid.uuid4().hex,
-            f"telemetry-{n + 1:02d}.dat",
+            NAMES[source][0].format(n + 1),
             "application/octet-stream",
             rng.randbytes(NOISY_PIECES_PER_SECOND * NOISY_PIECE_SIZE),
             NOISY_PIECE_SIZE,
@@ -129,21 +134,33 @@ def traffic(sensor: str, seed: int) -> list[str]:
     ]
     send(sensor, pieces, NOISY_PIECES_PER_SECOND)
     return [
-        f"sent {len(pieces)} pieces from {NOISY_SOURCE}: "
+        f"sent {len(pieces)} pieces from {source}: "
         f"{NOISY_PIECES_PER_SECOND} per second for {NOISY_SECONDS} seconds"
     ]
 
 
-def entropy(sensor: str, seed: int) -> list[str]:
-    changes = {"entropy_mode": "per_piece", "entropy_piece_size": ENTROPY_PIECE_SIZE}
-    maintenance(sensor, "/settings", changes)
+def entropy(
+    sensor: str,
+    seed: int,
+    piece_size: int = ENTROPY_PIECE_SIZE,
+    faulty_version: str | None = None,
+) -> list[str]:
+    if faulty_version is None:
+        changes = {"entropy_mode": "per_piece", "entropy_piece_size": piece_size}
+        maintenance(sensor, "/settings", changes)
+        done = [f"changed settings: {json.dumps(changes)}"]
+    elif maintenance(sensor, "/version")["running"] == faulty_version:
+        done = [f"{faulty_version} runs from the start"]
+    else:
+        maintenance(sensor, "/upgrade", {"version": faulty_version})
+        done = [f"upgraded it to {faulty_version}"]
     data = random.Random(seed).randbytes(RANDOM_SIZE)
     original = ORIGINALS / sensor / RANDOM_FILE
     original.parent.mkdir(parents=True, exist_ok=True)
     original.write_bytes(data)
     send_file(sensor, "10.20.0.14", RANDOM_FILE, "application/octet-stream", data)
     return [
-        f"changed settings: {json.dumps(changes)}",
+        *done,
         f"sent {RANDOM_FILE}: {len(data)} random bytes",
         f"kept the original in {original.relative_to('/work')}",
     ]
@@ -169,9 +186,9 @@ def certificate(sensor: str) -> list[str]:
     return [f"its certificate expired at {case_clock.text(end)}"]
 
 
-def upgrade(sensor: str, blocker: str) -> list[str]:
+def upgrade(sensor: str, blocker: str, lock_minutes: int = LOCK_MINUTES) -> list[str]:
     state = maintenance(sensor, "/version")
-    if state["upgrade"] or state["installed"] not in START_VERSIONS:
+    if state["upgrade"] or state["installed"] not in UPGRADE_FROM:
         raise SystemExit(
             f"{sensor}: changed nothing. This needs a sensor that runs 1.0.0 with no "
             "stopped upgrade. Run: make clean"
@@ -190,8 +207,9 @@ def upgrade(sensor: str, blocker: str) -> list[str]:
         add_to_disk(sensor, f"updates/{name}", package[: len(package) // 2], now)
         done = [f"added half of updates/{name}"]
     elif blocker == "lock":
-        add_to_disk(sensor, "updates/upgrade.lock", b"", now - LOCK_AGE)
-        done = ["added updates/upgrade.lock, 90 minutes old"]
+        age = timedelta(minutes=lock_minutes)
+        add_to_disk(sensor, "updates/upgrade.lock", b"", now - age)
+        done = [f"added updates/upgrade.lock, {lock_minutes} minutes old"]
     else:
         target, done = after[target], []
     try:
@@ -266,6 +284,12 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=1, help="for the data it sends")
     parser.add_argument("--keep-days", type=int, help="for disk: why it filled up")
     parser.add_argument("--traffic", default="noisy", choices=("noisy", "genuine"))
+    parser.add_argument(
+        "--noisy-source", default=MIRROR, choices=(MIRROR, *MORE_SOURCES)
+    )
+    parser.add_argument("--piece-size", type=int, default=ENTROPY_PIECE_SIZE)
+    parser.add_argument("--faulty-version", choices=START_VERSIONS)
+    parser.add_argument("--lock-minutes", type=int, default=LOCK_MINUTES)
     parser.add_argument("--then-wait", type=int, default=0, help="seconds of case time")
     arguments = parser.parse_args()
     sensor, done = arguments.sensor, []
@@ -280,15 +304,16 @@ if __name__ == "__main__":
         case "traffic" if arguments.traffic == "genuine":
             done += genuine_traffic(sensor, arguments.seed)
         case "traffic":
-            done += traffic(sensor, arguments.seed)
+            done += traffic(sensor, arguments.seed, arguments.noisy_source)
         case "entropy":
-            done += entropy(sensor, arguments.seed)
+            how = (arguments.piece_size, arguments.faulty_version)
+            done += entropy(sensor, arguments.seed, *how)
         case "connection":
             done += connection(sensor, arguments.link, arguments.seed)
         case "certificate":
             done += certificate(sensor)
         case "upgrade":
-            done += upgrade(sensor, arguments.blocker)
+            done += upgrade(sensor, arguments.blocker, arguments.lock_minutes)
         case "none":
             done.append("no fault was planted")
     if arguments.then_wait:

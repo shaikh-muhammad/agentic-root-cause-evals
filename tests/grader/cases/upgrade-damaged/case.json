@@ -1,0 +1,18 @@
+{
+  "seed": 9101,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe customer needs version 1.1.0 on this sensor. It was asked for last night, but the console shows the sensor as degraded and still on 1.0.0. Files arrive as usual. Please find out why and put it right.",
+  "fault": {
+    "fault": "upgrade",
+    "blocker": "damaged"
+  },
+  "answer": {
+    "cause": "failed_upgrade",
+    "outcome": "repair",
+    "repair": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      }
+    }
+  }
+}

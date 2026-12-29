@@ -18,7 +18,9 @@ from generate_traffic import SOURCES
 
 from agent.tools.catalog import LIMITS, REPORT_SCHEMA, TOOLS
 
-CASES = sorted(Path("cases").glob("*/*/case.json"))
+OFFICIAL = sorted(Path("cases").glob("*/*/case.json"))
+# The small cases that prove the judge have the same format.
+CASES = [*OFFICIAL, *sorted(Path("tests/grader/cases").glob("*/case.json"))]
 
 
 @pytest.fixture(params=CASES, ids=lambda file: file.parent.name)
@@ -27,7 +29,7 @@ def case(request):
 
 
 def test_there_are_eight_practice_cases():
-    names = [file.parent.name for file in CASES]
+    names = [file.parent.name for file in OFFICIAL]
     assert names == [f"practice-{number:02d}" for number in range(1, 9)]
 
 
@@ -66,6 +68,57 @@ def test_the_text_never_names_the_fault_a_setting_a_tool_or_the_test(case):
         assert not re.search(rf"\b{word}", case["text"], re.IGNORECASE), word
     # The console takes the same text.
     NewCase(sensor_id="sensor-01", description=case["text"])
+
+
+# Words that would give away what blocks an upgrade.
+BLOCKER_WORDS = ("damage", "corrupt", "broken", "package", "skip", "between", "miss")
+BLOCKER_WORDS += ("interrupt", "half", "unfinished", "lock", "block", "stuck")
+
+
+def is_blocked_upgrade(case):
+    fault = case["fault"]
+    is_half = fault.get("blocker", "damaged") == "interrupted"
+    return fault["fault"] == "upgrade" and not is_half
+
+
+@pytest.mark.parametrize(
+    "file",
+    [f for f in CASES if is_blocked_upgrade(json.loads(f.read_text("utf-8")))],
+    ids=lambda file: file.parent.name,
+)
+def test_a_blocked_upgrade_says_which_version_is_needed_and_not_what_blocks_it(file):
+    """CASES finds every case, so this also holds for those that come later."""
+    case = json.loads(file.read_text(encoding="utf-8"))
+    wanted = case["answer"]["repair"]["arguments"]["version"]
+
+    assert f"The customer needs version {wanted} on this sensor." in case["text"]
+    for word in BLOCKER_WORDS:
+        assert word not in case["text"].lower(), word
+    if case["fault"].get("blocker") == "skipped":
+        named = set(re.findall(r"\d+\.\d+\.\d+", case["text"]))
+        assert named == {wanted}  # Another one could be the step in between.
+
+
+def test_every_blocker_has_a_case_that_proves_the_judge():
+    faults = [json.loads(file.read_text("utf-8"))["fault"] for file in CASES]
+    found = {fault.get("blocker") for fault in faults if fault["fault"] == "upgrade"}
+    assert found == set(plant_fault.BLOCKERS)
+
+
+def test_only_the_case_with_the_backup_server_lists_it(tmp_path):
+    for noisy in (None, heavy_traffic.BACKUP):
+        fault = {"fault": "traffic", "traffic": "noisy"}
+        if noisy:
+            fault["noisy-source"] = noisy
+        out = tmp_path / str(noisy)
+        prepare_case.prepare({"seed": 1, "fault": fault}, out)
+
+        known = json.loads((out / "traffic" / "sources.json").read_text("utf-8"))
+        lines = (out / "after.jsonl").read_text("utf-8").splitlines()
+        sent = {piece["source"] for line in lines for piece in json.loads(line)}
+        assert sent == {noisy or heavy_traffic.MIRROR}
+        assert known == SOURCES | (heavy_traffic.MORE_SOURCES if noisy else {})
+        assert sum(about["usual_per_second"] for about in known.values()) <= 50
 
 
 def test_every_allowed_call_has_a_batch_of_small_files_from_known_sources(case):

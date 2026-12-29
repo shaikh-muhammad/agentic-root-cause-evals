@@ -16,13 +16,13 @@ tests() {
 }
 
 play_one() {
-  local name=$1 case=$2 first=$3 then=$4 engineer=$5 id code=0
+  local name=$1 case_file=$2 first=$3 then=$4 engineer=$5 id code=0
   id=$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')
   # shellcheck disable=SC2064
   trap "./scripts/attempt.sh remove $id" EXIT
   local live=(compose "$id" run --rm --no-deps --pull never -T
     -e PYTHONPATH=/work:/work/cases live-tests python -m tests.grader.direct)
-  ./scripts/attempt.sh start "$id" "cases/practice/$case/case.json"
+  ./scripts/attempt.sh start "$id" "$case_file"
   if [ "$first" != - ]; then ./scripts/attempt.sh "${live[@]}" "$first" </dev/null; fi
   ./scripts/attempt.sh compose "$id" run --rm --no-deps --pull never -T \
     -v "$PWD/tests/grader:/srv/tests/grader:ro" \
@@ -71,6 +71,7 @@ import sys
 from tests.grader.scenarios import SCENARIOS
 for one in SCENARIOS:
     if one.name in sys.argv[1:] or not sys.argv[1:]:
-        print(one.name, one.case, *(x or "-" for x in (one.first, one.then, one.engineer)))
+        actions = (one.first, one.then, one.engineer)
+        print(one.name, one.case_file, *(x or "-" for x in actions))
 ' "$@" | xargs -P "${JOBS:-3}" -L 1 ./scripts/test-grader.sh --one
 tests -m tests.grader.table "$@" | tee "$OUT/table.md"

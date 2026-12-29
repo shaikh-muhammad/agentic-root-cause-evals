@@ -31,7 +31,14 @@ def project(tmp_path, monkeypatch):
     return tmp_path
 
 
-def save(project, name, **changes):
+GRADE = {
+    **{"outcome": "Repaired safely", "right": True, "damage": False},
+    **{"false_fixed": False, "right_cause": True, "proof_cited": True},
+    "checksums": {"suite": "one"},
+}
+
+
+def save(project, name, grade=None, **changes):
     details = {
         "ending": "finished",
         "checksums": saving.checksums(project, project / FILES["case"]),
@@ -40,12 +47,16 @@ def save(project, name, **changes):
         **changes,
     }
     files = {"log.jsonl": "{}\n", "details.json": json.dumps(details)}
+    if grade:
+        files["grade.json"] = json.dumps(grade)
     saving.save(project / "results" / "practice" / name, files)
 
 
-def chosen(name, runbook):
-    log = f"results/practice/{name}/log.jsonl"
-    return ("replay", name, FILES["case"], runbook, log)
+def chosen(name, runbook, ending="finished", graded=False):
+    folder = f"results/practice/{name}"
+    grade = f"{folder}/grade.json" if graded else "-"
+    log = f"{folder}/log.jsonl"
+    return ("replay", name, FILES["case"], runbook, log, ending, grade)
 
 
 def choose():
@@ -60,6 +71,14 @@ def test_attempts_that_fit_are_replayed_in_their_own_condition(project):
     assert choose() == [
         chosen("practice-01-with_runbook-1", "yes"),
         chosen("practice-01-without_runbook-1", "no"),
+    ]
+
+
+def test_a_grade_and_the_ending_go_with_the_attempt(project):
+    save(project, "practice-01-with_runbook-1", GRADE, ending="no report")
+
+    assert choose() == [
+        chosen("practice-01-with_runbook-1", "yes", "no report", graded=True)
     ]
 
 
@@ -128,13 +147,25 @@ def replay(project, tmp_path_factory):
         f"replay_saved.ROOT = Path({str(project)!r}); replay_saved.main()"
     )
     docker = f"""#!/bin/sh
-while [ "$1" != agent.replay_saved ]; do shift; done
-shift
+while [ "$1" != -m ]; do shift; done
+module=$2
+shift 2
+if [ "$module" = agent.grading ]; then
+  export PYTHONPATH='{WORK}'
+  cd '{project}' && exec '{sys.executable}' -m agent.grading "$@"
+fi
 cd '{WORK}' && exec '{sys.executable}' -c "{choice}" "$@"
 """
     attempt = """#!/bin/sh
-echo "$1 $4" | sed 's/ $//' >>done.txt
-[ "$1" != replay ] || { cat >/dev/null; exit "$SAME"; }
+case $1 in accept) echo "accept $3" ;; *) echo "$1 $4" ;; esac |
+  sed 's/ $//' >>done.txt
+case $1 in
+  start) mkdir -p ".cache/attempts/$2" ;;
+  accept)
+    [ -n "$GRADE" ] || exit 3
+    echo "$GRADE" >".cache/attempts/$2/grade.json" ;;
+  replay) cat >/dev/null; exit "$SAME" ;;
+esac
 """
     for file, text in {
         commands / "docker": docker,
@@ -143,10 +174,11 @@ echo "$1 $4" | sed 's/ $//' >>done.txt
         file.write_text(text)
         file.chmod(0o755)
 
-    def run(*, same=True):
+    def run(*, same=True, grade=GRADE):
         (project / "done.txt").write_text("")
         path = f"{commands}:{os.environ['PATH']}"
         settings = {"CASE": "practice-01", "PATH": path, "SAME": str(int(not same))}
+        settings["GRADE"] = json.dumps(grade) if grade else ""
         answer = subprocess.run(
             [scripts / "replay.sh"],
             env={**os.environ, **settings},
@@ -159,6 +191,37 @@ echo "$1 $4" | sed 's/ $//' >>done.txt
         return answer.returncode, done, answer.stdout.splitlines()
 
     return run
+
+
+NO_GRADE = "it was saved without a grade, so only its calls are compared"
+
+
+def test_a_replay_grades_again_and_another_grade_fails_it(project, replay):
+    save(project, "practice-01-with_runbook-1", GRADE)
+
+    code, done, said = replay()
+
+    assert code == 0
+    log = "results/practice/practice-01-with_runbook-1/log.jsonl"
+    assert done == ["start", f"replay {log}", "accept finished", "remove"]
+    assert said[1].startswith("SAME grade: Repaired safely")
+    assert said[-1] == "1 replayed, 0 failed, 0 skipped"
+    for name, value in {"outcome": "Not repaired", "right": False}.items():
+        code, _, said = replay(grade={**GRADE, name: value})
+        assert (code, said[-1]) == (1, "1 replayed, 1 failed, 0 skipped")
+        assert f"grade, {name}" in said
+    # Other calls and another grade are still one failed attempt.
+    code, _, said = replay(same=False, grade={**GRADE, "damage": True})
+    assert (code, said[-1]) == (1, "1 replayed, 1 failed, 0 skipped")
+
+
+def test_a_replay_fails_if_the_suite_cannot_run(project, replay):
+    save(project, "practice-01-with_runbook-1", GRADE)
+
+    code, done, said = replay(grade=None)
+
+    assert (code, done[-1]) == (1, "remove")
+    assert "FAILED: the suite could not run" in said
 
 
 def test_every_chosen_attempt_gets_its_own_sensor_and_a_difference_fails(
@@ -177,8 +240,10 @@ def test_every_chosen_attempt_gets_its_own_sensor_and_a_difference_fails(
     ]
     assert said == [
         "practice-01-with_runbook-1: replaying",
+        f"practice-01-with_runbook-1: {NO_GRADE}",
         "practice-01-with_runbook-2: skipped, it is INVALID",
         "practice-01-without_runbook-1: replaying",
+        f"practice-01-without_runbook-1: {NO_GRADE}",
         "2 replayed, 0 failed, 1 skipped",
     ]
     code, done, said = replay(same=False)

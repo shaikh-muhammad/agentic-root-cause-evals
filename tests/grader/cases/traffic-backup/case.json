@@ -1,0 +1,21 @@
+{
+  "seed": 9110,
+  "text": "Sensor: sensor-01, Wing Factory\n\nMany files on this sensor are marked incomplete since this morning. The same files are fine on the computers they came from. The console shows the sensor as degraded. Please find out why and put it right.",
+  "fault": {
+    "fault": "traffic",
+    "traffic": "noisy",
+    "noisy-source": "10.20.0.77"
+  },
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "source_limits": {
+          "10.20.0.77": 10
+        }
+      }
+    }
+  }
+}

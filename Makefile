@@ -103,7 +103,7 @@ break: test-image | evidence
 		$(if $(START_VERSION),--start-version "$(START_VERSION)")
 
 # An attempt has a sensor of its own, and never touches the app or its data.
-#   CASE        for example practice-01
+#   CASE        for example practice-01. record-practice without it takes all 8
 #   CONDITION   without_runbook, with_runbook or both
 # The one setting for the model that the agent uses.
 MODEL ?= claude-haiku-5-5
@@ -116,7 +116,8 @@ attempt-images: build-images test-image
 	$(COMPOSE) build api sensor-01
 
 # Uses a Claude plan, so it asks first. It builds the images itself, after its checks.
-# Ctrl+C once finishes the attempt and then stops.
+# Ctrl+C once finishes the attempt and then stops. Every attempt gets a grade from the
+# acceptance suite, and a table of all of them comes at the end.
 record-practice:
 	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model "$(MODEL)"
 
@@ -124,15 +125,16 @@ record-practice:
 rehearse:
 	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model none --rehearse
 
-# Repeats every saved attempt at a case, with no AI and no network. It skips those that
-# were made with other tools, or another prompt, runbook or case. It needs only Git, Make
-# and Docker. For example:
+# Repeats every saved attempt at a case, with no AI and no network, and grades it again. It
+# fails if a result or the grade differs. It skips those that were made with other tools, or
+# another prompt, runbook or case. It needs only Git, Make and Docker. For example:
 #   make replay CASE=practice-01
 replay: attempt-images
 	@CASE="$(CASE)" FROM="$(FROM)" PAUSE="$(PAUSE)" ./scripts/replay.sh
 
 # Handles a case with fixed rules and no AI (agent/baseline.py), on a fresh sensor, and
-# saves the run in results/baseline/. It needs only Git, Make and Docker. For example:
+# saves the run and its grade in results/baseline/. It needs only Git, Make and Docker.
+# For example:
 #   make baseline CASE=practice-01
 baseline: attempt-images
 	@./scripts/baseline.sh "cases/practice/$(CASE)/case.json" results
@@ -146,9 +148,9 @@ accept: test-image | evidence
 
 # Proves that the acceptance suite accepts good repairs and rejects bad ones. It takes some
 # minutes and is not part of "make check": run it before each freeze. JOBS is how many
-# scenarios run at the same time.
+# scenarios run at the same time. ONLY="clean-once good-lock" plays only these.
 test-grader: attempt-images | evidence
-	@JOBS="$(JOBS)" ./scripts/test-grader.sh
+	@JOBS="$(JOBS)" ./scripts/test-grader.sh $(ONLY)
 
 # Writes report/requirement-map.md from the tags in the tests and the last saved results
 # of test-unit, test-api and test-browser. Fails if a requirement is not proven.
