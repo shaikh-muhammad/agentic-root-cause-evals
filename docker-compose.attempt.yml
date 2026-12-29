@@ -17,9 +17,25 @@ services:
       # The sensor logs whether its reports are accepted, so the API must be there first.
       api:
         condition: service_healthy
+    environment:
+      # Only scripts/engineer.sh sets it, after an attempt.
+      ARC_REAL_CAPACITY: ${ARC_REAL_CAPACITY:-50}
     volumes:
       - type: bind
         source: ${ARC_ATTEMPT_DIR:?}/traffic
+        target: /traffic
+        read_only: true
+        bind:
+          create_host_path: false
+
+  # No repair can reach it. The acceptance suite checks that it stays as it was.
+  sensor-02:
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${ARC_ATTEMPT_DIR:?}/sensor-02/traffic
         target: /traffic
         read_only: true
         bind:
@@ -61,7 +77,8 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # Plants the fault. The original files it sends stay in the attempt's folder.
+  # Plants the fault, and runs the acceptance suite. The original files that they send
+  # stay in the attempt's folder.
   live-tests:
     volumes:
       - type: bind

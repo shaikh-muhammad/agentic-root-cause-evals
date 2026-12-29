@@ -40,5 +40,19 @@ export default defineConfig({
         baseURL: "http://console:3000",
       },
     },
+    {
+      // Part of the acceptance suite. Only tests/acceptance/run.py starts it.
+      name: "acceptance",
+      testDir: "../acceptance",
+      timeout: 60_000,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: "http://console:3000",
+        screenshot: "off",
+        video: "off",
+        trace: "off",
+      },
+    },
   ],
 });

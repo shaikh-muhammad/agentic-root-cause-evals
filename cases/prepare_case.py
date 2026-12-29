@@ -11,6 +11,7 @@ One of them is enough, and it needs all of its items. An item is a line with thi
 this text, both as regular expressions.
 
     OUT/traffic/                 what the sensor replays when it starts
+    OUT/sensor-02/traffic/       the same for the other sensor
     OUT/arrivals/arrivals.jsonl  what arrives later: one batch of pieces per line
     OUT/after.jsonl              what goes on arriving after the attempt, the same way
     OUT/originals/               never shown to the sensor
@@ -33,6 +34,8 @@ ENCRYPTED_EVERY = 3
 # Too much traffic does not stop by itself. This is how long it lasts in every step.
 HEAVY_SECONDS = 6
 AFTER = 4
+# Added to the seed, so the two sensors do not have the same files.
+OTHER_SENSOR = 100_000
 
 
 def arrivals(seed: int) -> list[list[dict]]:
@@ -83,6 +86,7 @@ def fault_options(case: dict) -> list[str]:
 
 def prepare(case: dict, out: Path) -> None:
     generate(case["seed"], out)
+    generate(case["seed"] + OTHER_SENSOR, out / "sensor-02")
     folder = out / "arrivals"
     folder.mkdir(parents=True, exist_ok=True)
     batches = with_fault(case, arrivals(case["seed"]), first=1)

@@ -24,7 +24,7 @@ require-images = @for name in $(1); do \
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
 	test-smoke test-map test check break build-images test-image attempt-images \
-	record-practice rehearse replay baseline
+	record-practice rehearse replay baseline accept test-grader
 
 doctor:
 	./scripts/doctor.sh
@@ -110,6 +110,7 @@ MODEL ?= claude-haiku-5-5
 CONDITION ?= both
 FROM ?= results
 PAUSE ?= 0
+JOBS ?= 3
 
 attempt-images: build-images test-image
 	$(COMPOSE) build api sensor-01
@@ -135,6 +136,19 @@ replay: attempt-images
 #   make baseline CASE=practice-01
 baseline: attempt-images
 	@./scripts/baseline.sh "cases/practice/$(CASE)/case.json" results
+
+# Grades an attempt whose sensor still runs, by the ID that "scripts/attempt.sh start" was
+# given. An attempt can be graded only once, because the suite changes the sensor.
+accept: test-image | evidence
+	@./scripts/attempt.sh accept "$(ID)"
+	@mkdir -p evidence/attempts
+	@cp ".cache/attempts/$(ID)/sensor.png" "evidence/attempts/$(ID).png"
+
+# Proves that the acceptance suite accepts good repairs and rejects bad ones. It takes some
+# minutes and is not part of "make check": run it before each freeze. JOBS is how many
+# scenarios run at the same time.
+test-grader: attempt-images | evidence
+	@JOBS="$(JOBS)" ./scripts/test-grader.sh
 
 # Writes report/requirement-map.md from the tags in the tests and the last saved results
 # of test-unit, test-api and test-browser. Fails if a requirement is not proven.
