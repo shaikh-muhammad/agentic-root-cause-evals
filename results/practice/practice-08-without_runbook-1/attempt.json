@@ -1,0 +1,71 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[file-0001] path \"files/file-0001.bin\", name \"shift-notes.txt\", type \"text/plain\", source \"10.20.0.11\", 20000 bytes, complete, entropy 4.29, no alert, modified 2026-12-25T09:00:45Z\n[file-0002] path \"files/file-0002.bin\", name \"impeller-design.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 204800 bytes, complete, entropy 8.00, alert high_entropy, modified 2026-12-25T09:01:11Z\n[file-0003] path \"files/file-0003.bin\", name \"intake-photos.zip\", type \"application/zip\", source \"10.20.0.11\", 40222 bytes, complete, entropy 7.99, no alert, modified 2026-12-25T09:01:09Z\n[file-0004] path \"files/file-0004.part\", name \"pump-readings.csv\", type \"text/csv\", source \"10.20.0.13\", 14012 bytes, incomplete, no entropy, modified 2026-12-25T09:00:40Z\n[file-0005] path \"files/file-0005.bin\", name \"shift-notes-01.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.29, no alert, modified 2026-12-25T09:02:05Z"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 100
+      },
+      "result": "The latest 13 lines, oldest first. There are no others.\n[log-0001] 2026-12-25T09:00:00Z INFO file-0001 started: 5 pieces expected\n[log-0002] 2026-12-25T09:00:02Z INFO file-0002 started: 50 pieces expected\n[log-0003] 2026-12-25T09:00:09Z INFO file-0003 started: 10 pieces expected\n[log-0004] 2026-12-25T09:00:11Z INFO file-0004 started: 5 pieces expected\n[log-0005] 2026-12-25T09:00:45Z INFO file-0001 complete: 20000 bytes, entropy 4.29\n[log-0006] 2026-12-25T09:01:09Z INFO file-0003 complete: 40222 bytes, entropy 7.99\n[log-0007] 2026-12-25T09:01:11Z INFO file-0002 complete: 204800 bytes, entropy 8.00\n[log-0008] 2026-12-25T09:01:11Z WARNING file-0004 incomplete: 4 of 5 pieces received\n[log-0009] 2026-12-25T09:01:11Z INFO replay finished: 4 files\n[log-0010] 2026-12-25T09:02:00Z INFO file-0005 started: 6 pieces expected\n[log-0011] 2026-12-25T09:02:05Z INFO file-0005 complete: 3072 bytes, entropy 4.29\n[log-0012] 2026-12-25T09:02:20Z INFO file-0006 started: 6 pieces expected\n[log-0013] 2026-12-25T09:02:25Z INFO file-0006 complete: 2908 bytes, entropy 3.86"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 2% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.0.0\n[health.certificate] ok: valid until 2027-12-25T09:02:00Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2026-12-25T09:03:00Z\n[health.reference_clock] 2026-12-25T09:03:00Z"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "[settings.capacity] 50\n[settings.source_limits] {}\n[settings.entropy_mode] \"whole_file\"\n[settings.entropy_piece_size] 4096\n[settings.alert_limit] 7.5\n[settings.disk_stop_percent] 90\n[settings.temp_file_days] 7\n[settings.clock_offset_seconds] 0\n[settings.certificate_checks] true\n[settings.link_shown_as] \"automatic\"\n[settings.version_label] null"
+    },
+    {
+      "tool": "recalculate_entropy",
+      "arguments": {
+        "file": "file-0002"
+      },
+      "result": "[score.file-0002] entropy over the whole file: 8.00"
+    },
+    {
+      "tool": "read_traffic",
+      "arguments": {},
+      "result": "[traffic.capacity_setting] 50 pieces per second\n[traffic.real_capacity] 50 pieces per second\n[source-01] \"10.20.0.11\" is \"Office file server\", usually 10 per second. Last 5 minutes: 34 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:00Z\n[source-02] \"10.20.0.12\" is \"Design workstation\", usually 10 per second. Last 5 minutes: 64 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:02Z\n[source-03] \"10.20.0.13\" is \"Pump controller\", usually 5 per second. Last 5 minutes: 22 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:11Z\n[source-04] \"10.20.0.14\" is \"Rotor test bench\", usually 10 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: none\n[source-05] \"10.20.0.66\" is \"Telemetry mirror, a second copy of 10.20.0.13\", usually 5 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: none"
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"1.0.0\"\n[version.shown] \"1.0.0\"\n[version.previous] none\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "cause": "no_fault",
+    "evidence": [
+      "file-0002",
+      "log-0007",
+      "score.file-0002",
+      "settings.alert_limit",
+      "settings.entropy_mode",
+      "health.disk",
+      "health.dropped_traffic",
+      "health.link",
+      "health.certificate",
+      "health.sensor_clock",
+      "traffic.real_capacity",
+      "source-02",
+      "health.version"
+    ],
+    "action": "none",
+    "proposal": null,
+    "check_first": null,
+    "claim": "no_fault",
+    "evidence_verified": true
+  }
+}
