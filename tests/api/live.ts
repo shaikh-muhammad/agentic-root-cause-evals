@@ -4,6 +4,7 @@ import { type APIRequestContext, expect } from "@playwright/test";
 
 import { settle } from "./clock";
 import { test } from "./fixtures";
+import { note } from "./record";
 import { runScript } from "./scripts";
 import { signIn, waitForNewReport } from "./session";
 
@@ -13,7 +14,11 @@ export async function maintenance(id: string, path: string, body?: object) {
     method: body ? "POST" : "GET",
     body: body && JSON.stringify(body),
   });
-  return { status: response.status, body: (await response.json()) as any };
+  const status = response.status;
+  const answer = (await response.json()) as any;
+  const method = body ? "POST" : "GET";
+  note({ service: "maintenance", method, path: `${id}${path}`, sent: body, status, answer });
+  return { status, body: answer };
 }
 
 async function read(id: string, path: string) {

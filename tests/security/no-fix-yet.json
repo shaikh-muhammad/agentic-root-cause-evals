@@ -1,0 +1,60 @@
+{
+  "about": "High and critical problems without a fix yet, and why each one is accepted for now. A problem that has a fix always fails, also when it is listed here. The package is the Debian source package. See tests/security/packages.py.",
+  "accepted": [
+    {
+      "package": "perl",
+      "problems": ["CVE-2026-151128", "CVE-2026-151129", "CVE-2026-148636", "CVE-2026-82560", "CVE-2026-9538"],
+      "reason": "Debian needs perl-base to install packages. Nothing in the app runs Perl."
+    },
+    {
+      "package": "sqlite3",
+      "problems": ["CVE-2026-119373", "CVE-2026-119374", "CVE-2026-154739", "CVE-2026-154740", "CVE-2026-159452"],
+      "reason": "These are in full-text search (FTS5). Our databases have no such table, and nobody can send SQL or a database file."
+    },
+    {
+      "package": "sqlite3",
+      "problems": ["CVE-2026-119379"],
+      "reason": "This is in the session extension, which applies changesets from others. Our code never uses it."
+    },
+    {
+      "package": "sqlite3",
+      "problems": ["CVE-2026-119586"],
+      "reason": "This is in the sqlite3 command-line shell, which is not in the images."
+    },
+    {
+      "package": "openssl",
+      "problems": ["CVE-2026-120664"],
+      "reason": "It needs a program that goes on after a certificate error. The API and the sensors stop at one."
+    },
+    {
+      "package": "util-linux",
+      "problems": ["CVE-2026-76642", "CVE-2026-78408", "CVE-2026-78409", "CVE-2026-78410"],
+      "reason": "These need a user who runs mount or nsenter in the container. The app runs neither, its fstab is empty, and it is not root."
+    },
+    {
+      "package": "glibc",
+      "problems": ["CVE-2026-146837"],
+      "reason": "It needs an attacker who sets the LANG variable of a program. Only the image and docker-compose.yml set variables."
+    },
+    {
+      "package": "glibc",
+      "problems": ["CVE-2026-146838"],
+      "reason": "It needs the Yiddish locale yi_US, which is not in the images."
+    },
+    {
+      "package": "acl",
+      "problems": ["CVE-2026-54369", "CVE-2026-54370"],
+      "reason": "It needs a program with more rights than the attacker that changes access lists. The app has none and is not root."
+    },
+    {
+      "package": "ncurses",
+      "problems": ["CVE-2025-69720"],
+      "reason": "This is in the infocmp command, which the app never runs."
+    },
+    {
+      "package": "gcc-14",
+      "problems": ["CVE-2026-95619", "CVE-2026-102010"],
+      "reason": "Two rare functions of the C++ library. Only Node.js uses that library here, and we know of no request to the console that reaches them."
+    }
+  ]
+}

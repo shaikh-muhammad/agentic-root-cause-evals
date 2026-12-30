@@ -2,24 +2,24 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-29 07:50 UTC, api 2026-12-29 07:51 UTC, browser 2026-12-29 07:51 UTC.
+Latest saved runs: unit 2026-12-30 22:43 UTC, api 2026-12-30 22:43 UTC, browser 2026-12-30 22:44 UTC, security 2026-12-30 22:46 UTC, recovery 2026-12-30 22:47 UTC, look 2026-12-30 22:48 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
-| R1 | Users sign in with one of two seeded roles. Engineers can open cases and approve repairs. Viewers can only read. | 1 unit, 4 api, 5 browser | passed |
-| R2 | The fleet list shows each sensor’s name, status, version, disk use, dropped traffic and last report time. Status is Healthy, Degraded when any check on the sensor page fails, or Offline after 60 seconds without a report. | 7 unit, 11 api, 8 browser | passed |
-| R3 | The sensor page shows checks for disk, dropped traffic, version, certificate expiry and link state, plus recent logs. All times are UTC and labelled “UTC”. | 6 browser | passed |
-| R4 | The files page lists each file’s name, type, size, whether it is complete, its entropy and any alert. | 4 browser | passed |
-| R5 | A support case moves from Open to Investigating, then to Waiting for approval, and ends as Resolved, Escalated or No fault found. | 39 unit, 5 api, 4 browser | passed |
-| R6 | Every action adds an audit entry with who, what and when. No role can edit or delete entries. | 7 unit, 4 api, 1 browser | passed |
+| R1 | Users sign in with one of two seeded roles. Engineers can open cases and approve repairs. Viewers can only read. | 1 unit, 4 api, 5 browser, 1 firefox, 1 webkit, 1 security, 1 look | passed |
+| R2 | The fleet list shows each sensor’s name, status, version, disk use, dropped traffic and last report time. Status is Healthy, Degraded when any check on the sensor page fails, or Offline after 60 seconds without a report. | 7 unit, 11 api, 8 browser, 3 recovery | passed |
+| R3 | The sensor page shows checks for disk, dropped traffic, version, certificate expiry and link state, plus recent logs. All times are UTC and labelled “UTC”. | 6 browser, 1 security | passed |
+| R4 | The files page lists each file’s name, type, size, whether it is complete, its entropy and any alert. | 4 browser, 1 firefox, 1 webkit, 2 security | passed |
+| R5 | A support case moves from Open to Investigating, then to Waiting for approval, and ends as Resolved, Escalated or No fault found. | 39 unit, 5 api, 4 browser, 1 recovery, 1 look | passed |
+| R6 | Every action adds an audit entry with who, what and when. No role can edit or delete entries. | 7 unit, 4 api, 1 browser, 1 recovery | passed |
 | R7 | Every console action uses a REST endpoint described in the OpenAPI file, and responses match that file. | 2 api | passed |
-| R8 | The server enforces roles and returns the right code: 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid input. | 6 unit, 18 api | passed |
-| R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 21 unit, 3 api | passed |
+| R8 | The server enforces roles and returns the right code: 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid input. | 6 unit, 18 api, 3 security | passed |
+| R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 21 unit, 3 api, 3 recovery | passed |
 | R10 | Entropy is Shannon entropy in bits per byte, calculated over the whole file and rounded to two decimals. | 15 unit, 5 api | passed |
 | R11 | A complete file with entropy of 7.5 or more raises an alert, unless its type is a known compressed format such as ZIP or JPEG. | 11 unit, 4 api | passed |
 | R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 12 unit, 1 api | passed |
 | R13 | Traffic above a sensor’s set capacity is dropped and counted. Dropped traffic is never reported as processed. | 9 unit, 1 api | passed |
-| R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api | passed |
+| R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api, 2 security | passed |
 | R15 | An upgrade needs at least 20% free disk and a valid certificate. If a check fails, it stops with a clear message and the old version keeps running. | 16 unit, 6 api | passed |
 | R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 20 unit, 1 api | passed |
 | R17 | No repair runs until it is approved, and the audit log records the proposal and the approval. | 21 unit, 1 api | passed |
@@ -41,8 +41,10 @@ Not proven: nothing.
 - `tests/browser/journeys/sign-in.spec.ts`: the engineer signs in with the password on the page: passed
 - `tests/browser/journeys/sign-in.spec.ts`: the viewer signs in with the password on the page: passed
 - `tests/browser/journeys/sign-in.spec.ts`: a wrong password is refused in words, and nobody is signed in: passed
-- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy: passed
+- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy (3 cases): passed
 - `tests/browser/journeys/viewer.spec.ts`: the viewer sees everything, but no button to open, play or approve: passed
+- `tests/security/roles.spec.ts`: each endpoint gives nobody, the viewer and the engineer only what they may have: passed
+- `tests/look/keyboard.spec.ts`: an engineer signs in, opens a case, approves two repairs and reads the audit log by keyboard: passed
 
 ## R2
 
@@ -67,6 +69,9 @@ Not proven: nothing.
 - `tests/browser/journeys/faults.spec.ts`: connection: the sensor page shows Offline, and that its readings are old: passed
 - `tests/browser/journeys/faults.spec.ts`: certificate: the sensor page shows Offline, and that its readings are old: passed
 - `tests/browser/journeys/faults.spec.ts`: entropy: the score is too low, and the status stays Healthy: passed
+- `tests/recovery/recovery.spec.ts`: a sensor is killed in the middle of a file, and goes on where it stopped: passed
+- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nobody sees new readings, and nothing is lost: passed
+- `tests/recovery/recovery.spec.ts`: the link gets loose in the middle of a file: the file is marked, every lost piece counted: passed
 
 ## R3
 
@@ -76,13 +81,16 @@ Not proven: nothing.
 - `tests/browser/journeys/faults.spec.ts`: upgrade: the sensor page shows Degraded and the failed check: passed
 - `tests/browser/journeys/faults.spec.ts`: connection-loose: the sensor page shows Degraded and the failed check: passed
 - `tests/browser/journeys/refresh.spec.ts`: new readings arrive while the typed text, the focus and the scroll position stay: passed
+- `tests/security/hostile.spec.ts`: hostile text in file names, types, sources, logs and cases stays plain text: passed
 
 ## R4
 
 - `tests/browser/journeys/agreement.spec.ts`: the fleet, sensor and files pages show the same values as the API: passed
 - `tests/browser/journeys/faults.spec.ts`: entropy: the score is too low, and the status stays Healthy: passed
-- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy: passed
+- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy (3 cases): passed
 - `tests/browser/journeys/untrusted.spec.ts`: HTML in a file name, a file type and a description is shown as text and runs nothing: passed
+- `tests/security/hostile.spec.ts`: hostile text in file names, types, sources, logs and cases stays plain text: passed
+- `tests/security/hostile.spec.ts`: a file name that looks like a path is only a name: passed
 
 ## R5
 
@@ -97,6 +105,8 @@ Not proven: nothing.
 - `tests/browser/journeys/cases.spec.ts`: the escalation example ends as Escalated and says what to check first: passed
 - `tests/browser/journeys/cases.spec.ts`: the no-fault example ends as No fault found: passed
 - `tests/browser/journeys/cases.spec.ts`: when somebody else approved first, the page says so and shows the new state: passed
+- `tests/recovery/recovery.spec.ts`: the API is killed while sensors report, and cases, audit entries and files are still there: passed
+- `tests/look/keyboard.spec.ts`: an engineer signs in, opens a case, approves two repairs and reads the audit log by keyboard: passed
 
 ## R6
 
@@ -108,6 +118,7 @@ Not proven: nothing.
 - `tests/api/cases.spec.ts`: scripted-no-fault ends as no_fault_found: passed
 - `tests/api/cases.spec.ts`: both roles read the audit log, newest first, and neither can change it: passed
 - `tests/browser/journeys/cases.spec.ts`: a first repair fails, a second works, and the audit page has every action: passed
+- `tests/recovery/recovery.spec.ts`: the API is killed while sensors report, and cases, audit entries and files are still there: passed
 
 ## R7
 
@@ -136,6 +147,9 @@ Not proven: nothing.
 - `tests/api/contract.spec.ts`: every endpoint answers each role as the OpenAPI file says, with every status in it: passed
 - `tests/api/sensors.spec.ts`: an unknown sensor gets 404: passed
 - `tests/api/sensors.spec.ts`: the OpenAPI file describes the endpoints and one error format: passed
+- `tests/security/roles.spec.ts`: each endpoint gives nobody, the viewer and the engineer only what they may have: passed
+- `tests/security/roles.spec.ts`: a session that is made up, changed or sent in another way is no session: passed
+- `tests/security/roles.spec.ts`: no endpoint has another method: passed
 
 ## R9
 
@@ -156,6 +170,9 @@ Not proven: nothing.
 - `tests/api/entropy.spec.ts`: sensor-01 reports the entropy of the original files, and one alert: passed
 - `tests/api/entropy.spec.ts`: sensor-02 reports the entropy of the original files, and one alert: passed
 - `tests/api/link.spec.ts`: loose link: files arrive incomplete, reports still arrive, and no repair helps: passed
+- `tests/recovery/recovery.spec.ts`: a sensor is killed in the middle of a file, and goes on where it stopped: passed
+- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nobody sees new readings, and nothing is lost: passed
+- `tests/recovery/recovery.spec.ts`: the link gets loose in the middle of a file: the file is marked, every lost piece counted: passed
 
 ## R10
 
@@ -221,6 +238,8 @@ Not proven: nothing.
 - `tests/api/certificates.spec.ts`: certificate checks off: the sensor looks healthy, but its connection is unverified: passed
 - `tests/api/certificates.spec.ts`: a report with a wrong certificate is refused and nothing is stored: passed
 - `tests/api/certificates.spec.ts`: a sensor refuses an API whose certificate is wrong: passed
+- `tests/security/certificates.spec.ts`: the API refuses an expired, a foreign and another sensor's certificate, and stores nothing: passed
+- `tests/security/certificates.spec.ts`: a sensor sends nothing to an API with a foreign or an expired certificate: passed
 
 ## R15
 

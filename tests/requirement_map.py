@@ -22,6 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAYWRIGHT = ("playwright", "test", "-c", "tests/environment/playwright.config.ts")
+# The runs of "make test" that use Playwright. Each saves its results under its name.
+LIVE_RUNS = ("api", "browser", "security", "recovery", "look")
 REQUIREMENT = re.compile(r"^\| (R\d+) \| (.+) \|$", re.MULTILINE)
 PASSED, FAILED, NOT_RUN = "passed", "failed", "did not run"
 
@@ -31,7 +33,7 @@ class Test:
     __test__ = False  # For pytest: it holds no tests.
 
     key: str
-    kind: str  # unit, api or browser
+    kind: str  # unit, or the name of the Playwright project
     file: str
     title: str
     requirements: tuple[str, ...]
@@ -93,7 +95,7 @@ def live_tests() -> list[Test]:
         Test(
             _key(spec, test),
             test["projectName"],
-            f"tests/{test['projectName']}/{spec['file'].split('/', 2)[-1]}",
+            f"tests/{spec['file'].removeprefix('../')}",
             spec["title"],
             tuple(tag for tag in spec["tags"] if re.fullmatch(r"R\d+", tag)),
         )
@@ -120,7 +122,8 @@ def _specs(suites: list[dict]) -> Iterator[tuple[dict, dict]]:
 
 
 def _key(spec: dict, test: dict) -> str:
-    return f"{test['projectName']}::{spec['id']}"
+    """Not the ID: a file that several browsers run has only the ID of the first one."""
+    return f"{test['projectName']}::{spec['file']}::{spec['title']}"
 
 
 def verdict(tests: list[Test], results: dict[str, str]) -> str:
@@ -191,7 +194,7 @@ def when(evidence: Path) -> str:
     times = {}
     if (file := evidence / "unit.xml").exists():
         times["unit"] = ElementTree.parse(file).find("testsuite").get("timestamp")
-    for name in ("api", "browser"):
+    for name in LIVE_RUNS:
         if (file := evidence / f"{name}.json").exists():
             times[name] = json.loads(file.read_text("utf-8"))["stats"]["startTime"]
     runs = (f"{name} {time[:16].replace('T', ' ')} UTC" for name, time in times.items())
@@ -202,7 +205,7 @@ def main() -> int:
     evidence = ROOT / "evidence"
     text = (ROOT / "REQUIREMENTS.md").read_text(encoding="utf-8")
     results = unit_results(evidence / "unit.xml")
-    for name in ("api", "browser"):
+    for name in LIVE_RUNS:
         results |= live_results(evidence / f"{name}.json")
     tests = unit_tests() + live_tests()
     made, wrong = write_map(

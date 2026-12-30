@@ -8,5 +8,14 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "../acceptance/**/*.ts", "../api/**/*.ts", "../browser/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "../acceptance/**/*.ts",
+    "../api/**/*.ts",
+    "../browser/**/*.ts",
+    "../look/**/*.ts",
+    "../performance/**/*.ts",
+    "../recovery/**/*.ts",
+    "../security/**/*.ts"
+  ]
 }

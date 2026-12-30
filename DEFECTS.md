@@ -122,3 +122,22 @@ This was a defect in `cases/plant_fault.py`, not in the product. The API tests f
 - **Cause:** a sensor notices the version in its background work. With a held clock it
   does that only in a new round, and the script waited without starting one.
 - **Fix:** the script starts a round first. The same test now covers it.
+
+## D-007: The images hold packages with known high and critical problems
+
+This was a defect in the product. The first package check found it on 2026-12-30.
+
+- **Steps:** scan the images of the API, the sensor and the console with Grype 0.124.0.
+- **Expected result:** no high or critical problem that has a fix.
+- **Actual result:** Debian had fixed high and critical problems in 11 source packages of
+  the API and sensor images, such as OpenSSL, glibc and zlib, and in 5 of the console
+  image. Python 3.14.4, Node.js 24.21.0 and five packages that come with npm had some too.
+- **Severity:** high. The API and the sensors use this OpenSSL for their certificates.
+- **Evidence:** `make test-security` writes the scans to `evidence/packages/`. Before the
+  fix, the scan of the API image had 160 high and 18 critical matches with a fix.
+- **Cause:** both base images are pinned by digest, so they never change by themselves, and
+  nothing looked at them.
+- **Fix:** Python 3.14.11 and Node.js 24.24.0 on Debian 13.8. The console image no longer
+  has npm or Yarn, which it never used. `make test-security` now fails if a high or critical
+  problem has a fix. Those without a fix are in `tests/security/no-fix-yet.json`, each with
+  a reason.

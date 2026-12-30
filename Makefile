@@ -1,4 +1,5 @@
-# Only "make setup" may use the internet. Nothing else pulls or installs.
+# Only "make setup" pulls or installs. The one other thing that uses the internet is the
+# package check in "make test-security", which gets the list of known problems.
 
 PROJECT := agentic-root-cause-evals
 COMPOSE := docker compose
@@ -13,6 +14,9 @@ PLAYWRIGHT := playwright test -c tests/environment/playwright.config.ts
 
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
+# "yes" keeps a screenshot, video and trace of each browser test, and the requests and
+# responses of each API test. "make test-evidence" sets it.
+export EVIDENCE ?= no
 # Without this, every rebuild gets a new image ID and containers are recreated.
 export BUILDX_NO_DEFAULT_ATTESTATIONS := 1
 
@@ -23,7 +27,9 @@ require-images = @for name in $(1); do \
 	done
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
-	test-smoke test-map test check break build-images test-image attempt-images \
+	test-smoke test-security test-recovery test-performance test-look look-pictures \
+	test-evidence test-report test-flaky test-replay test-map test check break \
+	build-images test-image attempt-images \
 	record-practice rehearse replay baseline accept test-grader
 
 doctor:
@@ -35,6 +41,7 @@ setup:
 	docker build -f app/web/Dockerfile.deps --target base -t $(PROJECT)-console-base:local .
 	docker build -f app/web/Dockerfile.deps -t $(PROJECT)-console-deps:local .
 	$(COMPOSE) --profile test build
+	./scripts/scanners.sh
 
 build-images:
 	$(call require-images,api-deps sensor-deps console-base console-deps)
@@ -80,8 +87,8 @@ test-unit: test-image | evidence
 	$(RUN_TESTS) tests pytest -p no:cacheprovider --cov=arc_api --cov=arc_sensor --cov=agent --cov-report=term \
 		--cov-report=xml:evidence/coverage.xml --junitxml=evidence/unit.xml
 
-# Only these three runs see the original demo files, for the independent entropy check.
-WITH_ORIGINALS := -v "$(CURDIR)/$(DEMO):/demo:ro"
+# Only test runs see the original demo files, for the independent entropy check.
+WITH_ORIGINALS := -e EVIDENCE -v "$(CURDIR)/$(DEMO):/demo:ro"
 
 test-api: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=api $(WITH_ORIGINALS) live-tests $(PLAYWRIGHT) --project=api
@@ -91,6 +98,27 @@ test-browser: test-image start | evidence
 
 test-smoke: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=smoke $(WITH_ORIGINALS) tests $(PLAYWRIGHT) --project=browser --grep @smoke
+
+# Roles, certificates and hostile text, on the running app. Then the two scans.
+test-security: test-image start | evidence
+	$(RUN_TESTS) -e RUN_NAME=security $(WITH_ORIGINALS) live-tests $(PLAYWRIGHT) --project=security
+	./scripts/secret-scan.sh
+	./scripts/package-check.sh
+
+# The next four have an app of their own, so the running app and its data are not touched.
+test-recovery: test-image build $(TRAFFIC) | evidence
+	./scripts/own-app.sh recovery start --project=recovery
+
+# The limits are in TEST_PLAN.md. Nothing else may run at the same time.
+test-performance: test-image build $(TRAFFIC) | evidence
+	./scripts/own-app.sh performance start --project=performance
+
+test-look: test-image build $(TRAFFIC) | evidence
+	./scripts/own-app.sh look hold --project=look --project=firefox --project=webkit
+
+# Replaces the approved pictures in tests/look/approved/. Look at them before you commit.
+look-pictures: test-image build $(TRAFFIC) | evidence
+	NEW_PICTURES=yes ./scripts/own-app.sh pictures hold --project=look pictures
 
 # For example: make break FAULT=disk SENSOR=sensor-02. The app must be running.
 #   FAULT          disk, traffic, entropy, connection, certificate or upgrade
@@ -152,12 +180,44 @@ accept: test-image | evidence
 test-grader: attempt-images | evidence
 	@JOBS="$(JOBS)" ./scripts/test-grader.sh $(ONLY)
 
+# Repeats every saved practice attempt on fresh sensors, JOBS at the same time, without AI.
+# It fails if a call or a grade differs. Those made with other tools are listed as skipped.
+test-replay: attempt-images | evidence
+	@JOBS="$(JOBS)" ./scripts/replay-all.sh
+
 # Writes report/requirement-map.md from the tags in the tests and the last saved results
-# of test-unit, test-api and test-browser. Fails if a requirement is not proven.
+# of "make test". Fails if a requirement is not proven.
 test-map: test-image | evidence
 	mkdir -p report
 	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/requirement_map.py
 
-test: test-unit test-api test-browser
+# Everything except performance and flakiness, as TEST_PLAN.md says.
+TYPES := test-unit test-api test-browser test-security test-recovery test-look
+test: $(TYPES)
 
-check: lint test
+check: lint test test-map test-replay
+
+# Every test again. A test that fails does not stop the others. It ends with a check that
+# nothing is missing: tests/evidence_check.py. Open the report with "make test-report".
+test-evidence: test-image | evidence
+	rm -rf evidence/blob evidence/report
+	code=0; $(MAKE) --keep-going test EVIDENCE=yes || code=$$?; \
+	$(RUN_TESTS) -e PLAYWRIGHT_HTML_OUTPUT_DIR=/work/evidence/report -e PLAYWRIGHT_HTML_OPEN=never \
+		tests playwright merge-reports -c tests/environment/playwright.config.ts \
+		--reporter=html evidence/blob || code=1; \
+	$(RUN_TESTS) tests python tests/evidence_check.py || code=1; \
+	exit $$code
+
+# Ctrl+C ends it.
+REPORT_PORT ?= 9323
+test-report: test-image | evidence
+	@test -e evidence/report/index.html || { echo "There is no report. Run: make test-evidence"; exit 1; }
+	@echo "The report is at http://127.0.0.1:$(REPORT_PORT)"
+	@(sleep 2; xdg-open http://127.0.0.1:$(REPORT_PORT) >/dev/null 2>&1 || true) &
+	@$(RUN_TESTS) --publish 127.0.0.1:$(REPORT_PORT):9323 tests \
+		playwright show-report --host 0.0.0.0 --port 9323 evidence/report
+
+# The whole suite RUNS times in a row, with a table of every test that changed its result.
+RUNS ?= 10
+test-flaky: test-image | evidence
+	@RUNS="$(RUNS)" TYPES="$(TYPES)" ./scripts/test-flaky.sh
