@@ -2,7 +2,7 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-31 06:59 UTC, api 2026-12-31 07:00 UTC, browser 2026-12-31 01:53 UTC, security 2026-12-31 01:55 UTC, recovery 2026-12-31 01:56 UTC, look 2026-12-31 01:57 UTC.
+Latest saved runs: unit 2026-12-31 07:13 UTC, api 2026-12-31 07:13 UTC, browser 2026-12-31 07:14 UTC, security 2026-12-31 07:16 UTC, recovery 2026-12-31 07:17 UTC, look 2026-12-31 07:18 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
