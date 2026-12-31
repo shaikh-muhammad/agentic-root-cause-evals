@@ -3,7 +3,8 @@
 A case.json holds:
     seed     for all generated data
     text     what the customer noticed. It is all that the agent gets
-    fault    the options of plant_fault.py, for example {"fault": "entropy"}
+    fault    the options of plant_fault.py, for example {"fault": "entropy"}. Its
+             "start-version" is not one of them: see versions.json below
     answer   the cause, the accepted outcome (repair, escalate or none) and the repair
 
 Beside it, proof.json says which lines or readings prove the cause: a list of proofs.
@@ -16,6 +17,8 @@ this text, both as regular expressions.
     OUT/after.jsonl              what goes on arriving after the attempt, the same way
     OUT/originals/               never shown to the sensor
     OUT/fault.txt                the options of plant_fault.py, one per line
+    OUT/versions.json            only with a "start-version": the program that the
+                                 sensor has before it starts and gets its first file
 """
 
 import argparse
@@ -82,7 +85,14 @@ def _files(rng: random.Random, number: int) -> list[tuple[str, str, str, bytes]]
 
 def fault_options(case: dict) -> list[str]:
     options = {**case["fault"], "seed": case["seed"]}
+    options.pop("start-version", None)
     return [text for name, value in options.items() for text in (f"--{name}", value)]
+
+
+def program(version: str) -> dict:
+    """As the sensor keeps it, for one that never had another version."""
+    installed = [{"version": version, "skipped_checks": []}]
+    return {"installed": installed, "running": version}
 
 
 def prepare(case: dict, out: Path) -> None:
@@ -99,6 +109,9 @@ def prepare(case: dict, out: Path) -> None:
     _write_batches(out / "after.jsonl", after)
     options = "".join(f"{option}\n" for option in fault_options(case))
     (out / "fault.txt").write_text(options, encoding="utf-8")
+    if version := case["fault"].get("start-version"):
+        text = json.dumps(program(version))
+        (out / "versions.json").write_text(text, encoding="utf-8")
 
 
 def _write_batches(file: Path, batches: list[list[dict]]) -> None:

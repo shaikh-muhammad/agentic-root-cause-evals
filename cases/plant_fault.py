@@ -5,11 +5,12 @@ can change. Nothing in them may say that a fault was planted.
 
 "none" plants nothing, for an attempt with a healthy sensor.
 
-Only the cases use --keep-days, --traffic, --noisy-source, --piece-size,
+Only the cases use --keep-days, --days-ago, --traffic, --noisy-source, --piece-size,
 --faulty-version, --lock-minutes and --then-wait. "make break" does not.
 
-With --start-version, the sensor first becomes one that runs that version and never ran
-another. No maintenance call can do that.
+Only "make break" and a test use --start-version. It changes the program of a sensor
+that already has files, and the sensor logs that. A case never does this: its start
+version runs before the first file arrives. See prepare_case.py.
 
 With --faulty-version, wrong scores come from that version of the program, and no
 setting changes. The sensor is upgraded to it, unless it already starts with it.
@@ -48,14 +49,13 @@ DISK_FILES = [
     ("updates", "update-{}.pkg", 6, 0.20),
 ]
 
-# With --keep-days: the setting was changed this long ago, and these files came since.
-DAYS_SINCE_CHANGE = 20
+# With --keep-days: the setting was changed --days-ago, and these files came since.
 KEPT_FILES = [
-    ("debug", "capture-{}.log", 2, 0.20),
-    ("debug", "capture-{}.log", 6, 0.25),
-    ("updates", "update-{}.pkg", 10, 0.15),
-    ("debug", "capture-{}.log", 14, 0.20),
     ("updates", "update-{}.pkg", 18, 0.20),
+    ("debug", "capture-{}.log", 14, 0.20),
+    ("updates", "update-{}.pkg", 10, 0.15),
+    ("debug", "capture-{}.log", 6, 0.25),
+    ("debug", "capture-{}.log", 2, 0.20),
 ]
 
 GENUINE_SECONDS = 10
@@ -75,30 +75,40 @@ START_VERSIONS = (*UPGRADE_FROM, "1.2.0", "1.3.0")
 LOCK_MINUTES = 90
 
 
-def disk(sensor: str, files: list[tuple] = DISK_FILES) -> list[str]:
+def space_to_fill(sensor: str) -> int:
     health = maintenance(sensor, "/health")
     target = health["disk_size"] * DISK_TARGET_PERCENT // 100
-    space = target - health["disk_used"]
+    return target - health["disk_used"]
+
+
+def disk(sensor: str) -> list[str]:
+    space, now = space_to_fill(sensor), case_clock.now()
     if space <= 0:
         return ["changed nothing: the disk is already that full"]
-    done = []
-    for folder, pattern, days, share in files:
-        moment = case_clock.now() - timedelta(days=days)
-        name = pattern.format(f"{moment:%Y%m%d-%H%M%S}")
-        size = int(space * share)
-        add_to_disk(sensor, f"{folder}/{name}", bytes(size), moment)
-        done.append(f"added {folder}/{name}: {size} bytes, {days} days old")
-    return done
+    return [
+        add_temporary_file(sensor, folder, pattern, now - timedelta(days=days), size)
+        for folder, pattern, days, size in _sizes(DISK_FILES, space)
+    ]
 
 
-def disk_kept_longer(sensor: str, keep_days: int, seed: int) -> list[str]:
-    """Temporary files are kept for longer, so they pile up until the disk is full."""
+def disk_kept_longer(
+    sensor: str, keep_days: int, days_ago: int, seed: int
+) -> list[str]:
+    """Temporary files are kept for longer, so they pile up until the disk is full.
+
+    The clock moves from file to file. So the sensor sees the disk fill up, and logs
+    that collection stopped on the day it did.
+    """
     change = {"temp_file_days": keep_days}
     maintenance(sensor, "/settings", change)
-    case_clock.move(DAYS_SINCE_CHANGE * 24 * 60 * 60)
+    done = [f"changed settings: {json.dumps(change)}, {days_ago} days ago"]
+    end = case_clock.now() + timedelta(days=days_ago)
+    for folder, pattern, days, size in _sizes(KEPT_FILES, space_to_fill(sensor)):
+        case_clock.set_to(end - timedelta(days=days))
+        done.append(add_temporary_file(sensor, folder, pattern, case_clock.now(), size))
+        settle(sensor)
+    case_clock.set_to(end)
     settle(sensor)
-    done = [f"changed settings: {json.dumps(change)}, {DAYS_SINCE_CHANGE} days ago"]
-    done += disk(sensor, KEPT_FILES)
     rng = random.Random(seed)
     for source, name, type_, data in (
         ("10.20.0.11", "shift-notes-00.txt", "text/plain", make_text(rng, 3072)),
@@ -107,6 +117,18 @@ def disk_kept_longer(sensor: str, keep_days: int, seed: int) -> list[str]:
         send_file(sensor, source, name, type_, data)
         done.append(f"sent {name}, which the full disk misses")
     return done
+
+
+def _sizes(files: list[tuple], space: int) -> list[tuple]:
+    return [(*file, int(space * share)) for *file, share in files]
+
+
+def add_temporary_file(
+    sensor: str, folder: str, pattern: str, moment: datetime, size: int
+) -> str:
+    path = f"{folder}/{pattern.format(f'{moment:%Y%m%d-%H%M%S}')}"
+    add_to_disk(sensor, path, bytes(size), moment)
+    return f"added {path}: {size} bytes"
 
 
 def genuine_traffic(sensor: str, seed: int) -> list[str]:
@@ -196,14 +218,16 @@ def upgrade(sensor: str, blocker: str, lock_minutes: int = LOCK_MINUTES) -> list
     after = {release["needs"]: release["version"] for release in state["releases"]}
     target = after[state["running"]]
     now = case_clock.now()
+    name = f"arc-sensor-{target}.pkg"
+    package = (PACKAGES / name).read_bytes()
     if blocker == "interrupted":
-        # What a power cut leaves behind just before the last step of an upgrade.
+        # What a power cut leaves behind just before the last step of an upgrade. By
+        # then the package is on the disk.
+        add_to_disk(sensor, f"updates/{name}", package, now)
         installed = [state["running"], target]
         save_program(sensor, installed, state["running"])
         return [f"{target} is installed, but {state['running']} is still running"]
     if blocker == "damaged":
-        name = f"arc-sensor-{target}.pkg"
-        package = (PACKAGES / name).read_bytes()
         add_to_disk(sensor, f"updates/{name}", package[: len(package) // 2], now)
         done = [f"added half of updates/{name}"]
     elif blocker == "lock":
@@ -283,6 +307,7 @@ if __name__ == "__main__":
     parser.add_argument("--start-version", choices=START_VERSIONS)
     parser.add_argument("--seed", type=int, default=1, help="for the data it sends")
     parser.add_argument("--keep-days", type=int, help="for disk: why it filled up")
+    parser.add_argument("--days-ago", type=int, help="since when, with --keep-days")
     parser.add_argument("--traffic", default="noisy", choices=("noisy", "genuine"))
     parser.add_argument(
         "--noisy-source", default=MIRROR, choices=(MIRROR, *MORE_SOURCES)
@@ -298,7 +323,8 @@ if __name__ == "__main__":
         done += start_at(sensor, arguments.start_version)
     match arguments.fault:
         case "disk" if arguments.keep_days:
-            done += disk_kept_longer(sensor, arguments.keep_days, arguments.seed)
+            how = (arguments.keep_days, arguments.days_ago, arguments.seed)
+            done += disk_kept_longer(sensor, *how)
         case "disk":
             done += disk(sensor)
         case "traffic" if arguments.traffic == "genuine":

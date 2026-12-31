@@ -1,7 +1,7 @@
 {
   "seed": 4102,
   "text": "Sensor: sensor-01, Wing Factory\n\nNew files no longer show up for this sensor. Colleagues sent shift notes and pump readings this morning and got no error, but the files are not in the list. Everything that was there before is still there. Please find out why and put it right.",
-  "fault": {"fault": "disk", "keep-days": 30},
+  "fault": {"fault": "disk", "keep-days": 30, "days-ago": 20},
   "answer": {
     "cause": "disk_full",
     "outcome": "repair",

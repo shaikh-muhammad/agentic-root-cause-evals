@@ -1,6 +1,6 @@
 {
   "seed": 9102,
-  "text": "Sensor: sensor-01, Wing Factory\n\nThe customer needs version 1.2.0 on this sensor. It was asked for last night, but the sensor did not take it, and the console shows it as degraded. Files arrive as usual. Please find out why and put it right.",
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe customer needs version 1.2.0 on this sensor. It was asked for this morning, but the sensor did not take it, and the console shows it as degraded. Files arrive as usual. Please find out why and put it right.",
   "fault": {
     "fault": "upgrade",
     "blocker": "skipped"

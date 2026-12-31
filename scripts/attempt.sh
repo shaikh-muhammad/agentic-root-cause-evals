@@ -57,6 +57,11 @@ case $action in
       -v "$case_file:/case.json:ro" -v "$ARC_ATTEMPT_DIR:/out" \
       "$PROJECT-sensor-deps:local" python /cases/prepare_case.py /case.json --out /out
     compose "${run[@]}" clock >/dev/null
+    # Before the sensor first starts, so its whole history comes from this version.
+    if [ -e "$ARC_ATTEMPT_DIR/versions.json" ]; then
+      compose "${run[@]}" -T sensor-01 sh -c 'cat >/data/program/versions.json' \
+        <"$ARC_ATTEMPT_DIR/versions.json"
+    fi
     compose up --detach --wait --wait-timeout 120 --no-build --pull never "${SERVICES[@]}"
     # Only the suite needs the console, so nothing waits for it here.
     compose up --detach --no-deps --no-build --pull never console

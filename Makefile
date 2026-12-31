@@ -1,5 +1,5 @@
 # Only "make setup" pulls or installs. The one other thing that uses the internet is the
-# package check in "make test-security", which gets the list of known problems.
+# package check in "make test-security": only in CI, or with PACKAGES=yes.
 
 PROJECT := agentic-root-cause-evals
 COMPOSE := docker compose
@@ -28,7 +28,7 @@ require-images = @for name in $(1); do \
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
 	test-smoke test-security test-recovery test-performance test-look look-pictures \
-	test-evidence test-report test-flaky test-replay test-map test check break \
+	test-evidence test-report test-flaky test-histories test-replay test-map test check break \
 	build-images test-image attempt-images \
 	record-practice rehearse replay baseline accept test-grader
 
@@ -99,7 +99,8 @@ test-browser: test-image start | evidence
 test-smoke: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=smoke $(WITH_ORIGINALS) tests $(PLAYWRIGHT) --project=browser --grep @smoke
 
-# Roles, certificates and hostile text, on the running app. Then the two scans.
+# Roles, certificates and hostile text, on the running app. Then the two scans. The one
+# for known problems in packages needs 4 GB, so here it is SKIPPED without PACKAGES=yes.
 test-security: test-image start | evidence
 	$(RUN_TESTS) -e RUN_NAME=security $(WITH_ORIGINALS) live-tests $(PLAYWRIGHT) --project=security
 	./scripts/secret-scan.sh
@@ -180,6 +181,11 @@ accept: test-image | evidence
 test-grader: attempt-images | evidence
 	@JOBS="$(JOBS)" ./scripts/test-grader.sh $(ONLY)
 
+# Starts an attempt at every case, and checks that its log and scores are what the versions
+# and settings in it really give. ONLY="practice-05" checks only these.
+test-histories: attempt-images | evidence
+	@./scripts/test-histories.sh $(ONLY)
+
 # Repeats every saved practice attempt on fresh sensors, JOBS at the same time, without AI.
 # It fails if a call or a grade differs. Those made with other tools are listed as skipped.
 test-replay: attempt-images | evidence
@@ -195,7 +201,7 @@ test-map: test-image | evidence
 TYPES := test-unit test-api test-browser test-security test-recovery test-look
 test: $(TYPES)
 
-check: lint test test-map test-replay
+check: lint test test-map test-histories test-replay
 
 # Every test again. A test that fails does not stop the others. It ends with a check that
 # nothing is missing: tests/evidence_check.py. Open the report with "make test-report".

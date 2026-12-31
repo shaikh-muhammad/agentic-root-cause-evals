@@ -141,3 +141,31 @@ This was a defect in the product. The first package check found it on 2026-12-30
   has npm or Yarn, which it never used. `make test-security` now fails if a high or critical
   problem has a fix. Those without a fix are in `tests/security/no-fix-yet.json`, each with
   a reason.
+
+## D-008: The log of a case says that a version ran before it was there
+
+This was a defect in our test data, not in the product. Reading the practice recordings
+found it on 2026-12-30.
+
+- **Steps:** start practice-05, whose sensor should run 0.9.0 from the beginning, and read
+  its log.
+- **Expected result:** every score in the log is one that 0.9.0 gives.
+- **Actual result:** the log has right scores at 09:01, such as 8.00 for
+  impeller-design.enc, and then "program 0.9.0 started" at 09:02. So it says that the old
+  version scored files correctly. `RUNBOOK.md` then calls it safe to go back to it, but the
+  answer of the case is to finish the upgrade.
+- **Severity:** high. The evidence pointed to the answer that was marked as wrong.
+- **Evidence:** the saved attempts at practice-05 made before this fix. The new
+  `make test-histories` failed on that history: "file-0001 has 8.00, but 0.9.0 gives 7.18".
+- **Cause:** the start version was set after the sensor had read its first files with 1.0.0.
+- **Fix:** a sensor now gets the start version of its case before it first starts. The
+  test-only cases entropy-faulty-version and entropy-no-good-version had the same defect.
+- **Also wrong, found by reading every history, and fixed:**
+  - practice-02: the log went back by a second, and the sensor noticed a full disk two days
+    after the date of the file that filled it. Now the clock moves from file to file.
+  - practice-05 and upgrade-interrupted: the new version was installed, but its package was
+    not on the disk. An upgrade puts it there first.
+  - practice-05, entropy-faulty-version, upgrade-damaged, upgrade-interrupted and
+    upgrade-skipped: the text said "last night", but the log shows it at 09:02 that morning.
+- **What it means for saved attempts:** practice-02 and practice-05 have new checksums, so
+  `make replay` skips the older attempts at them. They stay in `results/` as they are.

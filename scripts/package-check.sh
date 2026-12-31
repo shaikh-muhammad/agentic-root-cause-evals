@@ -4,14 +4,23 @@
 # not scanned: it never runs outside a test, and its own packages are in the lock files.
 #
 # tests/security/packages.py decides what fails. The list of problems comes from the
-# internet and changes every day, so without the internet this is reported as SKIPPED, and
-# that is not a pass. In CI it may not be skipped.
+# internet, changes every day and takes about 4 GB of disk. So this runs only in CI, or with
+# PACKAGES=yes. Otherwise, and without the internet, it is reported as SKIPPED, and that is
+# not a pass. In CI it may not be skipped.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ "${CI:-}" != true ] && [ "${PACKAGES:-}" != yes ]; then
+  rm -rf evidence/packages # Or an old result could look new.
+  echo "SKIPPED package check: known problems in our packages were not looked for."
+  echo "  CI does it for every pull request. To do it here, with the internet and 4 GB of"
+  echo "  disk in .cache/grype: make test-security PACKAGES=yes"
+  exit 0
+fi
 . scripts/scanners.sh
 
 OUT=evidence/packages
-CACHE=.cache/grype # The list of problems takes about 4 GB.
+CACHE=.cache/grype
 rm -rf "$OUT"
 mkdir -p "$OUT" "$CACHE/db" "$CACHE/tmp"
 work=$(mktemp -d "$CACHE/scan.XXXXXX")

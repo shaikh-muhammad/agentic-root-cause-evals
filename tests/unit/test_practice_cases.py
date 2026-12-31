@@ -13,7 +13,7 @@ import prepare_case
 import pytest
 import send_traffic
 from arc_api.models import NewCase
-from arc_sensor.store import SETTINGS
+from arc_sensor.store import SETTINGS, only
 from generate_traffic import SOURCES
 
 from agent.tools.catalog import LIMITS, REPORT_SCHEMA, TOOLS
@@ -153,12 +153,23 @@ def test_the_same_seed_gives_the_same_bytes_and_another_does_not(case, tmp_path)
     other = made("other", case["seed"] + 1)
     for name in ("traffic/traffic.jsonl", "arrivals/arrivals.jsonl", "fault.txt"):
         assert first[name] != other[name]
-    # Only the fault's options leave the case. The text and the answer stay in it.
+    # Only the fault's options leave the case. The text and the answer stay in it. The
+    # start version is not planted: the sensor has it before it starts.
+    planted = {k: v for k, v in case["fault"].items() if k != "start-version"}
     assert first["fault.txt"].decode().split() == [
         f"--{name}" if n == 0 else str(value)
-        for name, value in {**case["fault"], "seed": case["seed"]}.items()
+        for name, value in {**planted, "seed": case["seed"]}.items()
         for n in (0, 1)
     ]
+
+
+def test_the_sensor_has_the_start_version_of_a_case_before_it_starts(case, tmp_path):
+    prepare_case.prepare(case, tmp_path)
+
+    file, version = tmp_path / "versions.json", case["fault"].get("start-version")
+    assert file.exists() == (version is not None)
+    if version:
+        assert json.loads(file.read_text(encoding="utf-8")) == only(version)
 
 
 @pytest.mark.parametrize(

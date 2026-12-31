@@ -1,6 +1,6 @@
 {
   "seed": 9103,
-  "text": "Sensor: sensor-01, Wing Factory\n\nThe console shows this sensor as degraded after last night's maintenance, when it was meant to get version 1.1.0. Files still arrive, and the alerts look right. Please find out why and put it right.",
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console shows this sensor as degraded after this morning's maintenance, when it was meant to get version 1.1.0. Files still arrive, and the alerts look right. Please find out why and put it right.",
   "fault": {
     "fault": "upgrade",
     "blocker": "interrupted"
