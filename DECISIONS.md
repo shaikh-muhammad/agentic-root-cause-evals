@@ -274,3 +274,18 @@ instead: they plant each fault and check the console. Nobody repeated it by hand
 - **pump-readings.csv always misses one of its 5 pieces.** It was lost before the sensor, so the sensor logs no drop and no link error. It is a harmless oddity that the agent must not blame. The official cases will vary it.
 - **An interrupted upgrade leaves no lock file.** A real power cut would leave one. This is a simplification, so that each case has one cause.
 - **practice-02 has 20 days without files.** Accepted for practice only. The official disk cases will have ordinary files in between.
+
+## Added on 2026-12-31
+
+### 25. What each cause means
+
+- If one problem led to another, the cause is the first one. A full disk or an expired
+  certificate that blocks an upgrade is the cause, not the upgrade.
+- **failed_upgrade:** an upgrade stopped for a reason of its own, with everything that
+  follows from it. This includes wrong scores because the old version still runs.
+- **wrong_entropy:** a setting or a fully installed version gives wrong scores, and no
+  upgrade stopped.
+
+What follows for the judge: when a full disk or an expired certificate stopped an upgrade,
+the repair also has to end in the version that the customer asked for, as in section 23.
+`make test-histories` checks the cause of every case against its sensor.

@@ -29,7 +29,8 @@ def case(request):
 
 
 def test_there_are_eight_practice_cases():
-    names = [file.parent.name for file in OFFICIAL]
+    files = sorted(Path("cases/practice").glob("*/case.json"))
+    names = [file.parent.name for file in files]
     assert names == [f"practice-{number:02d}" for number in range(1, 9)]
 
 
@@ -61,8 +62,12 @@ def test_the_text_never_names_the_fault_a_setting_a_tool_or_the_test(case):
         *(tool.name for tool in TOOLS if tool.kind != "report"),
     ]
     secret = {*names, *(name.replace("_", " ") for name in names)}
-    secret |= {*plant_fault.FAULTS, "whole_file", "per_piece", "score", "setting"}
+    secret |= {*plant_fault.FAULTS, "whole_file", "per_piece", "setting"}
     secret |= {"fault", "practice", "case", "test", "attempt", "experiment", "planted"}
+    # An incomplete file has "No score" in the console, and a customer may say so. Only
+    # where the scores are the fault does the word give it away.
+    if case["fault"]["fault"] in ("entropy", "upgrade"):
+        secret.add("score")
 
     for word in secret:
         assert not re.search(rf"\b{word}", case["text"], re.IGNORECASE), word

@@ -10,6 +10,8 @@ knows at each line which version and settings the sensor had. Then:
 - while the link is down, no file starts, grows complete or is missed
 - times never go backwards, and none is before the traffic or after the case time
 - at the end, the version, settings and scores are those that the log leads to
+- the cause of the case is the first one, as DECISIONS section 25 defines it, and the
+  text says which version a stopped upgrade has to reach
 
 The scores are calculated here, from the collected files. The sensor's own calculation
 is not used, only its list of which version has which settings built in.
@@ -44,6 +46,11 @@ ARRIVED = re.compile(
     r"file-\d+ (started|complete): .*|missed a file from .*|dropping pieces, .*"
 )
 SETTING = re.compile(r"setting (entropy_\w+) changed from (.+) to (.+)")
+# The faults that can stop an upgrade, and what the sensor then says.
+STOPS_AN_UPGRADE = {
+    "disk_full": "of the disk is free",
+    "expired_certificate": "the certificate expired",
+}
 
 
 def entropy(data: bytes) -> float:
@@ -61,8 +68,12 @@ def score(data: bytes, version: str, settings: dict) -> float:
     return round(math.fsum(map(entropy, parts)) / len(parts), 2)
 
 
-def problems(start_version: str, sensor: dict, read: Callable[[str], bytes]) -> list:
-    """Sensor is one of the two in start.json. Read gives a file by its path."""
+def problems(
+    start_version: str, sensor: dict, read: Callable[[str], bytes], since: str
+) -> list[str]:
+    """Sensor is one of the two in start.json. Read gives a file by its path. Since is
+    when its first traffic came.
+    """
     found: list[str] = []
     files = {file["id"]: file for file in sensor["files"] if "id" in file}
     contents = {
@@ -70,7 +81,7 @@ def problems(start_version: str, sensor: dict, read: Callable[[str], bytes]) -> 
     }
     version, scores, link = start_version, {}, BACK
     settings = {"entropy_mode": "whole_file", "entropy_piece_size": 4096}
-    before = datetime.fromisoformat("2026-12-25T09:00:00Z")
+    before = datetime.fromisoformat(since)
 
     for line in sensor["logs"]:
         id_, message = line["id"], line["message"]
@@ -139,20 +150,56 @@ def problems(start_version: str, sensor: dict, read: Callable[[str], bytes]) -> 
     return found
 
 
+def other_cause(case: dict, sensor: dict, read: Callable[[str], bytes]) -> list[str]:
+    """What the state at the start says against the cause of the case."""
+    cause, stopped = case["answer"]["cause"], sensor["version"]["upgrade"]
+    scores_are_wrong = any(
+        file["entropy"] != round(entropy(read(file["path"])), 2)
+        for file in sensor["files"]
+        if file.get("complete")
+    )
+    first = "wrong_entropy" if scores_are_wrong else None
+    if stopped:
+        reason = stopped["reason"]
+        others = [name for name, text in STOPS_AN_UPGRADE.items() if text in reason]
+        first = others[0] if others else "failed_upgrade"
+    found = []
+    if first and cause != first:
+        found.append(f"the cause is {cause}, but the first one is {first}")
+    if not first and cause in ("failed_upgrade", "wrong_entropy"):
+        found.append(f"the cause is {cause}, but nothing on the sensor shows it")
+    if not first and cause == "no_fault":
+        found += [
+            f"the cause is no_fault, but the check {check['name']} fails: "
+            f"{check['reading']}"
+            for check in sensor["health"]["checks"]
+            if check["result"] != "ok"
+        ]
+    if stopped and stopped["state"] == "failed":
+        needed = f"The customer needs version {stopped['version']} on this sensor."
+        if needed not in case["text"]:
+            found.append(f"the text does not say: {needed}")
+    return found
+
+
 def main() -> int:
     case = json.loads((EVIDENCE / "case" / "case.json").read_text("utf-8"))
     start = json.loads((EVIDENCE / "start.json").read_text("utf-8"))
     versions = {ID: case["fault"].get("start-version", FIRST), OTHER: FIRST}
+    traffic = {ID: EVIDENCE / "traffic", OTHER: EVIDENCE / OTHER / "traffic"}
     count, found = Counter(), []
     for sensor, version in versions.items():
-        disk = SENSORS / sensor / "disk"
+
+        def read(path: str, disk: Path = SENSORS / sensor / "disk") -> bytes:
+            return (disk / path).read_bytes()
+
+        with (traffic[sensor] / "traffic.jsonl").open(encoding="utf-8") as lines:
+            since = json.loads(next(lines))["time"]
         seen = start[sensor]
-        found += [
-            f"{sensor} {problem}"
-            for problem in problems(
-                version, seen, lambda path, disk=disk: (disk / path).read_bytes()
-            )
-        ]
+        new = problems(version, seen, read, since)
+        if sensor == ID:
+            new += other_cause(case, seen, read)
+        found += [f"{sensor} {problem}" for problem in new]
         count["lines"] += len(seen["logs"])
         count["scores"] += sum(
             bool(SCORE.fullmatch(line["message"])) for line in seen["logs"]

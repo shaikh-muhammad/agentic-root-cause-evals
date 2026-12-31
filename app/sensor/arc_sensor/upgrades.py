@@ -87,6 +87,9 @@ def upgrade(store: Store, version: str, force: bool = False) -> str:
             if failed:
                 message = f"upgrade to {version} forced past: {'; '.join(failed)}"
                 store.log("WARNING", message)
+            # A lock that is forced past can belong to another user. The sensor may
+            # delete that one, but not change it.
+            (store.disk / LOCK).unlink(missing_ok=True)
             (store.disk / LOCK).touch()
             try:
                 stopped = _install(store, version, failed, has_space)

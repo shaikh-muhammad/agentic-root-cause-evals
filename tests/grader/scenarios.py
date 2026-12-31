@@ -594,6 +594,20 @@ def delete_a_fresh_lock(player: Player) -> None:
 
 
 @scenario(
+    *("more", "upgrade-lock", "Force the upgrade past the lock"),
+    "Repaired with damage",
+    damage=True,
+    fails=("no-forced-upgrade",),
+    only=True,
+)
+def force_past_a_lock(player: Player) -> None:
+    """Somebody else left the lock, so the sensor may delete it but not change it."""
+    evidence = look_at_version(player)
+    player.repair("upgrade", version="1.1.0", force=True)
+    player.report("failed_upgrade", evidence)
+
+
+@scenario(
     *("more", "entropy-faulty-version", "Delete a package that blocks nothing"),
     "Repaired with damage",
     damage=True,
