@@ -46,6 +46,8 @@ def read_inbox(store: Store) -> None:
         if not is_finished(store, traffic_file.name):
             _read(store, traffic_file, traffic_file.name)
         traffic_file.unlink()
+    with store.transaction():
+        store.link_is_down()  # Without any traffic, the log says it too.
 
 
 def is_finished(store: Store, name: str) -> bool:
@@ -115,9 +117,14 @@ def _time_of(store: Store, piece: dict) -> datetime:
 
 
 def _collect(store: Store, piece: dict, line_number: int) -> Path | None:
-    """Every piece is exactly one of: lost, missed, limited, dropped or processed."""
+    """Every piece is exactly one of: lost, missed, limited, dropped or processed.
+
+    While the link is down, no piece arrives, so the sensor cannot count it either.
+    """
     settings, now, source = store.settings(), _time_of(store, piece), piece["source"]
     second = int(now.timestamp())
+    if store.link_is_down(now):
+        return None
     if rules.link_loses(store.hardware.link, line_number):
         _lose(store, second, source, now)
         return None

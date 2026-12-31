@@ -1,0 +1,18 @@
+{
+  "seed": 9106,
+  "text": "Sensor: sensor-01, Wing Factory\n\nOur own check of rotor-assembly.enc gives another number than the console shows for it. An alert came as it should, and other files arrive as usual. Please find out why and put it right.",
+  "fault": {
+    "fault": "entropy",
+    "piece-size": 512
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "entropy_mode": "whole_file"
+      }
+    }
+  }
+}

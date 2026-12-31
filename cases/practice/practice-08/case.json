@@ -1,0 +1,10 @@
+{
+  "seed": 4108,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThis morning the sensor raised an alert about impeller-design.enc. The design team says it is one of their normal encrypted drawings, and they ask if something is wrong with the sensor. Please check it, and put it right if needed.",
+  "fault": {"fault": "none"},
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

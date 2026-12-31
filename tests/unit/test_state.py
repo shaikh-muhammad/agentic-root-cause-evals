@@ -2,6 +2,7 @@
 
 import os
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import arc_api.clock
 import arc_sensor.clock
@@ -173,6 +174,49 @@ def test_only_old_temporary_files_are_removed(sensor):
 
     assert set(sensor.store.disk_files()) == {"debug/new.log", "files/file-0001.bin"}
     assert "removed debug/old.log: kept for 7 days" in sensor.messages
+
+
+@pytest.mark.req("R12")
+@pytest.mark.parametrize("backwards", [False, True])
+def test_old_files_go_in_the_same_order_on_every_disk(sensor, monkeypatch, backwards):
+    """A disk gives its files in any order, and two disks can differ."""
+    old = (sensor.store.now() - timedelta(days=8)).timestamp()
+    paths = ["debug/a.log", "debug/b.log", "updates/1.pkg", "updates/2.pkg"]
+    for path in paths:
+        (sensor.store.disk / path).touch()
+        os.utime(sensor.store.disk / path, (old, old))
+    walk, unlink, removed = os.walk, Path.unlink, []
+
+    def in_this_order(top):
+        for folder, folders, names in walk(top):
+            folders.sort(reverse=backwards)
+            yield folder, folders, sorted(names, reverse=backwards)
+
+    def remember(path, **options):
+        removed.append(str(path.relative_to(sensor.store.disk)))
+        unlink(path, **options)
+
+    monkeypatch.setattr(os, "walk", in_this_order)
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", remember)
+        collecting.look_after_disk(sensor.store)
+
+    assert removed == paths
+    assert sensor.messages == [f"removed {path}: kept for 7 days" for path in paths]
+
+
+@pytest.mark.req("R10")
+def test_files_are_scored_again_in_the_order_they_came(sensor):
+    sensor.replay(*(whole(name, b"abcd") for name in "abc"))
+    before = len(sensor.messages)
+    # SQLite gives every read without an order backwards. It may do that at any time.
+    sensor.store.db.execute("PRAGMA reverse_unordered_selects = ON")
+
+    sensor.store.change_settings({"entropy_mode": "per_piece", "entropy_piece_size": 2})
+
+    assert sensor.messages[before + 2 :] == [
+        f"file-000{number} scored again: entropy 1.00" for number in (1, 2, 3)
+    ]
 
 
 def test_the_api_and_the_sensor_read_the_same_clock(sensor):

@@ -25,6 +25,7 @@ FILES, DEBUG, UPDATES = "files", "debug", "updates"
 # pieces.start: the piece's place in the .part file, which is in order of arrival.
 # traffic_seconds: rows are never deleted, so the totals only grow.
 # stopped_upgrade: one row while an upgrade is failed or unfinished.
+# link_down: one row while the link is down, as far as the log says.
 # scored_by: one row, the program whose calculation gave the stored scores.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -72,6 +73,7 @@ CREATE TABLE IF NOT EXISTS disk (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     state TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS link_down (id INTEGER PRIMARY KEY CHECK (id = 1));
 CREATE TABLE IF NOT EXISTS stopped_upgrade (
     version TEXT NOT NULL,
     reason TEXT NOT NULL
@@ -247,7 +249,8 @@ class Store:
     def score_all_again(self) -> None:
         """Call this inside a transaction."""
         self._set_scored_by()
-        for row in self.db.execute("SELECT * FROM files WHERE complete").fetchall():
+        rows = "SELECT * FROM files WHERE complete ORDER BY number"
+        for row in self.db.execute(rows).fetchall():
             entropy = self.score(self.path_of(row).read_bytes())
             if entropy != row["entropy"]:
                 self.db.execute(
@@ -323,10 +326,27 @@ class Store:
             "WHERE processed + dropped + limited > 0 ORDER BY second, source"
         ).fetchall()
 
+    # Link
+
+    def link_is_down(self, time: datetime | None = None) -> bool:
+        """Logs it once when that changes. Call this inside a transaction."""
+        down = self.hardware.link == "down"
+        before = self.db.execute("SELECT 1 FROM link_down").fetchone() is not None
+        if down and not before:
+            self.db.execute("INSERT INTO link_down VALUES (1)")
+            self.log("WARNING", "the link went down", time)
+        elif before and not down:
+            self.db.execute("DELETE FROM link_down")
+            self.log("INFO", "the link came back", time)
+        return down
+
     # Disk
 
     def disk_files(self) -> dict[str, os.stat_result]:
-        """Every file on the simulated disk, by its path inside the disk."""
+        """Every file on the simulated disk, by its path inside the disk.
+
+        In order of path, because each disk lists its files in an order of its own.
+        """
         found = {}
         for folder, _, names in os.walk(self.disk):
             for name in names:
@@ -335,7 +355,7 @@ class Store:
                     found[str(path.relative_to(self.disk))] = path.lstat()
                 except FileNotFoundError:
                     pass  # Deleted a moment ago.
-        return found
+        return dict(sorted(found.items()))
 
     def write(self, path: Path, data: bytes) -> None:
         """Writes a new file, with the sensor's own time."""

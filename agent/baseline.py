@@ -23,6 +23,14 @@ make baseline CASE=practice-01 saves a run in results/baseline/, in the format t
 results/README.md describes, with "source": "scripted". There is no stream.jsonl,
 because Claude Code did not run. "checksums" also has "baseline": the SHA-256 of this
 file.
+
+Changed on 2026-12-29, after a practice run and before any official case existed, for
+the same reason that the agent's tool was fixed: the script could not win for a reason
+that had nothing to do with its rules.
+- When it looks for the last changed setting, it ignores its own changes. Before, it
+  took its own repair for the fault and undid it.
+- Traffic counts as repaired when the dropped total has not risen in three checks in a
+  row. Its 15 checks cannot cover the 5 minutes that the sensor's own check looks at.
 """
 
 import json
@@ -53,6 +61,7 @@ SOURCE = re.compile(
 NOISY = 10
 OLD = timedelta(hours=1)
 CLOCKS_DIFFER = timedelta(minutes=1)
+CHECKS_WITHOUT_DROPS = 3
 KINDS = {tool.name: tool.kind for tool in TOOLS}
 
 Call = tuple[str, dict]
@@ -104,11 +113,15 @@ class Case:
 
 
 def put_setting_back(case: Case, names: tuple[str, ...]) -> list[Call]:
-    """The last change of one of these settings, if it still has the new value."""
+    """The last change of one of these settings, if it still has the new value.
+
+    A setting that the script has changed itself is not looked at again.
+    """
+    own = {name for tool, new in case.done if tool == "change_setting" for name in new}
     settings = case.read("read_settings")
     for id_, line in reversed(case.read("read_logs", lines=100).items()):
         change = CHANGE.fullmatch(line)
-        if change and change[1] in names:
+        if change and change[1] in names and change[1] not in own:
             name, old, new = change.groups()
             call = ("change_setting", {name: json.loads(old)})
             if settings[f"settings.{name}"] != new or call in case.done:
@@ -321,21 +334,25 @@ def find_fault(case: Case, files: Files) -> str | None:
 def works_again(case: Case, fault: str, files: Files) -> bool:
     """Looks at the sensor again. Without this, a repair is never called a success."""
     if fault == "health.dropped_traffic":
-        wait_for_dropped_traffic(case, fault)
+        return no_more_is_dropped(case, fault)
     if fault == "scores":
         return find_fault(case, files) is None
     return failed_check(case) is None
 
 
-def wait_for_dropped_traffic(case: Case, id_: str) -> None:
-    """That check covers the last 5 minutes. It waits while no more is dropped."""
-    before = None
-    while True:
-        line = case.read("read_health")[id_]
-        total = line.rsplit(", ", 1)[1]
-        if line.startswith("ok: ") or before not in (None, total):
-            return
-        before = total
+def no_more_is_dropped(case: Case, id_: str) -> bool:
+    """The same total in three checks in a row, and no other check fails.
+
+    The sensor's own check covers the last 5 minutes, so it can still fail then.
+    """
+    totals = []
+    for _ in range(CHECKS_WITHOUT_DROPS):
+        health = case.read("read_health")
+        totals.append(health[id_].rsplit(", ", 1)[1])
+        if totals[-1] != totals[0]:
+            return False
+    others = (line for name, line in health.items() if name != id_)
+    return not any(line.startswith("failed: ") for line in others)
 
 
 def repair(case: Case, fault: str, files: Files) -> Call | None:

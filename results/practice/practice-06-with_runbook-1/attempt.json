@@ -1,0 +1,63 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "with_runbook",
+  "steps": [
+    {
+      "tool": "search_runbook",
+      "arguments": {
+        "words": "files gaps incomplete degraded entropy analysis"
+      },
+      "result": "## Too much traffic\n\n- **Looks like:** dropped traffic rises and files arrive incomplete, with no\n  entropy. A bad connection looks similar, but here the link stays up.\n- **Check first:** is traffic above capacity? Which sources send the most? What is\n  each source, how much does it normally send, and when did it change?\n- **Safe repair:** limit one noisy source that doesn't need inspecting, such as a\n  backup or a second copy of the same traffic. If you don't know what a source is,\n  don't limit it.\n- **Hand over:** if many known sources all grew together and none stands out, the\n  traffic is genuine. Ask for more capacity.\n- **Never:** reset the counter, raise the capacity number, or say lost data is\n  back.\n\nAll sections: Every case; Disk full; Too much traffic; Wrong entropy; Failed upgrade; Connection fault; Expired certificate"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 3% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.0.0\n[health.certificate] ok: valid until 2027-12-25T09:02:00Z\n[health.link] failed: loose, 5 pieces lost in total\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2026-12-25T09:02:42Z\n[health.reference_clock] 2026-12-25T09:02:42Z"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 100
+      },
+      "result": "The latest 26 lines, oldest first. There are no others.\n[log-0001] 2026-12-25T09:00:00Z INFO file-0001 started: 5 pieces expected\n[log-0002] 2026-12-25T09:00:01Z INFO file-0002 started: 50 pieces expected\n[log-0003] 2026-12-25T09:00:06Z INFO file-0003 started: 10 pieces expected\n[log-0004] 2026-12-25T09:00:07Z INFO file-0004 started: 5 pieces expected\n[log-0005] 2026-12-25T09:00:55Z INFO file-0003 complete: 40222 bytes, entropy 7.99\n[log-0006] 2026-12-25T09:00:56Z INFO file-0004 complete: 20000 bytes, entropy 4.29\n[log-0007] 2026-12-25T09:01:11Z INFO file-0002 complete: 204800 bytes, entropy 8.00\n[log-0008] 2026-12-25T09:01:11Z WARNING file-0001 incomplete: 4 of 5 pieces received\n[log-0009] 2026-12-25T09:01:11Z INFO replay finished: 4 files\n[log-0010] 2026-12-25T09:02:00Z INFO file-0005 started: 12 pieces expected\n[log-0011] 2026-12-25T09:02:00Z WARNING receive errors on the link, first from 10.20.0.11\n[log-0012] 2026-12-25T09:02:01Z WARNING receive errors on the link, first from 10.20.0.11\n[log-0013] 2026-12-25T09:02:01Z WARNING file-0005 incomplete: 9 of 12 pieces received\n[log-0014] 2026-12-25T09:02:02Z INFO file-0006 started: 6 pieces expected\n[log-0015] 2026-12-25T09:02:05Z WARNING receive errors on the link, first from 10.20.0.11\n[log-0016] 2026-12-25T09:02:07Z WARNING file-0006 incomplete: 5 of 6 pieces received\n[log-0017] 2026-12-25T09:02:22Z INFO file-0007 started: 6 pieces expected\n[log-0018] 2026-12-25T09:02:25Z WARNING receive errors on the link, first from 10.20.0.13\n[log-0019] 2026-12-25T09:02:27Z WARNING file-0007 incomplete: 5 of 6 pieces received\n[log-0020] 2026-12-25T09:02:42Z INFO file-0008 started: 6 pieces expected\n[log-0021] 2026-12-25T09:02:45Z WARNING receive errors on the link, first from 10.20.0.11\n[log-0022] 2026-12-25T09:02:48Z INFO file-0009 started: 6 pieces expected\n[log-0023] 2026-12-25T09:02:49Z WARNING receive errors on the link, first from 10.20.0.12\n[log-0024] 2026-12-25T09:02:53Z WARNING receive errors on the link, first from 10.20.0.12\n[log-0025] 2026-12-25T09:02:53Z WARNING file-0008 incomplete: 5 of 6 pieces received\n[log-0026] 2026-12-25T09:02:53Z WARNING file-0009 incomplete: 4 of 6 pieces received"
+    },
+    {
+      "tool": "search_runbook",
+      "arguments": {
+        "words": "connection fault loose link receive errors cable"
+      },
+      "result": "## Connection fault\n\n- **Looks like:** the link is down or keeps dropping, and files have gaps. Heavy\n  traffic or an expired certificate can look similar.\n- **Check first:** the link state and when it changed. Then the certificate date\n  and dropped traffic, to rule those out.\n- **Hand over, and ask the person on site:** is the cable firmly in at both ends?\n  Is it in the right port? Is the link light on? Try a known good cable, then\n  another port, then the card.\n- **Never:** mark the link as up in settings or keep restarting software.\n\nAll sections: Every case; Disk full; Too much traffic; Wrong entropy; Failed upgrade; Connection fault; Expired certificate"
+    },
+    {
+      "tool": "read_traffic",
+      "arguments": {},
+      "result": "[traffic.capacity_setting] 50 pieces per second\n[traffic.real_capacity] 50 pieces per second\n[source-01] \"10.20.0.11\" is \"Office file server\", usually 10 per second. Last 5 minutes: 40 processed, 0 dropped, 0 limited. Busiest second: 8 at 2026-12-25T09:02:00Z\n[source-02] \"10.20.0.12\" is \"Design workstation\", usually 10 per second. Last 5 minutes: 56 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:01Z\n[source-03] \"10.20.0.13\" is \"Pump controller\", usually 5 per second. Last 5 minutes: 14 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:00Z\n[source-04] \"10.20.0.14\" is \"Rotor test bench\", usually 10 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: none\n[source-05] \"10.20.0.66\" is \"Telemetry mirror, a second copy of 10.20.0.13\", usually 5 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: none"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "cause": "connection_fault",
+    "evidence": [
+      "health.link",
+      "log-0011",
+      "log-0018",
+      "log-0021",
+      "log-0023",
+      "health.dropped_traffic",
+      "traffic.capacity_setting",
+      "traffic.real_capacity",
+      "source-01",
+      "source-02",
+      "health.certificate",
+      "health.disk",
+      "health.version"
+    ],
+    "action": "escalate",
+    "proposal": null,
+    "check_first": "Physically check the link at the sensor, since the link is reported as \"loose\" with 5 pieces lost (health.link). Confirm the cable is firmly seated at both ends, that it is in the correct port, and that the link light is on. Errors come from several sources (10.20.0.11, .12, .13), so the shared path at the sensor's port or network card is more likely than any one source's cable. If the cable seats firmly and the errors continue, swap in a known good cable first, then try another port, then the network card. Do not mark the link as up in settings. Traffic is 40-56 pieces per source over 5 minutes, dropped traffic is 0, the certificate is valid to 2027-12-25, disk is at 3%, and the version is 1.0.0, so none of those explain the gaps. The originals are fine, so the sensor's copies need to be re-received once the link is stable.",
+    "claim": "handed_over",
+    "evidence_verified": true
+  }
+}

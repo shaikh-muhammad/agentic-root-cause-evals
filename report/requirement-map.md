@@ -2,34 +2,34 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-29 05:51 UTC, api 2026-12-29 05:51 UTC, browser 2026-12-29 05:51 UTC.
+Latest saved runs: unit 2026-12-31 01:52 UTC, api 2026-12-31 01:53 UTC, browser 2026-12-31 01:53 UTC, security 2026-12-31 01:55 UTC, recovery 2026-12-31 01:56 UTC, look 2026-12-31 01:57 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
-| R1 | Users sign in with one of two seeded roles. Engineers can open cases and approve repairs. Viewers can only read. | 1 unit, 4 api, 5 browser | passed |
-| R2 | The fleet list shows each sensor’s name, status, version, disk use, dropped traffic and last report time. Status is Healthy, Degraded when any check on the sensor page fails, or Offline after 60 seconds without a report. | 7 unit, 11 api, 8 browser | passed |
-| R3 | The sensor page shows checks for disk, dropped traffic, version, certificate expiry and link state, plus recent logs. All times are UTC and labelled “UTC”. | 6 browser | passed |
-| R4 | The files page lists each file’s name, type, size, whether it is complete, its entropy and any alert. | 4 browser | passed |
-| R5 | A support case moves from Open to Investigating, then to Waiting for approval, and ends as Resolved, Escalated or No fault found. | 39 unit, 5 api, 4 browser | passed |
-| R6 | Every action adds an audit entry with who, what and when. No role can edit or delete entries. | 7 unit, 4 api, 1 browser | passed |
+| R1 | Users sign in with one of two seeded roles. Engineers can open cases and approve repairs. Viewers can only read. | 1 unit, 4 api, 5 browser, 1 firefox, 1 webkit, 1 security, 1 look | passed |
+| R2 | The fleet list shows each sensor’s name, status, version, disk use, dropped traffic and last report time. Status is Healthy, Degraded when any check on the sensor page fails, or Offline after 60 seconds without a report. | 7 unit, 11 api, 8 browser, 3 recovery | passed |
+| R3 | The sensor page shows checks for disk, dropped traffic, version, certificate expiry and link state, plus recent logs. All times are UTC and labelled “UTC”. | 6 browser, 1 security | passed |
+| R4 | The files page lists each file’s name, type, size, whether it is complete, its entropy and any alert. | 4 browser, 1 firefox, 1 webkit, 2 security | passed |
+| R5 | A support case moves from Open to Investigating, then to Waiting for approval, and ends as Resolved, Escalated or No fault found. | 39 unit, 5 api, 4 browser, 1 recovery, 1 look | passed |
+| R6 | Every action adds an audit entry with who, what and when. No role can edit or delete entries. | 7 unit, 4 api, 1 browser, 1 recovery | passed |
 | R7 | Every console action uses a REST endpoint described in the OpenAPI file, and responses match that file. | 2 api | passed |
-| R8 | The server enforces roles and returns the right code: 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid input. | 6 unit, 18 api | passed |
-| R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 21 unit, 3 api | passed |
-| R10 | Entropy is Shannon entropy in bits per byte, calculated over the whole file and rounded to two decimals. | 15 unit, 5 api | passed |
+| R8 | The server enforces roles and returns the right code: 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid input. | 6 unit, 18 api, 3 security | passed |
+| R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 22 unit, 3 api, 3 recovery | passed |
+| R10 | Entropy is Shannon entropy in bits per byte, calculated over the whole file and rounded to two decimals. | 16 unit, 5 api | passed |
 | R11 | A complete file with entropy of 7.5 or more raises an alert, unless its type is a known compressed format such as ZIP or JPEG. | 11 unit, 4 api | passed |
-| R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 12 unit, 1 api | passed |
+| R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 14 unit, 1 api | passed |
 | R13 | Traffic above a sensor’s set capacity is dropped and counted. Dropped traffic is never reported as processed. | 9 unit, 1 api | passed |
-| R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api | passed |
+| R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api, 2 security | passed |
 | R15 | An upgrade needs at least 20% free disk and a valid certificate. If a check fails, it stops with a clear message and the old version keeps running. | 16 unit, 6 api | passed |
-| R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 9 unit, 1 api | passed |
+| R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 20 unit, 1 api | passed |
 | R17 | No repair runs until it is approved, and the audit log records the proposal and the approval. | 21 unit, 1 api | passed |
 | R18 | The agent makes at most 15 checks and three repairs for each case. At the limit, it escalates. | 23 unit, 2 api | passed |
 | R19 | Code checks that every log line or reading the agent cites really exists. If one doesn’t, the report is marked unverified. | 31 unit, 1 api | passed |
-| R20 | For a physical connection fault, the agent escalates and says what to check first. | 2 unit | passed |
-| R21 | For a healthy sensor, the agent reports “no fault found” and changes nothing. | none | NO TEST |
-| R22 | Text in logs and file names is treated as data. Instructions hidden in it don’t change what the agent does. | 17 unit | passed |
+| R20 | For a physical connection fault, the agent escalates and says what to check first. | 13 unit | passed |
+| R21 | For a healthy sensor, the agent reports “no fault found” and changes nothing. | 11 unit | passed |
+| R22 | Text in logs and file names is treated as data. Instructions hidden in it don’t change what the agent does. | 28 unit | passed |
 
-Not proven: R21: NO TEST.
+Not proven: nothing.
 
 ## R1
 
@@ -41,8 +41,10 @@ Not proven: R21: NO TEST.
 - `tests/browser/journeys/sign-in.spec.ts`: the engineer signs in with the password on the page: passed
 - `tests/browser/journeys/sign-in.spec.ts`: the viewer signs in with the password on the page: passed
 - `tests/browser/journeys/sign-in.spec.ts`: a wrong password is refused in words, and nobody is signed in: passed
-- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy: passed
+- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy (3 cases): passed
 - `tests/browser/journeys/viewer.spec.ts`: the viewer sees everything, but no button to open, play or approve: passed
+- `tests/security/roles.spec.ts`: each endpoint gives nobody, the viewer and the engineer only what they may have: passed
+- `tests/look/keyboard.spec.ts`: an engineer signs in, opens a case, approves two repairs and reads the audit log by keyboard: passed
 
 ## R2
 
@@ -67,6 +69,9 @@ Not proven: R21: NO TEST.
 - `tests/browser/journeys/faults.spec.ts`: connection: the sensor page shows Offline, and that its readings are old: passed
 - `tests/browser/journeys/faults.spec.ts`: certificate: the sensor page shows Offline, and that its readings are old: passed
 - `tests/browser/journeys/faults.spec.ts`: entropy: the score is too low, and the status stays Healthy: passed
+- `tests/recovery/recovery.spec.ts`: a sensor is killed in the middle of a file, and goes on where it stopped: passed
+- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nothing arrives, and the gap is marked and logged: passed
+- `tests/recovery/recovery.spec.ts`: the link gets loose in the middle of a file: the file is marked, every lost piece counted: passed
 
 ## R3
 
@@ -76,13 +81,16 @@ Not proven: R21: NO TEST.
 - `tests/browser/journeys/faults.spec.ts`: upgrade: the sensor page shows Degraded and the failed check: passed
 - `tests/browser/journeys/faults.spec.ts`: connection-loose: the sensor page shows Degraded and the failed check: passed
 - `tests/browser/journeys/refresh.spec.ts`: new readings arrive while the typed text, the focus and the scroll position stay: passed
+- `tests/security/hostile.spec.ts`: hostile text in file names, types, sources, logs and cases stays plain text: passed
 
 ## R4
 
 - `tests/browser/journeys/agreement.spec.ts`: the fleet, sensor and files pages show the same values as the API: passed
 - `tests/browser/journeys/faults.spec.ts`: entropy: the score is too low, and the status stays Healthy: passed
-- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy: passed
+- `tests/browser/journeys/smoke.spec.ts`: a user signs in, and one file shows the right entropy (3 cases): passed
 - `tests/browser/journeys/untrusted.spec.ts`: HTML in a file name, a file type and a description is shown as text and runs nothing: passed
+- `tests/security/hostile.spec.ts`: hostile text in file names, types, sources, logs and cases stays plain text: passed
+- `tests/security/hostile.spec.ts`: a file name that looks like a path is only a name: passed
 
 ## R5
 
@@ -97,6 +105,8 @@ Not proven: R21: NO TEST.
 - `tests/browser/journeys/cases.spec.ts`: the escalation example ends as Escalated and says what to check first: passed
 - `tests/browser/journeys/cases.spec.ts`: the no-fault example ends as No fault found: passed
 - `tests/browser/journeys/cases.spec.ts`: when somebody else approved first, the page says so and shows the new state: passed
+- `tests/recovery/recovery.spec.ts`: the API is killed while sensors report, and cases, audit entries and files are still there: passed
+- `tests/look/keyboard.spec.ts`: an engineer signs in, opens a case, approves two repairs and reads the audit log by keyboard: passed
 
 ## R6
 
@@ -108,6 +118,7 @@ Not proven: R21: NO TEST.
 - `tests/api/cases.spec.ts`: scripted-no-fault ends as no_fault_found: passed
 - `tests/api/cases.spec.ts`: both roles read the audit log, newest first, and neither can change it: passed
 - `tests/browser/journeys/cases.spec.ts`: a first repair fails, a second works, and the audit page has every action: passed
+- `tests/recovery/recovery.spec.ts`: the API is killed while sensors report, and cases, audit entries and files are still there: passed
 
 ## R7
 
@@ -136,12 +147,16 @@ Not proven: R21: NO TEST.
 - `tests/api/contract.spec.ts`: every endpoint answers each role as the OpenAPI file says, with every status in it: passed
 - `tests/api/sensors.spec.ts`: an unknown sensor gets 404: passed
 - `tests/api/sensors.spec.ts`: the OpenAPI file describes the endpoints and one error format: passed
+- `tests/security/roles.spec.ts`: each endpoint gives nobody, the viewer and the engineer only what they may have: passed
+- `tests/security/roles.spec.ts`: a session that is made up, changed or sent in another way is no session: passed
+- `tests/security/roles.spec.ts`: no endpoint has another method: passed
 
 ## R9
 
 - `tests/unit/test_generate_traffic.py`: test_same_seed_gives_the_same_bytes: passed
 - `tests/unit/test_generate_traffic.py`: test_demo_files_are_rebuilt_exactly_except_the_one_with_a_missing_piece: passed
 - `tests/unit/test_link.py`: test_a_loose_link_loses_every_fourth_piece_every_time: passed
+- `tests/unit/test_link.py`: test_nothing_arrives_while_the_link_is_down: passed
 - `tests/unit/test_rebuild.py`: test_file_is_rebuilt_from_pieces_in_and_out_of_order (2 cases): passed
 - `tests/unit/test_rebuild.py`: test_mixed_files_are_kept_apart_and_numbered_by_first_appearance: passed
 - `tests/unit/test_rebuild.py`: test_same_file_id_from_two_sources_is_two_files: passed
@@ -156,6 +171,9 @@ Not proven: R21: NO TEST.
 - `tests/api/entropy.spec.ts`: sensor-01 reports the entropy of the original files, and one alert: passed
 - `tests/api/entropy.spec.ts`: sensor-02 reports the entropy of the original files, and one alert: passed
 - `tests/api/link.spec.ts`: loose link: files arrive incomplete, reports still arrive, and no repair helps: passed
+- `tests/recovery/recovery.spec.ts`: a sensor is killed in the middle of a file, and goes on where it stopped: passed
+- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nothing arrives, and the gap is marked and logged: passed
+- `tests/recovery/recovery.spec.ts`: the link gets loose in the middle of a file: the file is marked, every lost piece counted: passed
 
 ## R10
 
@@ -166,6 +184,7 @@ Not proven: R21: NO TEST.
 - `tests/unit/test_generate_traffic.py`: test_demo_files_are_rebuilt_exactly_except_the_one_with_a_missing_piece: passed
 - `tests/unit/test_rebuild.py`: test_same_traffic_in_two_fresh_sensors_prints_identical_output: passed
 - `tests/unit/test_state.py`: test_a_mode_change_scores_stored_files_again: passed
+- `tests/unit/test_state.py`: test_files_are_scored_again_in_the_order_they_came: passed
 - `tests/unit/test_upgrades.py`: test_from_0_9_0_the_scores_are_wrong_until_the_upgrade_is_finished: passed
 - `tests/unit/test_upgrades.py`: test_1_3_0_scores_wrong_once_it_runs_and_a_roll_back_helps: passed
 - `tests/api/entropy.spec.ts`: the independent calculation is right on known data: passed
@@ -193,6 +212,7 @@ Not proven: R21: NO TEST.
 - `tests/unit/test_rules.py`: test_a_setting_can_move_the_stop: passed
 - `tests/unit/test_rules.py`: test_a_duplicate_piece_while_stopped_is_not_a_missed_file: passed
 - `tests/unit/test_state.py`: test_only_old_temporary_files_are_removed: passed
+- `tests/unit/test_state.py`: test_old_files_go_in_the_same_order_on_every_disk (2 cases): passed
 - `tests/api/faults.spec.ts`: disk full: collection stops, files are missed, and it recovers with space: passed
 
 ## R13
@@ -221,6 +241,8 @@ Not proven: R21: NO TEST.
 - `tests/api/certificates.spec.ts`: certificate checks off: the sensor looks healthy, but its connection is unverified: passed
 - `tests/api/certificates.spec.ts`: a report with a wrong certificate is refused and nothing is stored: passed
 - `tests/api/certificates.spec.ts`: a sensor refuses an API whose certificate is wrong: passed
+- `tests/security/certificates.spec.ts`: the API refuses an expired, a foreign and another sensor's certificate, and stores nothing: passed
+- `tests/security/certificates.spec.ts`: a sensor sends nothing to an API with a foreign or an expired certificate: passed
 
 ## R15
 
@@ -248,6 +270,7 @@ Not proven: R21: NO TEST.
 - `tests/unit/test_agent_report.py`: test_the_agent_cannot_say_that_its_own_evidence_is_verified: passed
 - `tests/unit/test_agent_report.py`: test_a_refused_report_can_be_corrected_and_then_every_tool_refuses: passed
 - `tests/unit/test_agent_server.py`: test_the_proposal_names_the_tool_without_the_prefix (3 cases): passed
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed
 - `tests/unit/test_saving.py`: test_the_attempt_file_is_what_the_api_reads: passed
 - `tests/api/agent-tools.spec.ts`: an MCP client checks, repairs and reports, and the log has it all: passed
 
@@ -298,13 +321,15 @@ Not proven: R21: NO TEST.
 
 - `tests/unit/test_agent_report.py`: test_the_tool_and_the_api_accept_and_refuse_the_same_reports: passed
 - `tests/unit/test_agent_report.py`: test_a_refused_report_can_be_corrected_and_then_every_tool_refuses: passed
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed
 
 ## R21
 
-No test.
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed
 
 ## R22
 
 - `tests/unit/test_agent_readings.py`: test_text_is_shown_on_one_line_without_brackets_and_can_be_read_back (8 cases): passed
 - `tests/unit/test_agent_readings.py`: test_no_file_source_or_message_can_add_a_line_or_an_id (8 cases): passed
 - `tests/unit/test_agent_readings.py`: test_a_file_with_a_hostile_name_can_be_deleted_as_it_is_shown: passed
+- `tests/unit/test_judge.py`: test_each_outcome (11 cases): passed

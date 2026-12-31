@@ -33,6 +33,18 @@ export class SensorPage {
       .locator("dd");
   }
 
+  /** All values at the top, by name. */
+  async facts(): Promise<Record<string, string>> {
+    const pairs = await this.page
+      .locator(".facts div")
+      .evaluateAll((all) =>
+        all.map((one) =>
+          ["dt", "dd"].map((tag) => (one.querySelector(tag) as HTMLElement).innerText.trim()),
+        ),
+      );
+    return Object.fromEntries(pairs);
+  }
+
   check(name: string) {
     return this.checks.getByRole("row").filter({
       has: this.page.getByRole("cell", { name, exact: true }),

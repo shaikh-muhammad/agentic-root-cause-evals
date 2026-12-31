@@ -1,0 +1,25 @@
+# An app of its own for one test type, on top of docker-compose.yml. Only
+# scripts/own-app.sh uses it, with a project name of its own: every volume and network is
+# new, so nothing that another test did can change a result.
+
+services:
+  api:
+    ports: !reset []
+
+  console:
+    ports: !reset []
+
+  # With a held clock, a sensor reports only once in a round, so the API must be there first.
+  sensor-01:
+    depends_on:
+      api:
+        condition: service_healthy
+
+  sensor-02:
+    depends_on:
+      api:
+        condition: service_healthy
+
+  clock:
+    # "start" for a clock that runs, "hold" for one that stands still.
+    command: [python, /cases/case_clock.py, "${ARC_CLOCK:-start}"]

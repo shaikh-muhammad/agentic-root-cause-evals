@@ -1,0 +1,14 @@
+{
+  "seed": 9108,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThis sensor is new. It never warned us about an encrypted file, and nobody got an alert for rotor-assembly.enc either. The console shows the sensor as healthy. Please find out why and put it right.",
+  "fault": {
+    "fault": "entropy",
+    "start-version": "1.3.0",
+    "faulty-version": "1.3.0"
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

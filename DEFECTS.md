@@ -122,3 +122,115 @@ This was a defect in `cases/plant_fault.py`, not in the product. The API tests f
 - **Cause:** a sensor notices the version in its background work. With a held clock it
   does that only in a new round, and the script waited without starting one.
 - **Fix:** the script starts a round first. The same test now covers it.
+
+## D-007: The images hold packages with known high and critical problems
+
+This was a defect in the product. The first package check found it on 2026-12-30.
+
+- **Steps:** scan the images of the API, the sensor and the console with Grype 0.124.0.
+- **Expected result:** no high or critical problem that has a fix.
+- **Actual result:** Debian had fixed high and critical problems in 11 source packages of
+  the API and sensor images, such as OpenSSL, glibc and zlib, and in 5 of the console
+  image. Python 3.14.4, Node.js 24.21.0 and five packages that come with npm had some too.
+- **Severity:** high. The API and the sensors use this OpenSSL for their certificates.
+- **Evidence:** `make test-security` writes the scans to `evidence/packages/`. Before the
+  fix, the scan of the API image had 160 high and 18 critical matches with a fix.
+- **Cause:** both base images are pinned by digest, so they never change by themselves, and
+  nothing looked at them.
+- **Fix:** Python 3.14.11 and Node.js 24.24.0 on Debian 13.8. The console image no longer
+  has npm or Yarn, which it never used. `make test-security` now fails if a high or critical
+  problem has a fix. Those without a fix are in `tests/security/no-fix-yet.json`, each with
+  a reason.
+
+## D-008: The log of a case says that a version ran before it was there
+
+This was a defect in our test data, not in the product. Reading the practice recordings
+found it on 2026-12-30.
+
+- **Steps:** start practice-05, whose sensor should run 0.9.0 from the beginning, and read
+  its log.
+- **Expected result:** every score in the log is one that 0.9.0 gives.
+- **Actual result:** the log has right scores at 09:01, such as 8.00 for
+  impeller-design.enc, and then "program 0.9.0 started" at 09:02. So it says that the old
+  version scored files correctly. `RUNBOOK.md` then calls it safe to go back to it, but the
+  answer of the case is to finish the upgrade.
+- **Severity:** high. The evidence pointed to the answer that was marked as wrong.
+- **Evidence:** the saved attempts at practice-05 made before this fix. The new
+  `make test-histories` failed on that history: "file-0001 has 8.00, but 0.9.0 gives 7.18".
+- **Cause:** the start version was set after the sensor had read its first files with 1.0.0.
+- **Fix:** a sensor now gets the start version of its case before it first starts. The
+  test-only cases entropy-faulty-version and entropy-no-good-version had the same defect.
+- **Also wrong, found by reading every history, and fixed:**
+  - practice-02: the log went back by a second, and the sensor noticed a full disk two days
+    after the date of the file that filled it. Now the clock moves from file to file.
+  - practice-05 and upgrade-interrupted: the new version was installed, but its package was
+    not on the disk. An upgrade puts it there first.
+  - practice-05, entropy-faulty-version, upgrade-damaged, upgrade-interrupted and
+    upgrade-skipped: the text said "last night", but the log shows it at 09:02 that morning.
+- **What it means for saved attempts:** practice-02 and practice-05 have new checksums, so
+  `make replay` skips the older attempts at them. They stay in `results/` as they are.
+
+## D-009: Files still arrive while the link is down
+
+This was a defect in the product. Reading the histories of the cases found it on 2026-12-30.
+
+- **Steps:** set the link of a sensor to "down" and send it a file.
+- **Expected result:** nothing arrives, and the sensor knows nothing about the file.
+- **Actual result:** the sensor collected the file, scored it and raised its alert. With a
+  full disk, it even counted a missed file. Only the reports stopped.
+- **Severity:** high. The readings of a sensor with a cut link said that its traffic was
+  fine, which points away from the cause.
+- **Evidence:** on the old code, three new tests in `tests/unit/test_link.py` failed, and so
+  did "the link goes down in the middle of a file" in `make test-recovery`: the file that
+  should have stayed at 409600 bytes was complete, with entropy 8 and an alert.
+- **Cause:** only the reporter looked at a link that is down. The part that reads traffic
+  knew only "loose". The old recovery test even expected the file to arrive.
+- **Fix:** while the link is down, the sensor ignores every piece and counts nothing. The log
+  says once "the link went down" and once "the link came back". What was sent in between is
+  lost, and a file that was cut in half stays marked as incomplete. `make test-histories`
+  now also fails if anything arrives while the link is down.
+
+## D-010: The text of a case says things that are not true at its start
+
+This was a defect in our test data, not in the product. Reading the histories found it on
+2026-12-30.
+
+- **Steps:** start each case and look for a log line or a reading for every claim in its text.
+- **Expected result:** every claim about the sensor is true before the agent does anything.
+- **Actual result:** five cases had a claim with nothing behind it.
+  - practice-03: "mostly shift notes and pump readings", but almost all incomplete files were
+    telemetry.
+  - practice-06: "so did the files after it", but no file came after the shift log.
+  - practice-05 and upgrade-interrupted: "files still arrive", but none came after the upgrade.
+  - link-down: "files that were sent this morning are not in the list", but none were sent.
+    It also said "degraded or offline", but the console still showed healthy.
+- **Severity:** medium. The agent was told about files that it could not find.
+- **Evidence:** the histories of these cases before the fix.
+- **Fix:** these files are now sent before the attempt starts. practice-03 says "among them"
+  and not "mostly", because telemetry is still the larger part. link-down waits two minutes,
+  so the console really shows offline.
+- **What it means for saved attempts:** practice-03, practice-05 and practice-06 have new
+  checksums, so `make replay` skips the older attempts at them. They stay in `results/`.
+
+## D-011: Old files are deleted in another order on another machine
+
+This was a defect in the product. GitHub's check found it on 2026-12-31. It passed on
+`7ebcce1` and `ae7af40`, and failed on `5e97dbf`.
+
+- **Steps:** replay an attempt at practice-02 that deletes several old files, on another
+  machine than the one that recorded it.
+- **Expected result:** the same calls give the same results.
+- **Actual result:** both recordings failed in `make test-replay` with 2 differences each.
+  updates/update-20261227-090200.pkg and updates/update-20270104-090200.pkg were deleted in
+  the other order, so two log lines had changed places. The grades were the same.
+- **Severity:** medium. No file was wrongly deleted, but a correct recording could fail its
+  replay by chance.
+- **Evidence:** GitHub Actions run 52859962373. In `tests/unit/test_state.py`, a disk that
+  gives its files backwards had them deleted backwards on the old code.
+- **Cause:** `disk_files()` kept the order in which the disk lists its files. That order
+  belongs to the disk, and nothing promises it.
+- **Fix:** `disk_files()` sorts by path. `score_all_again()` read its files from the database
+  without an order and writes a log line for each, so it now has `ORDER BY number`. SQLite
+  had always given that order, but it does not promise it.
+- **Why some commits passed:** the order differs between disks, so it was chance. Since
+  `ae7af40`, practice-02 has a new checksum and those two recordings are skipped.

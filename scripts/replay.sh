@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Replays saved attempts at one case, each on a fresh sensor. No AI, no network. It needs
-# only Docker: agent/replay_saved.py chooses the attempts, in a container.
+# Replays saved attempts at one case, each on a fresh sensor, and grades each one again.
+# No AI, no network. It needs only Docker: agent/replay_saved.py chooses the attempts and
+# agent/grading.py compares the grades, both in a container.
 #   CASE    for example practice-01
 #   FROM    where the attempts are: results, or .cache/rehearsals
 #   PAUSE   real seconds to wait before each call
-# Exits 1 if any result differs, or if nothing was replayed.
+# Exits 1 if any result or grade differs, or if nothing was replayed.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 from=${FROM:-results}
-chosen=$(docker run --rm --network none --pull never --user "$(id -u):$(id -g)" \
-  -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/project:ro" -w /project \
-  agentic-root-cause-evals-tests:local \
-  python -m agent.replay_saved --case "${CASE:-}" --from "$from")
+python() {
+  docker run --rm --network none --pull never --user "$(id -u):$(id -g)" \
+    -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/project:ro" -w /project \
+    agentic-root-cause-evals-tests:local python "$@" </dev/null
+}
+chosen=$(python -m agent.replay_saved --case "${CASE:-}" --from "$from")
 
 id=
 remove() {
@@ -21,11 +24,22 @@ remove() {
 }
 trap remove EXIT
 
+# grade_again ENDING SAVED_GRADE
+grade_again() {
+  local folder=".cache/attempts/$id"
+  if ! ./scripts/attempt.sh accept "$id" "$1" >"$folder/suite.txt" 2>&1; then
+    tail -n 15 "$folder/suite.txt"
+    echo "FAILED: the suite could not run"
+    return 1
+  fi
+  python -m agent.grading "$2" "$folder/grade.json"
+}
+
 replayed=0
 failed=0
 skipped=0
 # On file descriptor 3, so that no command in the loop can read the list.
-while IFS=$'\t' read -r what name first runbook log <&3; do
+while IFS=$'\t' read -r what name first runbook log ending grade <&3; do
   case $what in
     "") ;;
     skip)
@@ -36,7 +50,14 @@ while IFS=$'\t' read -r what name first runbook log <&3; do
       echo "$name: replaying"
       id=$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')
       ./scripts/attempt.sh start "$id" "$first"
-      ./scripts/attempt.sh replay "$id" "$runbook" "$log" || failed=$((failed + 1))
+      same=yes
+      ./scripts/attempt.sh replay "$id" "$runbook" "$log" || same=no
+      if [ "$grade" = - ]; then
+        echo "$name: it was saved without a grade, so only its calls are compared"
+      else
+        grade_again "$ending" "$grade" || same=no
+      fi
+      if [ "$same" = no ]; then failed=$((failed + 1)); fi
       replayed=$((replayed + 1))
       remove
       ;;

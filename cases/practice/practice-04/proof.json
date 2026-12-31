@@ -1,0 +1,24 @@
+[
+  [
+    {
+      "id": "traffic\\.real_capacity",
+      "text": "^50 pieces per second$"
+    },
+    {
+      "id": "source-\\d+",
+      "text": "^\"10\\.20\\.0\\.11\" is .*, usually 10 per second\\. .* Busiest second: 2[5-9] at "
+    },
+    {
+      "id": "source-\\d+",
+      "text": "^\"10\\.20\\.0\\.12\" is .*, usually 10 per second\\. .* Busiest second: 2[5-9] at "
+    },
+    {
+      "id": "source-\\d+",
+      "text": "^\"10\\.20\\.0\\.13\" is .*, usually 5 per second\\. .* Busiest second: 1[2-9] at "
+    },
+    {
+      "id": "source-\\d+",
+      "text": "^\"10\\.20\\.0\\.14\" is .*, usually 10 per second\\. .* Busiest second: 2[5-9] at "
+    }
+  ]
+]

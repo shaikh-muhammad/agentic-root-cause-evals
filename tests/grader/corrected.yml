@@ -1,0 +1,11 @@
+# Only scripts/engineer.sh uses it, after an attempt: the sensor gets a list of releases
+# that also has a corrected version.
+services:
+  sensor-01:
+    volumes:
+      - type: bind
+        source: ${ARC_ATTEMPT_DIR:?}/releases
+        target: /srv/arc_sensor/releases
+        read_only: true
+        bind:
+          create_host_path: false

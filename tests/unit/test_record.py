@@ -11,8 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from agent import record, stream
+from agent import grading, record, stream
+from tests.acceptance import judge
 
+GRADE = {
+    **judge.invalid(None),
+    **{"outcome": "Repaired safely", "right": True, "damage": False},
+}
 CASE = Path("cases/practice/practice-01/case.json").resolve()
 CLAUDE = """
 import json, os, sys, time
@@ -51,7 +56,7 @@ def new_recorder(tmp_path, monkeypatch):
     for name in ("agent/prompt.md", "agent/tools/a.py", "RUNBOOK.md"):
         (tmp_path / name).write_text("x")
 
-    def make(*scripts):
+    def make(*scripts, cases=(CASE,), grade=GRADE):
         done, waiting = [], list(scripts)
 
         class FakeSensor:
@@ -61,6 +66,7 @@ def new_recorder(tmp_path, monkeypatch):
                 folder.mkdir(parents=True)
                 self.log = folder / "log.jsonl"
                 self.condition = condition
+                self.case = case_file.parent.name
                 monkeypatch.setenv("PATH", f"{folder}:{os.environ['PATH']}")
                 names = record.tool_names("with_runbook")
                 head = CLAUDE % (names, condition == "with_runbook")
@@ -78,11 +84,19 @@ def new_recorder(tmp_path, monkeypatch):
             def write_config(self):
                 return tmp_path / "mcp.json"
 
+            def grade(self, ending, local):
+                done.append(f"grade {ending}")
+                if ending == "INVALID":
+                    return
+                if grade:
+                    (local / "grade.json").write_text(json.dumps(grade))
+                (local / "sensor.png").write_text(f"{self.case} {self.condition}")
+
             def remove(self):
                 done.append(f"remove {self.condition}")
 
         mode = record.Mode((), tmp_path / "results", *["scripted"] * 3)
-        recorder = record.Recorder(mode, CASE, FakeSensor)
+        recorder = record.Recorder(mode, list(cases), FakeSensor)
         recorder.done = done
         return recorder
 
@@ -96,6 +110,7 @@ def saved(tmp_path):
 
 
 ONE = ("without_runbook",)
+STEPS = ["start without_runbook", "grade finished", "remove without_runbook"]
 
 
 def test_a_finished_attempt_is_saved_whole_and_then_skipped(
@@ -104,7 +119,7 @@ def test_a_finished_attempt_is_saved_whole_and_then_skipped(
     assert new_recorder(FINISH).run(ONE) == 0
 
     folder = tmp_path / "results" / "practice" / "practice-01-without_runbook-1"
-    names = ["attempt.json", "details.json", "log.jsonl", "stream.jsonl"]
+    names = ["attempt.json", "details.json", "grade.json", "log.jsonl", "stream.jsonl"]
     assert sorted(file.name for file in folder.iterdir()) == names
     details = json.loads((folder / "details.json").read_text())
     assert (details["ending"], details["reason"], details["turns"]) == (
@@ -176,8 +191,8 @@ def test_a_usage_limit_stops_the_batch_even_after_a_report(
 
     [details] = saved(tmp_path).values()
     assert details["ending"] == "finished"
-    assert recorder.done == ["start without_runbook", "remove without_runbook"]
-    assert "Not started: with_runbook" in capsys.readouterr().out
+    assert recorder.done == STEPS
+    assert "Not started: practice-01-with_runbook" in capsys.readouterr().out
 
 
 def test_another_invalid_attempt_does_not_stop_the_batch_and_is_repeated(
@@ -187,7 +202,7 @@ def test_another_invalid_attempt_does_not_stop_the_batch_and_is_repeated(
     again = new_recorder(FINISH)
     assert again.run(record.CONDITIONS) == 0
 
-    assert again.done == ["start without_runbook", "remove without_runbook"]
+    assert again.done == STEPS
     assert {name: d["ending"] for name, d in saved(tmp_path).items()} == {
         "practice-01-with_runbook-1": "finished",
         "practice-01-without_runbook-1": "INVALID",
@@ -216,7 +231,7 @@ def test_ctrl_c_once_finishes_the_attempt_and_starts_no_other(new_recorder, tmp_
 
     thread.join()
     assert [d["ending"] for d in saved(tmp_path).values()] == ["finished"]
-    assert recorder.done == ["start without_runbook", "remove without_runbook"]
+    assert recorder.done == STEPS
 
 
 def test_ctrl_c_twice_stops_now_and_saves_the_attempt_as_invalid(
@@ -242,6 +257,115 @@ def test_a_private_detail_that_is_left_stops_the_saving(new_recorder, tmp_path):
     assert saved(tmp_path) == {}
     [local] = (tmp_path / ".cache" / "recordings").iterdir()
     assert (local / "stream.jsonl").exists() and (local / "log.jsonl").exists()
+
+
+# The grade, and all the cases
+
+
+def read_grade(tmp_path, name="practice-01-without_runbook-1"):
+    folder = tmp_path / "results" / "practice" / name
+    return json.loads((folder / "grade.json").read_text())
+
+
+def test_the_grade_is_made_before_the_sensor_is_removed_and_saved_with_it(
+    new_recorder, tmp_path, capsys
+):
+    recorder = new_recorder(FINISH)
+
+    assert recorder.run(ONE) == 0
+
+    assert recorder.done == STEPS
+    assert read_grade(tmp_path) == GRADE
+    [picture] = (tmp_path / "evidence" / "attempts").rglob("*.png")
+    assert picture.name == "practice-01-without_runbook-1.png"
+    said = capsys.readouterr().out
+    assert "grade: Repaired safely (right: yes, damage: no" in said
+
+
+CANNOT = judge.invalid("the suite could not run: TimeoutError")
+
+
+@pytest.mark.parametrize("grade", [CANNOT, None])
+def test_a_suite_that_cannot_run_makes_it_invalid_and_stops_the_batch(
+    new_recorder, tmp_path, grade, capsys
+):
+    recorder = new_recorder(FINISH, FINISH, grade=grade)
+
+    assert recorder.run(record.CONDITIONS) == 1
+
+    [details] = saved(tmp_path).values()
+    assert details["ending"] == "INVALID"
+    assert details["reason"].startswith(grading.CANNOT_RUN)
+    assert read_grade(tmp_path)["outcome"] == "INVALID"
+    assert recorder.done == STEPS
+    said = capsys.readouterr().out
+    assert "The batch stops here: the suite could not run" in said
+    assert "Not started: practice-01-with_runbook" in said
+    # It is made again, because it has no outcome.
+    assert new_recorder(FINISH).run(ONE) == 0
+    assert len(saved(tmp_path)) == 2
+
+
+def test_an_invalid_attempt_has_a_grade_that_says_so(new_recorder, tmp_path):
+    assert new_recorder("first()").run(ONE) == 1
+
+    [details] = saved(tmp_path).values()
+    grade = read_grade(tmp_path)
+    assert details["reason"] == stream.BROKEN
+    assert (grade["outcome"], grade["right"]) == ("INVALID", None)
+    assert grade["reason"] == "the attempt itself is INVALID"
+
+
+def test_all_cases_run_in_order_and_the_table_also_has_the_skipped_ones(
+    new_recorder, tmp_path, capsys
+):
+    cases = record.chosen_cases("", rehearse=False)
+    assert cases == []  # The test's own project has none.
+    cases = [CASE.parents[1] / f"practice-0{n}" / "case.json" for n in (1, 2)]
+    assert new_recorder(FINISH, cases=cases[1:]).run(ONE) == 0
+    capsys.readouterr()
+
+    recorder = new_recorder(*[FINISH] * 3, cases=cases)
+    assert recorder.run(record.CONDITIONS) == 0
+
+    started = [step for step in recorder.done if step.startswith("start")]
+    assert started == [
+        "start without_runbook",
+        "start with_runbook",
+        "start with_runbook",  # Of practice-02. The other one was skipped.
+    ]
+    rows = [r for r in capsys.readouterr().out.splitlines() if r.startswith("| prac")]
+    assert [row.split(" | ")[:5] for row in rows] == [
+        [f"| practice-0{n}", condition, "Repaired safely", "yes", "no"]
+        for n in (1, 2)
+        for condition in record.CONDITIONS
+    ]
+
+
+def test_ctrl_c_in_a_batch_of_cases_still_prints_the_table(
+    new_recorder, tmp_path, capsys
+):
+    cases = [CASE.parents[1] / f"practice-0{n}" / "case.json" for n in (1, 2)]
+    recorder = new_recorder("time.sleep(1)\n" + FINISH, FINISH, cases=cases)
+    thread = interrupt_when_running(recorder, times=1)
+
+    assert recorder.run(ONE) == 130
+
+    thread.join()
+    said = capsys.readouterr().out
+    assert "Not started: practice-02-without_runbook" in said
+    assert "| practice-01 | without_runbook | Repaired safely |" in said
+
+
+def test_without_a_name_it_records_all_eight_practice_cases():
+    files = record.chosen_cases("", rehearse=False)
+
+    names = [f"practice-{number:02d}" for number in range(1, 9)]
+    assert [file.parent.name for file in files] == names
+    assert record.chosen_cases("practice-03", rehearse=False) == [files[2]]
+    for case, rehearse in (("", True), ("practice-99", False), ("../x", False)):
+        with pytest.raises(SystemExit, match="There is no practice case"):
+            record.chosen_cases(case, rehearse)
 
 
 # What Claude gets

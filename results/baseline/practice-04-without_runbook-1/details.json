@@ -1,0 +1,32 @@
+{
+  "attempt": "practice-04-without_runbook-1",
+  "case": "practice-04",
+  "condition": "without_runbook",
+  "source": "scripted",
+  "ending": "finished",
+  "reason": null,
+  "stopped_early": null,
+  "date": "2026-12-29T08:02:44Z",
+  "checksums": {
+    "prompt": "85f37171e56b2af40f96e8c525c1d9d4cd24912502c4e5337298be69b362fc27",
+    "tools": "a8e33f4814afbde597aa02d5b761c6f65dbd2ab07c4022ced21881d34b0954a5",
+    "runbook": "40672e284ee510e46a2097395124a8143b6f6a3c9c377ffa371385f5d96e3837",
+    "case": "9ce7ce85660640af4e3b539de00e97a46ec0431786d1a5bff3b3794213be3abd",
+    "baseline": "d79042fa0add9c22cfadf0d916f5c4f43f143519d5b8b47c2df40638409e0d80"
+  },
+  "model": "scripted",
+  "claude_code_version": "scripted",
+  "answered_by": [],
+  "commit": "ab0119cbdbab59817a98d394e9c02ab82fb481c5",
+  "uncommitted_changes": false,
+  "seconds": 4,
+  "seconds_with_sensor": 20,
+  "turns": null,
+  "tokens": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "cache_creation_input_tokens": null,
+    "cache_read_input_tokens": null
+  },
+  "left_out_of_stream": []
+}

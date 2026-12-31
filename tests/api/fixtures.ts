@@ -4,6 +4,7 @@ import { createInterface } from "node:readline";
 
 import { type APIRequestContext, type APIResponse, test as base } from "@playwright/test";
 
+import { attachExchanges, note, readable } from "./record";
 import { runScript } from "./scripts";
 
 const METHODS = ["get", "post", "put", "patch", "delete", "head", "fetch"];
@@ -12,28 +13,46 @@ const OPENAPI = "/openapi.json";
 type Check = (method: string, response: APIResponse) => Promise<void>;
 
 /** Every answer that a test gets from the API must be as the OpenAPI file says (R7). */
-function checked(request: APIRequestContext, check: Check): APIRequestContext {
+export function checked(request: APIRequestContext, check: Check): APIRequestContext {
   return new Proxy(request, {
     get(target: any, name: string) {
       const value = target[name];
       if (typeof value !== "function") return value;
       if (!METHODS.includes(name)) return value.bind(target);
-      return async (url: string, options?: { method?: string }) => {
+      return async (url: string, options?: { method?: string; data?: unknown }) => {
         const response: APIResponse = await value.call(target, url, options);
-        await check((options?.method ?? (name === "fetch" ? "get" : name)).toUpperCase(), response);
+        const method = (options?.method ?? (name === "fetch" ? "get" : name)).toUpperCase();
+        const answer = readable(await response.text());
+        const status = response.status();
+        note({ service: "api", method, path: url, sent: options?.data, status, answer });
+        await check(method, response);
         return response;
       };
     },
   });
 }
 
-export const test = base.extend<object, { heldClock: void; contract: Check }>({
+type Fixtures = { exchanges: void };
+type WorkerFixtures = { clock: "held" | "running"; heldClock: void; contract: Check };
+
+export const test = base.extend<Fixtures, WorkerFixtures>({
+  // For "make test-evidence".
+  exchanges: [
+    async ({}, use, testInfo) => {
+      await use();
+      await attachExchanges(testInfo);
+    },
+    { auto: true },
+  ],
+
+  clock: ["held", { scope: "worker", option: true }],
+
   // The sensors work when a test starts a round, not every few real seconds.
   heldClock: [
-    async ({}, use) => {
-      runScript("case_clock.py", "pause");
+    async ({ clock }, use) => {
+      if (clock === "held") runScript("case_clock.py", "pause");
       await use();
-      runScript("case_clock.py", "resume");
+      if (clock === "held") runScript("case_clock.py", "resume");
     },
     { scope: "worker", auto: true },
   ],

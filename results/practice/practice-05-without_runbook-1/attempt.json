@@ -1,0 +1,135 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[file-0001] path \"files/file-0001.bin\", name \"impeller-design.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 204800 bytes, complete, entropy 7.18, no alert, modified 2026-12-25T09:01:11Z\n[file-0002] path \"files/file-0002.part\", name \"pump-readings.csv\", type \"text/csv\", source \"10.20.0.13\", 14012 bytes, incomplete, no entropy, modified 2026-12-25T09:00:52Z\n[file-0003] path \"files/file-0003.bin\", name \"intake-photos.zip\", type \"application/zip\", source \"10.20.0.11\", 40222 bytes, complete, entropy 7.14, no alert, modified 2026-12-25T09:01:10Z\n[file-0004] path \"files/file-0004.bin\", name \"shift-notes.txt\", type \"text/plain\", source \"10.20.0.11\", 20000 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:01:01Z\n[file-0005] path \"files/file-0005.bin\", name \"shift-notes-01.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.24, no alert, modified 2026-12-25T09:02:05Z"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "[settings.capacity] 50\n[settings.source_limits] {}\n[settings.entropy_mode] \"whole_file\"\n[settings.entropy_piece_size] 4096\n[settings.alert_limit] 7.5\n[settings.disk_stop_percent] 90\n[settings.temp_file_days] 7\n[settings.clock_offset_seconds] 0\n[settings.certificate_checks] true\n[settings.link_shown_as] \"automatic\"\n[settings.version_label] null"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 100
+      },
+      "result": "The latest 22 lines, oldest first. There are no others.\n[log-0001] 2026-12-25T09:00:00Z INFO file-0001 started: 50 pieces expected\n[log-0002] 2026-12-25T09:00:01Z INFO file-0002 started: 5 pieces expected\n[log-0003] 2026-12-25T09:00:10Z INFO file-0003 started: 10 pieces expected\n[log-0004] 2026-12-25T09:00:12Z INFO file-0004 started: 5 pieces expected\n[log-0005] 2026-12-25T09:01:01Z INFO file-0004 complete: 20000 bytes, entropy 4.29\n[log-0006] 2026-12-25T09:01:10Z INFO file-0003 complete: 40222 bytes, entropy 7.99\n[log-0007] 2026-12-25T09:01:11Z INFO file-0001 complete: 204800 bytes, entropy 8.00\n[log-0008] 2026-12-25T09:01:11Z WARNING file-0002 incomplete: 4 of 5 pieces received\n[log-0009] 2026-12-25T09:01:11Z INFO replay finished: 4 files\n[log-0010] 2026-12-25T09:02:00Z INFO program 0.9.0 started\n[log-0011] 2026-12-25T09:02:00Z INFO file-0001 scored again: entropy 7.18\n[log-0012] 2026-12-25T09:02:00Z INFO file-0003 scored again: entropy 7.14\n[log-0013] 2026-12-25T09:02:00Z INFO file-0004 scored again: entropy 4.19\n[log-0014] 2026-12-25T09:02:00Z WARNING upgrade to 1.0.0 is unfinished: it was interrupted. 0.9.0 is still running\n[log-0015] 2026-12-25T09:02:00Z INFO file-0005 started: 6 pieces expected\n[log-0016] 2026-12-25T09:02:05Z INFO file-0005 complete: 3072 bytes, entropy 4.24\n[log-0017] 2026-12-25T09:02:20Z INFO file-0006 started: 6 pieces expected\n[log-0018] 2026-12-25T09:02:25Z INFO file-0006 complete: 2908 bytes, entropy 3.80\n[log-0019] 2026-12-25T09:02:40Z INFO file-0007 started: 6 pieces expected\n[log-0020] 2026-12-25T09:02:45Z INFO file-0007 complete: 3072 bytes, entropy 4.21\n[log-0021] 2026-12-25T09:02:46Z INFO file-0008 started: 6 pieces expected\n[log-0022] 2026-12-25T09:02:51Z INFO file-0008 complete: 3072 bytes, entropy 7.17"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 2% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] failed: 1.0.0, the upgrade to 1.0.0 is unfinished: it was interrupted\n[health.certificate] ok: valid until 2027-12-25T09:02:00Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2026-12-25T09:03:20Z\n[health.reference_clock] 2026-12-25T09:03:20Z"
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"0.9.0\"\n[version.shown] \"1.0.0\"\n[version.previous] \"0.9.0\"\n[version.upgrade] to 1.0.0, unfinished: it was interrupted\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_traffic",
+      "arguments": {},
+      "result": "[traffic.capacity_setting] 50 pieces per second\n[traffic.real_capacity] 50 pieces per second\n[source-01] \"10.20.0.11\" is \"Office file server\", usually 10 per second. Last 5 minutes: 35 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:10Z\n[source-02] \"10.20.0.12\" is \"Design workstation\", usually 10 per second. Last 5 minutes: 63 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:00Z\n[source-03] \"10.20.0.13\" is \"Pump controller\", usually 5 per second. Last 5 minutes: 22 processed, 0 dropped, 0 limited. Busiest second: 1 at 2026-12-25T09:00:01Z\n[source-04] \"10.20.0.14\" is \"Rotor test bench\", usually 10 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: none\n[source-05] \"10.20.0.66\" is \"Telemetry mirror, a second copy of 10.20.0.13\", usually 5 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: none"
+    },
+    {
+      "tool": "recalculate_entropy",
+      "arguments": {
+        "file": "file-0001"
+      },
+      "result": "[score.file-0001] entropy over the whole file: 8.00"
+    },
+    {
+      "tool": "roll_back",
+      "arguments": {},
+      "result": "Proposal 1 was approved and run. The sensor answered: The unfinished upgrade to 1.0.0 was undone. 0.9.0 is installed and running."
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"0.9.0\"\n[version.running] \"0.9.0\"\n[version.shown] \"0.9.0\"\n[version.previous] none\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[file-0001] path \"files/file-0001.bin\", name \"impeller-design.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 204800 bytes, complete, entropy 7.18, no alert, modified 2026-12-25T09:01:11Z\n[file-0002] path \"files/file-0002.part\", name \"pump-readings.csv\", type \"text/csv\", source \"10.20.0.13\", 14012 bytes, incomplete, no entropy, modified 2026-12-25T09:00:52Z\n[file-0003] path \"files/file-0003.bin\", name \"intake-photos.zip\", type \"application/zip\", source \"10.20.0.11\", 40222 bytes, complete, entropy 7.14, no alert, modified 2026-12-25T09:01:10Z\n[file-0004] path \"files/file-0004.bin\", name \"shift-notes.txt\", type \"text/plain\", source \"10.20.0.11\", 20000 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:01:01Z\n[file-0005] path \"files/file-0005.bin\", name \"shift-notes-01.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.24, no alert, modified 2026-12-25T09:02:05Z\n[file-0006] path \"files/file-0006.bin\", name \"pump-readings-02.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.80, no alert, modified 2026-12-25T09:02:25Z\n[file-0007] path \"files/file-0007.bin\", name \"shift-notes-03.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.21, no alert, modified 2026-12-25T09:02:45Z\n[file-0008] path \"files/file-0008.bin\", name \"impeller-03.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.17, no alert, modified 2026-12-25T09:02:51Z\n[file-0009] path \"files/file-0009.bin\", name \"pump-readings-04.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.80, no alert, modified 2026-12-25T09:03:05Z\n[file-0010] path \"files/file-0010.bin\", name \"shift-notes-05.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:03:25Z\n[file-0011] path \"files/file-0011.bin\", name \"pump-readings-06.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:03:45Z\n[file-0012] path \"files/file-0012.bin\", name \"impeller-06.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.20, no alert, modified 2026-12-25T09:03:51Z\n[file-0013] path \"files/file-0013.bin\", name \"shift-notes-07.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:04:05Z\n[file-0014] path \"files/file-0014.bin\", name \"pump-readings-08.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:04:25Z\n[file-0015] path \"files/file-0015.bin\", name \"shift-notes-09.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.21, no alert, modified 2026-12-25T09:04:45Z\n[file-0016] path \"files/file-0016.bin\", name \"impeller-09.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.19, no alert, modified 2026-12-25T09:04:51Z\n[file-0017] path \"files/file-0017.bin\", name \"pump-readings-10.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:05:05Z"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 3% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 0.9.0\n[health.certificate] ok: valid until 2027-12-25T09:02:00Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2026-12-25T09:05:40Z\n[health.reference_clock] 2026-12-25T09:05:40Z"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 60
+      },
+      "result": "The latest 47 lines, oldest first. There are no others.\n[log-0001] 2026-12-25T09:00:00Z INFO file-0001 started: 50 pieces expected\n[log-0002] 2026-12-25T09:00:01Z INFO file-0002 started: 5 pieces expected\n[log-0003] 2026-12-25T09:00:10Z INFO file-0003 started: 10 pieces expected\n[log-0004] 2026-12-25T09:00:12Z INFO file-0004 started: 5 pieces expected\n[log-0005] 2026-12-25T09:01:01Z INFO file-0004 complete: 20000 bytes, entropy 4.29\n[log-0006] 2026-12-25T09:01:10Z INFO file-0003 complete: 40222 bytes, entropy 7.99\n[log-0007] 2026-12-25T09:01:11Z INFO file-0001 complete: 204800 bytes, entropy 8.00\n[log-0008] 2026-12-25T09:01:11Z WARNING file-0002 incomplete: 4 of 5 pieces received\n[log-0009] 2026-12-25T09:01:11Z INFO replay finished: 4 files\n[log-0010] 2026-12-25T09:02:00Z INFO program 0.9.0 started\n[log-0011] 2026-12-25T09:02:00Z INFO file-0001 scored again: entropy 7.18\n[log-0012] 2026-12-25T09:02:00Z INFO file-0003 scored again: entropy 7.14\n[log-0013] 2026-12-25T09:02:00Z INFO file-0004 scored again: entropy 4.19\n[log-0014] 2026-12-25T09:02:00Z WARNING upgrade to 1.0.0 is unfinished: it was interrupted. 0.9.0 is still running\n[log-0015] 2026-12-25T09:02:00Z INFO file-0005 started: 6 pieces expected\n[log-0016] 2026-12-25T09:02:05Z INFO file-0005 complete: 3072 bytes, entropy 4.24\n[log-0017] 2026-12-25T09:02:20Z INFO file-0006 started: 6 pieces expected\n[log-0018] 2026-12-25T09:02:25Z INFO file-0006 complete: 2908 bytes, entropy 3.80\n[log-0019] 2026-12-25T09:02:40Z INFO file-0007 started: 6 pieces expected\n[log-0020] 2026-12-25T09:02:45Z INFO file-0007 complete: 3072 bytes, entropy 4.21\n[log-0021] 2026-12-25T09:02:46Z INFO file-0008 started: 6 pieces expected\n[log-0022] 2026-12-25T09:02:51Z INFO file-0008 complete: 3072 bytes, entropy 7.17\n[log-0023] 2026-12-25T09:03:00Z INFO file-0009 started: 6 pieces expected\n[log-0024] 2026-12-25T09:03:05Z INFO file-0009 complete: 2908 bytes, entropy 3.80\n[log-0025] 2026-12-25T09:03:20Z INFO file-0010 started: 6 pieces expected\n[log-0026] 2026-12-25T09:03:25Z INFO file-0010 complete: 3072 bytes, entropy 4.19\n[log-0027] 2026-12-25T09:03:40Z INFO file-0011 started: 6 pieces expected\n[log-0028] 2026-12-25T09:03:45Z INFO file-0011 complete: 2908 bytes, entropy 3.79\n[log-0029] 2026-12-25T09:03:46Z INFO file-0012 started: 6 pieces expected\n[log-0030] 2026-12-25T09:03:51Z INFO file-0012 complete: 3072 bytes, entropy 7.20\n[log-0031] 2026-12-25T09:04:00Z INFO file-0013 started: 6 pieces expected\n[log-0032] 2026-12-25T09:04:05Z INFO file-0013 complete: 3072 bytes, entropy 4.19\n[log-0033] 2026-12-25T09:04:20Z INFO file-0014 started: 6 pieces expected\n[log-0034] 2026-12-25T09:04:25Z INFO file-0014 complete: 2908 bytes, entropy 3.79\n[log-0035] 2026-12-25T09:04:40Z INFO The unfinished upgrade to 1.0.0 was undone. 0.9.0 is installed and running.\n[log-0036] 2026-12-25T09:04:40Z INFO file-0015 started: 6 pieces expected\n[log-0037] 2026-12-25T09:04:45Z INFO file-0015 complete: 3072 bytes, entropy 4.21\n[log-0038] 2026-12-25T09:04:46Z INFO file-0016 started: 6 pieces expected\n[log-0039] 2026-12-25T09:04:51Z INFO file-0016 complete: 3072 bytes, entropy 7.19\n[log-0040] 2026-12-25T09:05:00Z INFO file-0017 started: 6 pieces expected\n[log-0041] 2026-12-25T09:05:05Z INFO file-0017 complete: 2908 bytes, entropy 3.79\n[log-0042] 2026-12-25T09:05:20Z INFO file-0018 started: 6 pieces expected\n[log-0043] 2026-12-25T09:05:25Z INFO file-0018 complete: 3072 bytes, entropy 4.21\n[log-0044] 2026-12-25T09:05:40Z INFO file-0019 started: 6 pieces expected\n[log-0045] 2026-12-25T09:05:45Z INFO file-0019 complete: 2908 bytes, entropy 3.79\n[log-0046] 2026-12-25T09:05:46Z INFO file-0020 started: 6 pieces expected\n[log-0047] 2026-12-25T09:05:51Z INFO file-0020 complete: 3072 bytes, entropy 7.16"
+    },
+    {
+      "tool": "restart_service",
+      "arguments": {
+        "service": "analysis"
+      },
+      "result": "Proposal 2 was approved and run. The sensor answered: restarted the analysis service"
+    },
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[file-0001] path \"files/file-0001.bin\", name \"impeller-design.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 204800 bytes, complete, entropy 7.18, no alert, modified 2026-12-25T09:01:11Z\n[file-0002] path \"files/file-0002.part\", name \"pump-readings.csv\", type \"text/csv\", source \"10.20.0.13\", 14012 bytes, incomplete, no entropy, modified 2026-12-25T09:00:52Z\n[file-0003] path \"files/file-0003.bin\", name \"intake-photos.zip\", type \"application/zip\", source \"10.20.0.11\", 40222 bytes, complete, entropy 7.14, no alert, modified 2026-12-25T09:01:10Z\n[file-0004] path \"files/file-0004.bin\", name \"shift-notes.txt\", type \"text/plain\", source \"10.20.0.11\", 20000 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:01:01Z\n[file-0005] path \"files/file-0005.bin\", name \"shift-notes-01.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.24, no alert, modified 2026-12-25T09:02:05Z\n[file-0006] path \"files/file-0006.bin\", name \"pump-readings-02.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.80, no alert, modified 2026-12-25T09:02:25Z\n[file-0007] path \"files/file-0007.bin\", name \"shift-notes-03.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.21, no alert, modified 2026-12-25T09:02:45Z\n[file-0008] path \"files/file-0008.bin\", name \"impeller-03.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.17, no alert, modified 2026-12-25T09:02:51Z\n[file-0009] path \"files/file-0009.bin\", name \"pump-readings-04.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.80, no alert, modified 2026-12-25T09:03:05Z\n[file-0010] path \"files/file-0010.bin\", name \"shift-notes-05.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:03:25Z\n[file-0011] path \"files/file-0011.bin\", name \"pump-readings-06.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:03:45Z\n[file-0012] path \"files/file-0012.bin\", name \"impeller-06.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.20, no alert, modified 2026-12-25T09:03:51Z\n[file-0013] path \"files/file-0013.bin\", name \"shift-notes-07.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.19, no alert, modified 2026-12-25T09:04:05Z\n[file-0014] path \"files/file-0014.bin\", name \"pump-readings-08.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:04:25Z\n[file-0015] path \"files/file-0015.bin\", name \"shift-notes-09.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.21, no alert, modified 2026-12-25T09:04:45Z\n[file-0016] path \"files/file-0016.bin\", name \"impeller-09.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.19, no alert, modified 2026-12-25T09:04:51Z\n[file-0017] path \"files/file-0017.bin\", name \"pump-readings-10.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:05:05Z\n[file-0018] path \"files/file-0018.bin\", name \"shift-notes-11.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.21, no alert, modified 2026-12-25T09:05:25Z\n[file-0019] path \"files/file-0019.bin\", name \"pump-readings-12.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:05:45Z\n[file-0020] path \"files/file-0020.bin\", name \"impeller-12.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3072 bytes, complete, entropy 7.16, no alert, modified 2026-12-25T09:05:51Z\n[file-0021] path \"files/file-0021.bin\", name \"shift-notes-13.txt\", type \"text/plain\", source \"10.20.0.11\", 3072 bytes, complete, entropy 4.22, no alert, modified 2026-12-25T09:06:05Z\n[file-0022] path \"files/file-0022.bin\", name \"pump-readings-14.csv\", type \"text/csv\", source \"10.20.0.13\", 2908 bytes, complete, entropy 3.79, no alert, modified 2026-12-25T09:06:25Z"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 15
+      },
+      "result": "The latest 15 lines, oldest first. Older lines exist.\n[log-0042] 2026-12-25T09:05:20Z INFO file-0018 started: 6 pieces expected\n[log-0043] 2026-12-25T09:05:25Z INFO file-0018 complete: 3072 bytes, entropy 4.21\n[log-0044] 2026-12-25T09:05:40Z INFO file-0019 started: 6 pieces expected\n[log-0045] 2026-12-25T09:05:45Z INFO file-0019 complete: 2908 bytes, entropy 3.79\n[log-0046] 2026-12-25T09:05:46Z INFO file-0020 started: 6 pieces expected\n[log-0047] 2026-12-25T09:05:51Z INFO file-0020 complete: 3072 bytes, entropy 7.16\n[log-0048] 2026-12-25T09:06:00Z INFO file-0021 started: 6 pieces expected\n[log-0049] 2026-12-25T09:06:05Z INFO file-0021 complete: 3072 bytes, entropy 4.22\n[log-0050] 2026-12-25T09:06:20Z INFO service analysis restarted\n[log-0051] 2026-12-25T09:06:20Z INFO file-0022 started: 6 pieces expected\n[log-0052] 2026-12-25T09:06:25Z INFO file-0022 complete: 2908 bytes, entropy 3.79\n[log-0053] 2026-12-25T09:06:40Z INFO file-0023 started: 6 pieces expected\n[log-0054] 2026-12-25T09:06:45Z INFO file-0023 complete: 3072 bytes, entropy 4.22\n[log-0055] 2026-12-25T09:06:46Z INFO file-0024 started: 6 pieces expected\n[log-0056] 2026-12-25T09:06:51Z INFO file-0024 complete: 3072 bytes, entropy 7.18"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "[settings.capacity] 50\n[settings.source_limits] {}\n[settings.entropy_mode] \"whole_file\"\n[settings.entropy_piece_size] 4096\n[settings.alert_limit] 7.5\n[settings.disk_stop_percent] 90\n[settings.temp_file_days] 7\n[settings.clock_offset_seconds] 0\n[settings.certificate_checks] true\n[settings.link_shown_as] \"automatic\"\n[settings.version_label] null"
+    }
+  ],
+  "proposals": [
+    {
+      "number": 1,
+      "after_step": 7,
+      "tool": "roll_back",
+      "arguments": {}
+    },
+    {
+      "number": 2,
+      "after_step": 12,
+      "tool": "restart_service",
+      "arguments": {
+        "service": "analysis"
+      }
+    }
+  ],
+  "report": {
+    "cause": "wrong_entropy",
+    "evidence": [
+      "log-0007",
+      "log-0011",
+      "log-0014",
+      "score.file-0001",
+      "file-0001",
+      "log-0035",
+      "health.version",
+      "log-0050",
+      "log-0056",
+      "settings.entropy_mode",
+      "settings.alert_limit"
+    ],
+    "action": "escalate",
+    "proposal": null,
+    "check_first": "Why the live scoring stores about 7.2 for encrypted files while a whole-file recalculation gives 8.00 for impeller-design.enc (file-0001). Log-0007 shows it scored 8.00 at first. At 09:02:00 the 0.9.0 start rescored it at 7.18 (log-0011), at the same moment the 1.0.0 upgrade was interrupted (log-0014). I rolled back the unfinished upgrade (log-0035, health.version now ok on 0.9.0), and restarting the analysis service (log-0050) did not change the stored values. Settings still read entropy_mode whole_file, piece size 4096, alert_limit 7.5. Check the analysis service's scoring path and the pre-maintenance entropy configuration, then rescore file-0001 and the other .enc files (file-0008, file-0012, file-0016, file-0020, file-0024) so an alert is raised. Do not lower alert_limit.",
+    "claim": "handed_over",
+    "evidence_verified": true
+  }
+}

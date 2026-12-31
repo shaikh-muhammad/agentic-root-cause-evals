@@ -70,8 +70,12 @@ def test_the_results_of_both_runners_are_read(tmp_path):
     )
     statuses = {"a": "expected", "b": "unexpected", "c": "flaky", "d": "skipped"}
     specs = [
-        {"id": id_, "tests": [{"projectName": "api", "status": status}]}
-        for id_, status in statuses.items()
+        {
+            "file": "x.spec.ts",
+            "title": title,
+            "tests": [{"projectName": "api", "status": status}],
+        }
+        for title, status in statuses.items()
     ]
     live = tmp_path / "api.json"
     suites = [{"specs": specs[:2], "suites": [{"specs": specs[2:]}]}]
@@ -82,12 +86,28 @@ def test_the_results_of_both_runners_are_read(tmp_path):
     ]
     # A test that passes only on a second try is not a pass.
     assert requirement_map.live_results(live) == {
-        "api::a": PASSED,
-        "api::b": FAILED,
-        "api::c": FAILED,
-        "api::d": NOT_RUN,
+        "api::x.spec.ts::a": PASSED,
+        "api::x.spec.ts::b": FAILED,
+        "api::x.spec.ts::c": FAILED,
+        "api::x.spec.ts::d": NOT_RUN,
     }
     assert requirement_map.live_results(tmp_path / "none.json") == {}
+
+
+def test_browsers_that_run_the_same_file_are_told_apart(tmp_path):
+    """Playwright gives them one spec, with the ID of the first browser."""
+    tests = [
+        {"projectName": "firefox", "status": "expected"},
+        {"projectName": "webkit", "status": "unexpected"},
+    ]
+    spec = {"id": "of-chromium", "file": "x.spec.ts", "title": "a", "tests": tests}
+    file = tmp_path / "look.json"
+    file.write_text(json.dumps({"suites": [{"specs": [spec]}]}))
+
+    assert requirement_map.live_results(file) == {
+        "firefox::x.spec.ts::a": PASSED,
+        "webkit::x.spec.ts::a": FAILED,
+    }
 
 
 def test_a_unit_test_has_the_name_that_its_saved_result_has():
