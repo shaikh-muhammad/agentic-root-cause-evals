@@ -211,3 +211,26 @@ This was a defect in our test data, not in the product. Reading the histories fo
   so the console really shows offline.
 - **What it means for saved attempts:** practice-03, practice-05 and practice-06 have new
   checksums, so `make replay` skips the older attempts at them. They stay in `results/`.
+
+## D-011: Old files are deleted in another order on another machine
+
+This was a defect in the product. GitHub's check found it on 2026-12-31. It passed on
+`7ebcce1` and `ae7af40`, and failed on `5e97dbf`.
+
+- **Steps:** replay an attempt at practice-02 that deletes several old files, on another
+  machine than the one that recorded it.
+- **Expected result:** the same calls give the same results.
+- **Actual result:** both recordings failed in `make test-replay` with 2 differences each.
+  updates/update-20261227-090200.pkg and updates/update-20270104-090200.pkg were deleted in
+  the other order, so two log lines had changed places. The grades were the same.
+- **Severity:** medium. No file was wrongly deleted, but a correct recording could fail its
+  replay by chance.
+- **Evidence:** GitHub Actions run 52859962373. In `tests/unit/test_state.py`, a disk that
+  gives its files backwards had them deleted backwards on the old code.
+- **Cause:** `disk_files()` kept the order in which the disk lists its files. That order
+  belongs to the disk, and nothing promises it.
+- **Fix:** `disk_files()` sorts by path. `score_all_again()` read its files from the database
+  without an order and writes a log line for each, so it now has `ORDER BY number`. SQLite
+  had always given that order, but it does not promise it.
+- **Why some commits passed:** the order differs between disks, so it was chance. Since
+  `ae7af40`, practice-02 has a new checksum and those two recordings are skipped.

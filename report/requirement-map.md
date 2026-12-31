@@ -2,7 +2,7 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-31 01:14 UTC, api 2026-12-31 01:15 UTC, browser 2026-12-31 01:15 UTC, security 2026-12-31 01:17 UTC, recovery 2026-12-31 01:18 UTC, look 2026-12-31 01:19 UTC.
+Latest saved runs: unit 2026-12-31 01:52 UTC, api 2026-12-31 01:53 UTC, browser 2026-12-31 01:53 UTC, security 2026-12-31 01:55 UTC, recovery 2026-12-31 01:56 UTC, look 2026-12-31 01:57 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
@@ -15,9 +15,9 @@ Latest saved runs: unit 2026-12-31 01:14 UTC, api 2026-12-31 01:15 UTC, browser 
 | R7 | Every console action uses a REST endpoint described in the OpenAPI file, and responses match that file. | 2 api | passed |
 | R8 | The server enforces roles and returns the right code: 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid input. | 6 unit, 18 api, 3 security | passed |
 | R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 22 unit, 3 api, 3 recovery | passed |
-| R10 | Entropy is Shannon entropy in bits per byte, calculated over the whole file and rounded to two decimals. | 15 unit, 5 api | passed |
+| R10 | Entropy is Shannon entropy in bits per byte, calculated over the whole file and rounded to two decimals. | 16 unit, 5 api | passed |
 | R11 | A complete file with entropy of 7.5 or more raises an alert, unless its type is a known compressed format such as ZIP or JPEG. | 11 unit, 4 api | passed |
-| R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 12 unit, 1 api | passed |
+| R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 14 unit, 1 api | passed |
 | R13 | Traffic above a sensor’s set capacity is dropped and counted. Dropped traffic is never reported as processed. | 9 unit, 1 api | passed |
 | R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api, 2 security | passed |
 | R15 | An upgrade needs at least 20% free disk and a valid certificate. If a check fails, it stops with a clear message and the old version keeps running. | 16 unit, 6 api | passed |
@@ -184,6 +184,7 @@ Not proven: nothing.
 - `tests/unit/test_generate_traffic.py`: test_demo_files_are_rebuilt_exactly_except_the_one_with_a_missing_piece: passed
 - `tests/unit/test_rebuild.py`: test_same_traffic_in_two_fresh_sensors_prints_identical_output: passed
 - `tests/unit/test_state.py`: test_a_mode_change_scores_stored_files_again: passed
+- `tests/unit/test_state.py`: test_files_are_scored_again_in_the_order_they_came: passed
 - `tests/unit/test_upgrades.py`: test_from_0_9_0_the_scores_are_wrong_until_the_upgrade_is_finished: passed
 - `tests/unit/test_upgrades.py`: test_1_3_0_scores_wrong_once_it_runs_and_a_roll_back_helps: passed
 - `tests/api/entropy.spec.ts`: the independent calculation is right on known data: passed
@@ -211,6 +212,7 @@ Not proven: nothing.
 - `tests/unit/test_rules.py`: test_a_setting_can_move_the_stop: passed
 - `tests/unit/test_rules.py`: test_a_duplicate_piece_while_stopped_is_not_a_missed_file: passed
 - `tests/unit/test_state.py`: test_only_old_temporary_files_are_removed: passed
+- `tests/unit/test_state.py`: test_old_files_go_in_the_same_order_on_every_disk (2 cases): passed
 - `tests/api/faults.spec.ts`: disk full: collection stops, files are missed, and it recovers with space: passed
 
 ## R13

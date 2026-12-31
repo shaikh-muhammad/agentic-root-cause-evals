@@ -249,7 +249,8 @@ class Store:
     def score_all_again(self) -> None:
         """Call this inside a transaction."""
         self._set_scored_by()
-        for row in self.db.execute("SELECT * FROM files WHERE complete").fetchall():
+        rows = "SELECT * FROM files WHERE complete ORDER BY number"
+        for row in self.db.execute(rows).fetchall():
             entropy = self.score(self.path_of(row).read_bytes())
             if entropy != row["entropy"]:
                 self.db.execute(
@@ -342,7 +343,10 @@ class Store:
     # Disk
 
     def disk_files(self) -> dict[str, os.stat_result]:
-        """Every file on the simulated disk, by its path inside the disk."""
+        """Every file on the simulated disk, by its path inside the disk.
+
+        In order of path, because each disk lists its files in an order of its own.
+        """
         found = {}
         for folder, _, names in os.walk(self.disk):
             for name in names:
@@ -351,7 +355,7 @@ class Store:
                     found[str(path.relative_to(self.disk))] = path.lstat()
                 except FileNotFoundError:
                     pass  # Deleted a moment ago.
-        return found
+        return dict(sorted(found.items()))
 
     def write(self, path: Path, data: bytes) -> None:
         """Writes a new file, with the sensor's own time."""
