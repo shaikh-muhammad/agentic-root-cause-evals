@@ -162,31 +162,48 @@ test(
 );
 
 test(
-  "the link goes down in the middle of a file: nobody sees new readings, and nothing is lost",
+  "the link goes down in the middle of a file: nothing arrives, and the gap is marked and logged",
   { tag: ["@R2", "@R9"] },
   async ({ request }) => {
     const link = `/hardware/${ID}`;
-    const file = newFile("link-down-halfway.enc");
-    const seen = async () => (await files(request, ID)).filter((one) => one.name === file.name);
+    const cut = newFile("link-down-halfway.enc");
+    const never = newFile("link-down-meanwhile.enc");
+    const missed = async () => (await health(ID)).missed_files;
+    const seen = async (name: string) =>
+      (await files(request, ID)).filter((one) => one.name === name);
+    const HALF = { size: 100 * PIECE, complete: false, entropy: null, alert: null };
 
-    await deliver(ID, file.pieces.slice(0, 100))();
-    await expect.poll(seen, { timeout: 20_000 }).toMatchObject([{ complete: false }]);
+    await deliver(ID, cut.pieces.slice(0, 100))();
+    await expect.poll(() => seen(cut.name), { timeout: 20_000 }).toMatchObject([HALF]);
+    const missedBefore = await missed();
     replaceFile(link, "down");
-    await deliver(ID, file.pieces.slice(100))();
+    await deliver(ID, [...cut.pieces.slice(100), ...never.pieces])();
     await expectOffline(request, ID, /: the link is down$/);
-    // The console still has the half file, marked, and calls the sensor Offline.
-    expect(await seen()).toMatchObject([
-      { size: 100 * PIECE, complete: false, entropy: null, alert: null },
-    ]);
+
+    // The sensor cannot know what it never got. It keeps what it had.
+    expect(await onDisk(cut.name)).toMatchObject([HALF]);
+    expect(await onDisk(never.name)).toEqual([]);
+    expect(await missed()).toBe(missedBefore);
     rmSync(link);
 
+    // Nothing of it comes later either, and the half file is still marked.
     const state = await waitForStatus(request, ID, "healthy");
     expect(checks(state)).toEqual(ALL_OK);
-    await expectWhole(request, file);
-    // The time without reports is in the log too.
+    expect(await seen(cut.name)).toMatchObject([HALF]);
+    expect(await seen(never.name)).toEqual([]);
+    // Another service writes this, so it can come just after the first new report.
+    await expect.poll(async () => times(await messages(), "the link came back")).toBe(1);
+
+    // New files arrive as before, also when the senders try again.
+    for (const { name, data } of [cut, never]) {
+      const again = { name, data, pieces: split(name, data, PIECE) };
+      await deliver(ID, again.pieces)();
+      await expectWhole(request, again);
+    }
+    expect((await seen(cut.name))[0]).toMatchObject(HALF);
     const all = await messages();
-    expect(times(all, "report not sent: the link is down")).toBe(1);
-    expect(times(all, "reports are sent again")).toBe(1);
+    expect(times(all, "the link went down")).toBe(1);
+    expect(times(all, "the link came back")).toBe(1);
   },
 );
 

@@ -266,3 +266,11 @@ instead: they plant each fault and check the console. Nobody repeated it by hand
 - If the suite cannot run, the attempt is INVALID, and the batch stops.
 - An attempt that says "fixed" when it isn't can never count as right.
 - A failed upgrade must end in the version that the customer asked for. Giving up or stopping early is "Not repaired", not damage. The one exception is a half-finished upgrade from a version that scores files correctly: going back to it is also a safe repair.
+
+## Added on day 6 (2026-12-30)
+
+### 24. Oddities in the cases that stay
+
+- **pump-readings.csv always misses one of its 5 pieces.** It was lost before the sensor, so the sensor logs no drop and no link error. It is a harmless oddity that the agent must not blame. The official cases will vary it.
+- **An interrupted upgrade leaves no lock file.** A real power cut would leave one. This is a simplification, so that each case has one cause.
+- **practice-02 has 20 days without files.** Accepted for practice only. The official disk cases will have ordinary files in between.

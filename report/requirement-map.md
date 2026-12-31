@@ -2,7 +2,7 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-31 00:11 UTC, api 2026-12-31 00:12 UTC, browser 2026-12-31 00:13 UTC, security 2026-12-31 00:15 UTC, recovery 2026-12-31 00:15 UTC, look 2026-12-31 00:16 UTC.
+Latest saved runs: unit 2026-12-31 01:14 UTC, api 2026-12-31 01:15 UTC, browser 2026-12-31 01:15 UTC, security 2026-12-31 01:17 UTC, recovery 2026-12-31 01:18 UTC, look 2026-12-31 01:19 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Latest saved runs: unit 2026-12-31 00:11 UTC, api 2026-12-31 00:12 UTC, browser 
 | R6 | Every action adds an audit entry with who, what and when. No role can edit or delete entries. | 7 unit, 4 api, 1 browser, 1 recovery | passed |
 | R7 | Every console action uses a REST endpoint described in the OpenAPI file, and responses match that file. | 2 api | passed |
 | R8 | The server enforces roles and returns the right code: 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid input. | 6 unit, 18 api, 3 security | passed |
-| R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 21 unit, 3 api, 3 recovery | passed |
+| R9 | A sensor rebuilds files from numbered pieces. If a piece is missing, the file is marked incomplete and has no entropy value. | 22 unit, 3 api, 3 recovery | passed |
 | R10 | Entropy is Shannon entropy in bits per byte, calculated over the whole file and rounded to two decimals. | 15 unit, 5 api | passed |
 | R11 | A complete file with entropy of 7.5 or more raises an alert, unless its type is a known compressed format such as ZIP or JPEG. | 11 unit, 4 api | passed |
 | R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 12 unit, 1 api | passed |
@@ -70,7 +70,7 @@ Not proven: nothing.
 - `tests/browser/journeys/faults.spec.ts`: certificate: the sensor page shows Offline, and that its readings are old: passed
 - `tests/browser/journeys/faults.spec.ts`: entropy: the score is too low, and the status stays Healthy: passed
 - `tests/recovery/recovery.spec.ts`: a sensor is killed in the middle of a file, and goes on where it stopped: passed
-- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nobody sees new readings, and nothing is lost: passed
+- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nothing arrives, and the gap is marked and logged: passed
 - `tests/recovery/recovery.spec.ts`: the link gets loose in the middle of a file: the file is marked, every lost piece counted: passed
 
 ## R3
@@ -156,6 +156,7 @@ Not proven: nothing.
 - `tests/unit/test_generate_traffic.py`: test_same_seed_gives_the_same_bytes: passed
 - `tests/unit/test_generate_traffic.py`: test_demo_files_are_rebuilt_exactly_except_the_one_with_a_missing_piece: passed
 - `tests/unit/test_link.py`: test_a_loose_link_loses_every_fourth_piece_every_time: passed
+- `tests/unit/test_link.py`: test_nothing_arrives_while_the_link_is_down: passed
 - `tests/unit/test_rebuild.py`: test_file_is_rebuilt_from_pieces_in_and_out_of_order (2 cases): passed
 - `tests/unit/test_rebuild.py`: test_mixed_files_are_kept_apart_and_numbered_by_first_appearance: passed
 - `tests/unit/test_rebuild.py`: test_same_file_id_from_two_sources_is_two_files: passed
@@ -171,7 +172,7 @@ Not proven: nothing.
 - `tests/api/entropy.spec.ts`: sensor-02 reports the entropy of the original files, and one alert: passed
 - `tests/api/link.spec.ts`: loose link: files arrive incomplete, reports still arrive, and no repair helps: passed
 - `tests/recovery/recovery.spec.ts`: a sensor is killed in the middle of a file, and goes on where it stopped: passed
-- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nobody sees new readings, and nothing is lost: passed
+- `tests/recovery/recovery.spec.ts`: the link goes down in the middle of a file: nothing arrives, and the gap is marked and logged: passed
 - `tests/recovery/recovery.spec.ts`: the link gets loose in the middle of a file: the file is marked, every lost piece counted: passed
 
 ## R10

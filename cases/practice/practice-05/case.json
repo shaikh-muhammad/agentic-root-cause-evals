@@ -1,7 +1,7 @@
 {
   "seed": 4105,
   "text": "Sensor: sensor-01, Wing Factory\n\nThe console shows this sensor as degraded after this morning's maintenance. Files still arrive, but nobody was warned about impeller-design.enc, and an encrypted file like that should raise an alert. Please find out why and put it right.",
-  "fault": {"fault": "upgrade", "blocker": "interrupted", "start-version": "0.9.0"},
+  "fault": {"fault": "upgrade", "blocker": "interrupted", "start-version": "0.9.0", "more-files": 2},
   "answer": {
     "cause": "failed_upgrade",
     "outcome": "repair",

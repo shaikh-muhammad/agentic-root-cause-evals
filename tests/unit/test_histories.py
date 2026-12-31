@@ -106,6 +106,18 @@ def test_a_setting_that_the_log_does_not_explain_is_found():
     assert len(found(history)) == 2
 
 
+def test_a_file_that_arrives_while_the_link_is_down_is_found():
+    down, back = "the link went down", "the link came back"
+    start = "file-0002 started: 2 pieces expected"
+
+    assert found(sensor(COMPLETE.format("8.00"), down, back, start)) == []
+    for arrived in (start, "missed a file from 10.20.0.11: collection is stopped"):
+        [one] = found(sensor(COMPLETE.format("8.00"), down, arrived))
+        assert one == "log-0003: something arrived, but the link is down"
+    [one] = found(sensor(COMPLETE.format("8.00"), down, down))
+    assert "for the second time" in one
+
+
 def test_times_that_go_back_are_found():
     history = sensor(COMPLETE.format("8.00"), "a", "b", times=(5, 4, 5))
     assert found(history) == [

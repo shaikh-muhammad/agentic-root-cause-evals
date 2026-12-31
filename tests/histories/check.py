@@ -7,6 +7,7 @@ knows at each line which version and settings the sensor had. Then:
 
 - every score in the log is what that version gives with those settings
 - a version runs only from the start of the case, or from the line that says so
+- while the link is down, no file starts, grows complete or is missed
 - times never go backwards, and none is before the traffic or after the case time
 - at the end, the version, settings and scores are those that the log leads to
 
@@ -38,6 +39,10 @@ SWITCHED = re.compile(
     r"|Rolled back from (?P<old_2>\S+)\. (?P<new_2>\S+) is installed and running\."
 )
 UNFINISHED = re.compile(r"upgrade to \S+ is unfinished: .*\. (\S+) is still running")
+DOWN, BACK = "the link went down", "the link came back"
+ARRIVED = re.compile(
+    r"file-\d+ (started|complete): .*|missed a file from .*|dropping pieces, .*"
+)
 SETTING = re.compile(r"setting (entropy_\w+) changed from (.+) to (.+)")
 
 
@@ -63,7 +68,7 @@ def problems(start_version: str, sensor: dict, read: Callable[[str], bytes]) -> 
     contents = {
         id_: read(file["path"]) for id_, file in files.items() if file["complete"]
     }
-    version, scores = start_version, {}
+    version, scores, link = start_version, {}, BACK
     settings = {"entropy_mode": "whole_file", "entropy_piece_size": 4096}
     before = datetime.fromisoformat("2026-12-25T09:00:00Z")
 
@@ -73,6 +78,13 @@ def problems(start_version: str, sensor: dict, read: Callable[[str], bytes]) -> 
         if time < before:
             found.append(f"{id_}: the time goes back, to {line['time']}")
         before = max(before, time)
+
+        if message in (DOWN, BACK):
+            if message == link:
+                found.append(f"{id_}: {message}, for the second time")
+            link = message
+        if link == DOWN and ARRIVED.fullmatch(message):
+            found.append(f"{id_}: something arrived, but the link is down")
 
         if match := STARTED.fullmatch(message):
             found.append(

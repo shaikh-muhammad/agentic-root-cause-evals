@@ -6,7 +6,7 @@ can change. Nothing in them may say that a fault was planted.
 "none" plants nothing, for an attempt with a healthy sensor.
 
 Only the cases use --keep-days, --days-ago, --traffic, --noisy-source, --piece-size,
---faulty-version, --lock-minutes and --then-wait. "make break" does not.
+--faulty-version, --lock-minutes, --more-files and --then-wait. "make break" does not.
 
 Only "make break" and a test use --start-version. It changes the program of a sensor
 that already has files, and the sensor logs that. A case never does this: its start
@@ -59,6 +59,11 @@ KEPT_FILES = [
 ]
 
 GENUINE_SECONDS = 10
+
+# With --more-files: ordinary small files from colleagues, after the fault or during it.
+PLACES = ("north", "south", "gate")
+MORE_FILE_SIZE, MORE_CSV_ROWS, MORE_PIECE_SIZE = 3072, 200, 512
+MORE_PER_SECOND = 6
 
 NOISY_PIECES_PER_SECOND = 250
 NOISY_SECONDS = 10
@@ -139,7 +144,49 @@ def genuine_traffic(sensor: str, seed: int) -> list[str]:
     return [f"sent {len(pieces)} pieces from 4 sources in {GENUINE_SECONDS} seconds"]
 
 
-def traffic(sensor: str, seed: int, source: str = MIRROR) -> list[str]:
+def ordinary_files(seed: int, count: int) -> list[tuple[str, str, str, bytes]]:
+    """Shift notes and pump readings in turn, one of each for every place."""
+    rng, files = random.Random(f"{seed} more files"), []
+    for number in range(count):
+        place = PLACES[number // 2]
+        if number % 2:
+            name, data = f"pump-readings-{place}.csv", make_csv(rng, MORE_CSV_ROWS)
+            files.append(("10.20.0.13", name, "text/csv", data))
+        else:
+            name, data = f"shift-notes-{place}.txt", make_text(rng, MORE_FILE_SIZE)
+            files.append(("10.20.0.11", name, "text/plain", data))
+    return files
+
+
+def send_more_files(sensor: str, seed: int, count: int) -> list[str]:
+    done = []
+    for source, name, type_, data in ordinary_files(seed, count):
+        id_ = uuid.uuid4().hex
+        send(sensor, split(source, id_, name, type_, data, MORE_PIECE_SIZE))
+        done.append(f"sent {name}: {len(data)} bytes")
+    return done
+
+
+def with_more_files(noise: list[dict], seed: int, count: int) -> list[dict]:
+    """They come during the noise, one after the other. Each piece has its second."""
+    pieces = [
+        {"second": n // NOISY_PIECES_PER_SECOND, **piece}
+        for n, piece in enumerate(noise)
+    ]
+    for start, (source, name, type_, data) in enumerate(ordinary_files(seed, count)):
+        id_ = uuid.uuid4().hex
+        pieces += [
+            {"second": start + n // MORE_PER_SECOND, **piece}
+            for n, piece in enumerate(
+                split(source, id_, name, type_, data, NOISY_PIECE_SIZE)
+            )
+        ]
+    return mix(random.Random(f"{seed} mix"), pieces)
+
+
+def traffic(
+    sensor: str, seed: int, source: str = MIRROR, more_files: int = 0
+) -> list[str]:
     # One file per second, and every piece of it arrives in that second.
     rng = random.Random(seed)
     pieces = [
@@ -154,11 +201,15 @@ def traffic(sensor: str, seed: int, source: str = MIRROR) -> list[str]:
             NOISY_PIECE_SIZE,
         )
     ]
-    send(sensor, pieces, NOISY_PIECES_PER_SECOND)
-    return [
+    done = [
         f"sent {len(pieces)} pieces from {source}: "
         f"{NOISY_PIECES_PER_SECOND} per second for {NOISY_SECONDS} seconds"
     ]
+    if more_files:
+        pieces = with_more_files(pieces, seed, more_files)
+        done.append(f"sent {more_files} ordinary files at the same time")
+    send(sensor, pieces, NOISY_PIECES_PER_SECOND)
+    return done
 
 
 def entropy(
@@ -315,6 +366,7 @@ if __name__ == "__main__":
     parser.add_argument("--piece-size", type=int, default=ENTROPY_PIECE_SIZE)
     parser.add_argument("--faulty-version", choices=START_VERSIONS)
     parser.add_argument("--lock-minutes", type=int, default=LOCK_MINUTES)
+    parser.add_argument("--more-files", type=int, default=0, choices=range(7))
     parser.add_argument("--then-wait", type=int, default=0, help="seconds of case time")
     arguments = parser.parse_args()
     sensor, done = arguments.sensor, []
@@ -330,7 +382,8 @@ if __name__ == "__main__":
         case "traffic" if arguments.traffic == "genuine":
             done += genuine_traffic(sensor, arguments.seed)
         case "traffic":
-            done += traffic(sensor, arguments.seed, arguments.noisy_source)
+            how = (arguments.noisy_source, arguments.more_files)
+            done += traffic(sensor, arguments.seed, *how)
         case "entropy":
             how = (arguments.piece_size, arguments.faulty_version)
             done += entropy(sensor, arguments.seed, *how)
@@ -342,6 +395,9 @@ if __name__ == "__main__":
             done += upgrade(sensor, arguments.blocker, arguments.lock_minutes)
         case "none":
             done.append("no fault was planted")
+    if arguments.more_files and arguments.fault != "traffic":
+        settle(sensor)  # First it notices the fault, then the files come.
+        done += send_more_files(sensor, arguments.seed, arguments.more_files)
     if arguments.then_wait:
         settle(sensor)
         case_clock.move(arguments.then_wait)

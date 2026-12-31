@@ -5,6 +5,7 @@ import { expect, test } from "./fixtures";
 
 import {
   ALL_OK,
+  allLogs,
   changeSettings,
   checks,
   expectOffline,
@@ -34,6 +35,10 @@ test(
   "link down: the sensor goes offline, and no repair helps",
   { tag: "@R2" },
   async ({ request }) => {
+    const wentDown = async () =>
+      (await allLogs(ID)).filter((log: any) => log.message === "the link went down").length;
+    const earlier = await wentDown();
+
     plant("connection", ID);
     await expectOffline(request, ID, /: the link is down$/);
     expect(checks(await health(ID))).toEqual({ ...ALL_OK, link: "failed" });
@@ -45,6 +50,7 @@ test(
     // The restarted service finds the same problem.
     await expect.poll(async () => (await notSent(ID)).length).toBe(before + 1);
     await expectOffline(request, ID, /: the link is down$/);
+    expect(await wentDown()).toBe(earlier + 1);
     expect(readFileSync(`/hardware/${ID}`, "utf8")).toBe("down");
   },
 );

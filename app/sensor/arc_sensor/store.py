@@ -25,6 +25,7 @@ FILES, DEBUG, UPDATES = "files", "debug", "updates"
 # pieces.start: the piece's place in the .part file, which is in order of arrival.
 # traffic_seconds: rows are never deleted, so the totals only grow.
 # stopped_upgrade: one row while an upgrade is failed or unfinished.
+# link_down: one row while the link is down, as far as the log says.
 # scored_by: one row, the program whose calculation gave the stored scores.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -72,6 +73,7 @@ CREATE TABLE IF NOT EXISTS disk (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     state TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS link_down (id INTEGER PRIMARY KEY CHECK (id = 1));
 CREATE TABLE IF NOT EXISTS stopped_upgrade (
     version TEXT NOT NULL,
     reason TEXT NOT NULL
@@ -322,6 +324,20 @@ class Store:
             "SELECT second, source, processed, dropped, limited FROM traffic_seconds "
             "WHERE processed + dropped + limited > 0 ORDER BY second, source"
         ).fetchall()
+
+    # Link
+
+    def link_is_down(self, time: datetime | None = None) -> bool:
+        """Logs it once when that changes. Call this inside a transaction."""
+        down = self.hardware.link == "down"
+        before = self.db.execute("SELECT 1 FROM link_down").fetchone() is not None
+        if down and not before:
+            self.db.execute("INSERT INTO link_down VALUES (1)")
+            self.log("WARNING", "the link went down", time)
+        elif before and not down:
+            self.db.execute("DELETE FROM link_down")
+            self.log("INFO", "the link came back", time)
+        return down
 
     # Disk
 

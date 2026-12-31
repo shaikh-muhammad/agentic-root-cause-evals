@@ -169,3 +169,45 @@ found it on 2026-12-30.
     upgrade-skipped: the text said "last night", but the log shows it at 09:02 that morning.
 - **What it means for saved attempts:** practice-02 and practice-05 have new checksums, so
   `make replay` skips the older attempts at them. They stay in `results/` as they are.
+
+## D-009: Files still arrive while the link is down
+
+This was a defect in the product. Reading the histories of the cases found it on 2026-12-30.
+
+- **Steps:** set the link of a sensor to "down" and send it a file.
+- **Expected result:** nothing arrives, and the sensor knows nothing about the file.
+- **Actual result:** the sensor collected the file, scored it and raised its alert. With a
+  full disk, it even counted a missed file. Only the reports stopped.
+- **Severity:** high. The readings of a sensor with a cut link said that its traffic was
+  fine, which points away from the cause.
+- **Evidence:** on the old code, three new tests in `tests/unit/test_link.py` failed, and so
+  did "the link goes down in the middle of a file" in `make test-recovery`: the file that
+  should have stayed at 409600 bytes was complete, with entropy 8 and an alert.
+- **Cause:** only the reporter looked at a link that is down. The part that reads traffic
+  knew only "loose". The old recovery test even expected the file to arrive.
+- **Fix:** while the link is down, the sensor ignores every piece and counts nothing. The log
+  says once "the link went down" and once "the link came back". What was sent in between is
+  lost, and a file that was cut in half stays marked as incomplete. `make test-histories`
+  now also fails if anything arrives while the link is down.
+
+## D-010: The text of a case says things that are not true at its start
+
+This was a defect in our test data, not in the product. Reading the histories found it on
+2026-12-30.
+
+- **Steps:** start each case and look for a log line or a reading for every claim in its text.
+- **Expected result:** every claim about the sensor is true before the agent does anything.
+- **Actual result:** five cases had a claim with nothing behind it.
+  - practice-03: "mostly shift notes and pump readings", but almost all incomplete files were
+    telemetry.
+  - practice-06: "so did the files after it", but no file came after the shift log.
+  - practice-05 and upgrade-interrupted: "files still arrive", but none came after the upgrade.
+  - link-down: "files that were sent this morning are not in the list", but none were sent.
+    It also said "degraded or offline", but the console still showed healthy.
+- **Severity:** medium. The agent was told about files that it could not find.
+- **Evidence:** the histories of these cases before the fix.
+- **Fix:** these files are now sent before the attempt starts. practice-03 says "among them"
+  and not "mostly", because telemetry is still the larger part. link-down waits two minutes,
+  so the console really shows offline.
+- **What it means for saved attempts:** practice-03, practice-05 and practice-06 have new
+  checksums, so `make replay` skips the older attempts at them. They stay in `results/`.
