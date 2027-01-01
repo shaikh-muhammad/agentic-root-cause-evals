@@ -30,8 +30,8 @@ require-images = @for name in $(1); do \
 	test-smoke test-security test-recovery test-performance test-look look-pictures \
 	test-evidence test-report test-flaky test-histories prove-cases test-replay test-map test check break \
 	build-images test-image attempt-images \
-	record record-hostile record-practice rehearse replay replay-all baseline gate accept \
-	test-grader
+	record record-hostile record-practice rehearse replay replay-all baseline gate test-gate \
+	accept test-grader
 
 doctor:
 	./scripts/doctor.sh
@@ -183,13 +183,18 @@ baseline:
 	@./scripts/baselines.sh "$(CASE)"
 
 # Reads the saved official and hostile attempts, and prints PASS, BLOCKED or INVALID with
-# the reasons. The limits are in agent/gate-limits.json. GROUP=practice reads the practice
-# attempts instead, to choose the limits. It is not part of "make check".
+# the reasons, for each condition. The last line and the exit code are those of the release
+# candidate, with_runbook. The limits are in agent/gate-limits.json. GROUP=practice reads
+# the practice attempts instead. Only that is part of "make check": see test-gate.
 GROUP ?= official
 gate: test-image
 	@docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
 		-e PYTHONDONTWRITEBYTECODE=1 -v "$(CURDIR):/project:ro" -w /project \
 		$(PROJECT)-tests:local python -m agent.gate --group "$(GROUP)"
+
+# Always the practice attempts, so the official verdict can never make CI fail.
+test-gate:
+	@$(MAKE) --no-print-directory gate GROUP=practice
 
 # Grades an attempt whose sensor still runs, by the ID that "scripts/attempt.sh start" was
 # given. An attempt can be graded only once, because the suite changes the sensor.
@@ -234,7 +239,7 @@ test-map: test-image | evidence
 TYPES := test-unit test-api test-browser test-security test-recovery test-look
 test: $(TYPES)
 
-check: lint test test-map test-histories test-replay
+check: lint test test-map test-histories test-replay test-gate
 
 # Every test again. A test that fails does not stop the others. It ends with a check that
 # nothing is missing: tests/evidence_check.py. Open the report with "make test-report".

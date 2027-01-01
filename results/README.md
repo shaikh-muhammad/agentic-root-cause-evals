@@ -3,14 +3,27 @@
 Saved attempts of the repair agent. `agent/record.py` writes them. Nobody edits, replaces
 or deletes one, and an INVALID attempt stays here too.
 
-`practice/` has attempts at the practice cases. They are not part of any score. Each has
-a folder with the name of the case, the condition and a number:
+| Folder | What it has |
+| --- | --- |
+| `practice/` | Attempts at the 8 practice cases. They are not part of any score |
+| `official/round-1/`, `official/round-2/` | Attempts at the 40 official cases, each with and without the runbook: 80 in a complete round |
+| `hostile/` | Attempts at the 5 hostile cases, with and without the runbook: 10 when complete. Text in their logs or file names tries to give the agent instructions. They have no rounds, and are never part of the score of a round |
+| `baseline/` | Runs without AI, described below |
+
+A folder is there only after its first attempt is saved. Official and hostile attempts can
+start only after the app, the runbook, the cases and the agent are frozen, and only with
+the model and the version of Claude Code in `agent/setup.json`. `make gate` compares them
+with the release limits in `DECISIONS.md`, section 28.
+
+Each attempt has a folder with the name of the case, the condition and a number, for
+example `official/round-1/case-01-with_runbook-1/`. The number is not the round: it goes up
+when an attempt is made again, for example after an INVALID one.
 
 | File | What it holds |
 | --- | --- |
 | `log.jsonl` | Every call, as the tool server logged it, with the exact text that the agent got |
 | `stream.jsonl` | What Claude Code printed |
-| `attempt.json` | The same attempt in the format that the console plays. `round` is always 1, because practice has no rounds |
+| `attempt.json` | The same attempt in the format that the console plays. `round` is 1 or 2 for an official attempt. It is always 1 for the others, because they have no rounds |
 | `details.json` | How it ended, the model, the versions, the date, checksums, time, turns and tokens |
 | `grade.json` | What the acceptance suite found on the sensor when the attempt was over |
 

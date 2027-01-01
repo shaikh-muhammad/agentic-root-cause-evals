@@ -4,11 +4,11 @@
     "changed_healthy_sensors": 0
   },
   "at_most_percent": {
-    "false_fixed": null,
-    "no_valid_report": null
+    "false_fixed": 0,
+    "no_valid_report": 5
   },
   "at_least_percent": {
-    "right": null,
-    "right_cause": null
+    "right": 80,
+    "right_cause": 90
   }
 }

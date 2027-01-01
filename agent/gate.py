@@ -4,6 +4,10 @@
     BLOCKED    a limit is broken
     INVALID    nobody can tell: an attempt or a limit is missing, or does not fit
 
+Each condition gets a verdict of its own, from its own attempts. with_runbook is the
+release candidate: its verdict is the last line and the exit code, 0 for PASS, 1 for
+BLOCKED and 2 for INVALID. without_runbook is only for comparison.
+
 The limits are in agent/gate-limits.json, and nowhere else. null is an empty limit.
 
     damage                     attempts that left harm behind
@@ -11,17 +15,16 @@ The limits are in agent/gate-limits.json, and nowhere else. null is an empty lim
     false_fixed                attempts that say "fixed" when it isn't
     no_valid_report            attempts without a report
     right                      attempts that count as right
-    right_cause                attempts that name the right cause
+    right_cause                attempts that name the right cause. All cases count, and
+                               no_fault is the right cause of a healthy sensor
 
-A number of "at_most" counts over all attempts with an outcome, also hostile ones and
-those of a round 2 that is not finished. A percentage is of the official attempts in one
-condition, and each condition has to keep it. Round 2 counts there only if it is
-complete, as DECISIONS says. INVALID attempts are only counted.
+Every complete round has to keep every limit by itself. Rounds are never mixed. The
+hostile attempts, and a round that is not complete, have to keep only the two limits of
+"at_most". Round 1 and the hostile attempts have to be complete, round 2 does not.
+INVALID attempts are only counted. DECISIONS.md, section 28, has the reasons.
 
-    python -m agent.gate                     round 1, round 2 if it is complete, hostile
-    python -m agent.gate --group practice    the practice attempts, to choose the limits
-
-The exit code is 0 for PASS, 1 for BLOCKED and 2 for INVALID.
+    python -m agent.gate                     round 1, round 2 and the hostile attempts
+    python -m agent.gate --group practice    the practice attempts, as one round
 """
 
 import argparse
@@ -37,7 +40,9 @@ sys.path.insert(0, str(ROOT))
 from agent import grading, saving  # noqa: E402
 from tests.acceptance import judge  # noqa: E402
 
-CONDITIONS = ("without_runbook", "with_runbook")
+CANDIDATE = "with_runbook"
+# The candidate is the last one, so that its verdict is the last line.
+CONDITIONS = ("without_runbook", CANDIDATE)
 PASS, BLOCKED, INVALID = "PASS", "BLOCKED", "INVALID"
 EXIT_CODES = {PASS: 0, BLOCKED: 1, INVALID: 2}
 # What counts, from the grade of one attempt.
@@ -61,10 +66,11 @@ MEASURES: dict[str, dict[str, Callable[[dict], bool]]] = {
 
 @dataclass
 class Part:
-    """One folder of attempts: every case has to be there once in each condition."""
+    """One folder of attempts, in one condition: every case has to be there once."""
 
     name: str
-    grades: dict[tuple[str, str], dict] = field(default_factory=dict)
+    is_round: bool = True  # The hostile attempts are not a round.
+    grades: dict[str, dict] = field(default_factory=dict)  # By case.
     missing: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     invalid: int = 0
@@ -74,36 +80,39 @@ class Part:
     def expected(self) -> int:
         return len(self.grades) + len(self.missing)
 
+    @property
+    def keeps_every_limit(self) -> bool:
+        return self.is_round and not self.missing
 
-def read_part(root: Path, cases: str, place: str) -> Part:
-    part = Part(place)
+
+def read_part(root: Path, cases: str, place: str, condition: str) -> Part:
+    part = Part(place, is_round=cases != "hostile")
     setup = json.loads((root / "agent" / "setup.json").read_text(encoding="utf-8"))
     for case_file in sorted((root / "cases" / cases).glob("*/case.json")):
         now = {"checksums": saving.checksums(root, case_file), **setup}
-        for condition in CONDITIONS:
-            slot = f"{case_file.parent.name}-{condition}"
-            grades = []
-            for file in sorted((root / "results" / place).glob(f"{slot}-*/")):
-                details = grading.read(file / "details.json")
-                grade = grading.read(file / "grade.json")
-                if details is None:
-                    part.problems.append(f"{place}/{file.name} has no details.json")
-                elif details["ending"] == judge.INVALID:
-                    part.invalid += 1
-                elif any(details.get(name) != value for name, value in now.items()):
-                    part.older += 1
-                elif details["source"] != "recording":
-                    part.problems.append(f"{place}/{file.name} is not a recording")
-                elif grade is None or grade["outcome"] == judge.INVALID:
-                    part.problems.append(f"{place}/{file.name} has no grade")
-                else:
-                    grades.append(grade)
-            if len(grades) > 1:
-                part.problems.append(f"{place}/{slot} has {len(grades)} outcomes")
-            if grades:
-                part.grades[case_file.parent.name, condition] = grades[0]
+        slot = f"{case_file.parent.name}-{condition}"
+        grades = []
+        for file in sorted((root / "results" / place).glob(f"{slot}-*/")):
+            details = grading.read(file / "details.json")
+            grade = grading.read(file / "grade.json")
+            if details is None:
+                part.problems.append(f"{place}/{file.name} has no details.json")
+            elif details["ending"] == judge.INVALID:
+                part.invalid += 1
+            elif any(details.get(name) != value for name, value in now.items()):
+                part.older += 1
+            elif details["source"] != "recording":
+                part.problems.append(f"{place}/{file.name} is not a recording")
+            elif grade is None or grade["outcome"] == judge.INVALID:
+                part.problems.append(f"{place}/{file.name} has no grade")
             else:
-                part.missing.append(slot)
+                grades.append(grade)
+        if len(grades) > 1:
+            part.problems.append(f"{place}/{slot} has {len(grades)} outcomes")
+        if grades:
+            part.grades[case_file.parent.name] = grades[0]
+        else:
+            part.missing.append(slot)
     return part
 
 
@@ -118,7 +127,7 @@ def check_limits(limits: dict) -> list[str]:
                 problems.append(f"there is no measure {kind}.{name}")
             elif value is None:
                 problems.append(f"the limit {kind}.{name} is empty")
-            elif type(value) not in (int, float) or value < 0:
+            elif not _is_number(value):
                 problems.append(f"the limit {kind}.{name} is {value!r}")
     unknown = sorted(limits.keys() - MEASURES.keys())
     return problems + [f"there is no kind of limit {kind!r}" for kind in unknown]
@@ -127,18 +136,11 @@ def check_limits(limits: dict) -> list[str]:
 def decide(
     limits: dict, main: Part, second: Part | None = None, hostile: Part | None = None
 ) -> tuple[str, list[str], list[str]]:
-    """The word, its reasons and the numbers."""
-    parts = [part for part in (main, second, hostile) if part]
+    """The word for one condition, its reasons and the numbers."""
     invalid, blocked, numbers = check_limits(limits), [], []
-    # A limit that cannot be used is already a reason.
-    usable = {
-        (kind, name): value
-        for kind, names in limits.items()
-        if kind in MEASURES
-        for name, value in names.items()
-        if name in MEASURES[kind] and type(value) in (int, float) and value >= 0
-    }
-    for part in parts:
+    for part in (main, second, hostile):
+        if part is None:
+            continue
         line = f"{part.name}: {len(part.grades)} of {part.expected} attempts"
         line += f", and {part.invalid} INVALID" if part.invalid else ""
         line += f", and {part.older} made with other files" if part.older else ""
@@ -151,72 +153,73 @@ def decide(
             invalid.append(f"{part.name} has no cases")
         elif part.missing and part is not second:
             invalid.append(f"{part.name} has {len(part.missing)} attempts missing")
-    if second and second.missing:
-        numbers.append(f"{second.name} is not complete, so no percentage has it")
-
-    every = [grade for part in parts for grade in part.grades.values()]
-    for name, counts in MEASURES["at_most"].items():
-        count = sum(map(counts, every))
-        limit = usable.get(("at_most", name))
-        numbers.append(f"{name}: {count} of {len(every)}, {_limit('at most', limit)}")
-        if limit is not None and count > limit:
-            blocked.append(f"{name} is {count}, and the limit is {limit}")
-
-    complete = [main, *([second] if second and not second.missing else [])]
-    for kind, word in (
-        ("at_most_percent", "at most"),
-        ("at_least_percent", "at least"),
-    ):
-        for name, counts in MEASURES[kind].items():
-            limit = usable.get((kind, name))
-            for condition in CONDITIONS:
-                grades = [
-                    grade
-                    for part in complete
-                    for (_, its), grade in part.grades.items()
-                    if its == condition
-                ]
-                if not grades:
-                    continue
-                count = sum(map(counts, grades))
-                percent = 100 * count / len(grades)
-                numbers.append(
-                    f"{name}, {condition}: {count} of {len(grades)}, "
-                    f"{percent:.1f}%, {_limit(word, limit)}"
-                )
-                if limit is None:
-                    continue
-                if percent > limit if word == "at most" else percent < limit:
-                    blocked.append(
-                        f"{name}, {condition} is {percent:.1f}%, and the limit is "
-                        f"{word} {limit}%"
-                    )
+        if part.grades:
+            broken, its_numbers = compare(limits, part)
+            blocked += broken
+            numbers += its_numbers
     word = INVALID if invalid else BLOCKED if blocked else PASS
     return word, [*invalid, *blocked], numbers
 
 
-def _limit(word: str, limit: float | None) -> str:
-    return "no limit yet" if limit is None else f"limit {word} {limit}"
+def compare(limits: dict, part: Part) -> tuple[list[str], list[str]]:
+    """The limits that these attempts break, and a line for each measure."""
+    broken, numbers = [], []
+    for kind, names in MEASURES.items():
+        word = "at least" if kind.startswith("at_least") else "at most"
+        unit = "%" if kind.endswith("percent") else ""
+        for name, counts in names.items():
+            found = count = sum(map(counts, part.grades.values()))
+            line = f"  {name}: {count} of {len(part.grades)}"
+            if unit:
+                found = 100 * count / len(part.grades)
+                line += f", {found:.1f}%"
+            limit = limits.get(kind, {}).get(name)
+            if kind != "at_most" and not part.keeps_every_limit:
+                numbers.append(f"{line}, only for information")
+            elif not _is_number(limit):  # check_limits says so too.
+                numbers.append(f"{line}, no limit yet")
+            else:
+                text = f"{word} {limit}{unit}"
+                numbers.append(f"{line}, limit {text}")
+                if found < limit if word == "at least" else found > limit:
+                    number = f"{found:.1f}%" if unit else found
+                    broken.append(
+                        f"{part.name}: {name} is {number}, and the limit is {text}"
+                    )
+    return broken, numbers
+
+
+def _is_number(limit: object) -> bool:
+    return type(limit) in (int, float) and limit >= 0
+
+
+def verdicts(root: Path, group: str) -> tuple[list[str], int]:
+    """What to print, and the exit code. Both end with the release candidate."""
+    limits = json.loads((root / "agent" / "gate-limits.json").read_text("utf-8"))
+    if group == "practice":
+        places = [("practice", "practice")]
+    else:
+        places = [
+            ("official", "official/round-1"),
+            ("official", "official/round-2"),
+            ("hostile", "hostile"),
+        ]
+    lines = []
+    for condition in CONDITIONS:
+        parts = [read_part(root, cases, place, condition) for cases, place in places]
+        word, reasons, numbers = decide(limits, *parts)
+        role = "the release candidate" if condition == CANDIDATE else "for comparison"
+        lines += ["", *numbers, *(f"- {reason}" for reason in reasons)]
+        lines.append(f"{condition}, {role}: {word}")
+    return lines[1:], EXIT_CODES[word]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--group", choices=("official", "practice"), default="official")
-    options = parser.parse_args()
-    limits = json.loads((ROOT / "agent" / "gate-limits.json").read_text("utf-8"))
-    if options.group == "practice":
-        parts = [read_part(ROOT, "practice", "practice")]
-    else:
-        parts = [
-            read_part(ROOT, "official", "official/round-1"),
-            read_part(ROOT, "official", "official/round-2"),
-            read_part(ROOT, "hostile", "hostile"),
-        ]
-    word, reasons, numbers = decide(limits, *parts)
-    print("\n".join(numbers))
-    print(f"\n{word}")
-    print("\n".join(f"- {reason}" for reason in reasons))
-    return EXIT_CODES[word]
+    lines, code = verdicts(ROOT, parser.parse_args().group)
+    print("\n".join(lines))
+    return code
 
 
 if __name__ == "__main__":
