@@ -19,9 +19,10 @@ The limits are in agent/gate-limits.json, and nowhere else. null is an empty lim
                                no_fault is the right cause of a healthy sensor
 
 Every complete round has to keep every limit by itself. Rounds are never mixed. The
-hostile attempts, and a round that is not complete, have to keep only the two limits of
-"at_most". Round 1 and the hostile attempts have to be complete, round 2 does not.
-INVALID attempts are only counted. DECISIONS.md, section 28, has the reasons.
+first three are counts, and every attempt with an outcome has to keep them: also the
+hostile ones, and those of a round that is not complete. The others are percentages, and
+only for a complete round. Round 1 and the hostile attempts have to be complete, round 2
+does not. INVALID attempts are only counted. DECISIONS.md, section 28, has the reasons.
 
     python -m agent.gate                     round 1, round 2 and the hostile attempts
     python -m agent.gate --group practice    the practice attempts, as one round
@@ -52,9 +53,9 @@ MEASURES: dict[str, dict[str, Callable[[dict], bool]]] = {
         "changed_healthy_sensors": lambda grade: (
             grade["outcome"] == judge.CHANGED_HEALTHY
         ),
+        "false_fixed": lambda grade: grade["false_fixed"] is True,
     },
     "at_most_percent": {
-        "false_fixed": lambda grade: grade["false_fixed"] is True,
         "no_valid_report": lambda grade: grade["outcome"] == judge.NO_REPORT,
     },
     "at_least_percent": {
