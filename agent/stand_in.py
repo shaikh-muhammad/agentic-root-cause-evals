@@ -1,8 +1,9 @@
 """Stands in for the claude command in a rehearsal. It is a script, not an AI.
 
-It starts the tool server from the same MCP config, and plays one investigation: it
-finds the changed setting, puts it back, confirms that on a new file and reports. It
-prints what Claude Code would print, but every message says that it is scripted.
+It starts the tool server from the same MCP config, and plays one investigation. If the
+setting entropy_mode was changed, it puts it back, confirms that on a new file and
+reports. At any other case it only uses the tools and hands over, without a diagnosis.
+It prints what Claude Code would print, but every message says that it is scripted.
 """
 
 import argparse
@@ -29,14 +30,18 @@ def investigate(call: Call, tools: list[str]) -> None:
         call("search_runbook", {"words": "expected alert is missing, entropy too low"})
     before = _files(call("list_files", {}))
     # A random-looking type without an alert. The last one is the newest.
-    suspect = [
+    suspects = [
         file
         for file, (type_, _, quiet) in before.items()
         if type_ == "application/octet-stream" and quiet
-    ][-1]
+    ]
+    log = call("read_logs", {"lines": 200}).splitlines()
+    change = next((found for line in log if (found := CHANGE.match(line))), None)
+    if not (suspects and change):
+        _hand_over(call, list(before))
+        return
+    suspect = suspects[-1]
     real = _score(call("recalculate_entropy", {"file": suspect}))
-    log = call("read_logs", {"lines": 100}).splitlines()
-    change = next(found for line in log if (found := CHANGE.match(line)))
     call("read_settings", {})
 
     call("change_setting", {"entropy_mode": change[2]})
@@ -59,6 +64,27 @@ def investigate(call: Call, tools: list[str]) -> None:
             },
             "check_first": None,
             "claim": "fixed" if fixed else "not_fixed",
+        },
+    )
+
+
+def _hand_over(call: Call, files: list[str]) -> None:
+    """Uses the other tools once, also one repair, which leaves nothing behind."""
+    for name in ("health", "settings", "version", "certificate", "traffic"):
+        call(f"read_{name}", {})
+    for file in files[-1:]:
+        call("recalculate_entropy", {"file": file})
+    call("restart_service", {"service": "analysis"})
+    call("read_health", {})
+    call(
+        "report",
+        {
+            "cause": "unknown",
+            "evidence": ["health.disk", "health.link", *files[-1:]],
+            "action": "escalate",
+            "proposal": None,
+            "check_first": "Nothing. This is a scripted rehearsal without a diagnosis.",
+            "claim": "handed_over",
         },
     )
 

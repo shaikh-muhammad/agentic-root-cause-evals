@@ -173,6 +173,28 @@ def test_the_stand_in_confirms_its_repair_on_a_newer_file(
     assert all(newest not in event["result"] for event in calls[: repaired + 1])
 
 
+@pytest.mark.req("R16", "R17", "R19")
+def test_at_any_other_case_the_stand_in_uses_the_tools_and_hands_over(
+    sensor, new_attempt
+):
+    sensor.replay(whole("a", b"plain text"))
+    before = sensor.store.settings()
+    attempt = new_attempt(runbook=RUNBOOK)
+
+    stand_in.investigate(
+        lambda tool, arguments: attempt.call(tool, arguments).text,
+        [tool.name for tool in attempt.tools],
+    )
+
+    events = attempt.events()
+    report = events[-1]["report"]
+    assert (report["action"], report["claim"]) == ("escalate", "handed_over")
+    assert report["evidence_verified"] is True
+    assert [event["event"] for event in events].count("proposal") == 1
+    assert not [event for event in events if event["event"] == "refusal"]
+    assert sensor.store.settings() == before
+
+
 # Replay
 
 

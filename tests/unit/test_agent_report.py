@@ -1,6 +1,7 @@
 """The report tool takes exactly what the API's AgentReport takes (R16)."""
 
 import itertools
+import re
 
 import pytest
 from arc_api.models import AgentReport
@@ -82,6 +83,15 @@ def test_the_tool_shows_the_same_fields_and_values_as_the_api():
     )
     for name, values in ENUMS.items():
         assert REPORT_SCHEMA["properties"][name]["enum"] == values
+
+
+def test_every_cause_has_one_meaning_and_the_first_one_counts():
+    cause = REPORT_SCHEMA["properties"]["cause"]
+    *meanings, last = re.split(r"(?<=\.) ", cause["description"])
+
+    assert [text.partition(": ")[0] for text in meanings] == cause["enum"]
+    assert all(text.partition(": ")[2] for text in meanings)
+    assert last == "If one problem led to another, name the first one."
 
 
 @pytest.mark.req("R16")

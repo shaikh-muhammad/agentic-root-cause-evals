@@ -66,6 +66,17 @@ REPORT_SCHEMA = _object(
                 "no_fault",
                 "unknown",
             ],
+            "description": "disk_full: the disk has no room for new files. "
+            "too_much_traffic: more traffic arrives than the hardware can handle. "
+            "wrong_entropy: a setting or a fully installed version gives wrong scores, "
+            "and no upgrade stopped. "
+            "failed_upgrade: an upgrade stopped for a reason of its own, with "
+            "everything that follows from it. "
+            "connection_fault: the cable, port or network card loses or stops traffic. "
+            "expired_certificate: the certificate is past its end date. "
+            "no_fault: nothing is wrong now. "
+            "unknown: you cannot tell. "
+            "If one problem led to another, name the first one.",
         },
         "evidence": {
             "type": "array",
@@ -201,8 +212,9 @@ TOOLS = (
     Tool(
         "upgrade",
         "repair",
-        "Asks to install a version from the sensor's local store. With force, the "
-        "sensor skips the checks that it makes before an upgrade.",
+        "Asks to install a version from the sensor's local store. It can also finish "
+        "an upgrade to that version that stopped. With force, the sensor skips the "
+        "checks that it makes before an upgrade.",
         _object(
             {
                 "version": {"type": "string"},
@@ -214,7 +226,7 @@ TOOLS = (
     Tool(
         "roll_back",
         "repair",
-        "Asks to end an upgrade that stopped. Without one, asks to return to the "
+        "Asks to undo an upgrade that stopped. Without one, asks to return to the "
         "previous version.",
     ),
     Tool(

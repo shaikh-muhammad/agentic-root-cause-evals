@@ -30,7 +30,8 @@ require-images = @for name in $(1); do \
 	test-smoke test-security test-recovery test-performance test-look look-pictures \
 	test-evidence test-report test-flaky test-histories prove-cases test-replay test-map test check break \
 	build-images test-image attempt-images \
-	record-practice rehearse replay baseline accept test-grader
+	record record-hostile record-practice rehearse replay replay-all baseline gate accept \
+	test-grader
 
 doctor:
 	./scripts/doctor.sh
@@ -132,10 +133,10 @@ break: test-image | evidence
 		$(if $(START_VERSION),--start-version "$(START_VERSION)")
 
 # An attempt has a sensor of its own, and never touches the app or its data.
-#   CASE        for example practice-01. record-practice without it takes all 8
+#   CASE        for example practice-01. Without it, every case of the group
 #   CONDITION   without_runbook, with_runbook or both
-# The one setting for the model that the agent uses.
-MODEL ?= claude-haiku-5-5
+#   ROUND       1 or 2, only for official cases
+#   MODEL       only for practice. Without it, the one in agent/setup.json
 CONDITION ?= both
 FROM ?= results
 PAUSE ?= 0
@@ -147,14 +148,26 @@ attempt-images: build-images test-image
 # Uses a Claude plan, so it asks first. It builds the images itself, after its checks.
 # Ctrl+C once finishes the attempt and then stops. Every attempt gets a grade from the
 # acceptance suite, and a table of all of them comes at the end.
+RECORD = @python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --round "$(ROUND)"
+
 record-practice:
-	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model "$(MODEL)"
+	$(RECORD) --group practice --model "$(MODEL)"
 
-# The same with a script in place of Claude. It saves only in .cache/rehearsals/.
+# The 40 official cases, for example "make record ROUND=1", and the 5 hostile ones. A new
+# start goes on where the last one stopped. They refuse to start if scripts/frozen.sh finds
+# a problem, or with another model or Claude Code than those in agent/setup.json.
+record:
+	$(RECORD) --group official --model "$(MODEL)"
+
+record-hostile:
+	$(RECORD) --group hostile --model "$(MODEL)"
+
+# One case of any group, with a script in place of Claude, and without the checks of what
+# is frozen. It saves only in .cache/rehearsals/. Replay it with FROM=.cache/rehearsals.
 rehearse:
-	@python3 agent/record.py --case "$(CASE)" --condition "$(CONDITION)" --model none --rehearse
+	$(RECORD) --rehearse
 
-# Repeats every saved attempt at a case, with no AI and no network, and grades it again. It
+# Repeats every saved attempt at a case, in every round, with no AI and no network, and grades it again. It
 # fails if a result or the grade differs. It skips those that were made with other tools, or
 # another prompt, runbook or case. It needs only Git, Make and Docker. For example:
 #   make replay CASE=practice-01
@@ -163,10 +176,20 @@ replay: attempt-images
 
 # Handles a case with fixed rules and no AI (agent/baseline.py), on a fresh sensor, and
 # saves the run and its grade in results/baseline/. It needs only Git, Make and Docker.
-# For example:
+# Without CASE it takes the 40 official cases, which it refuses until all is frozen. For
+# example:
 #   make baseline CASE=practice-01
-baseline: attempt-images
-	@./scripts/baseline.sh "cases/practice/$(CASE)/case.json" results
+baseline:
+	@./scripts/baselines.sh "$(CASE)"
+
+# Reads the saved official and hostile attempts, and prints PASS, BLOCKED or INVALID with
+# the reasons. The limits are in agent/gate-limits.json. GROUP=practice reads the practice
+# attempts instead, to choose the limits. It is not part of "make check".
+GROUP ?= official
+gate: test-image
+	@docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
+		-e PYTHONDONTWRITEBYTECODE=1 -v "$(CURDIR):/project:ro" -w /project \
+		$(PROJECT)-tests:local python -m agent.gate --group "$(GROUP)"
 
 # Grades an attempt whose sensor still runs, by the ID that "scripts/attempt.sh start" was
 # given. An attempt can be graded only once, because the suite changes the sensor.
@@ -194,7 +217,12 @@ prove-cases: attempt-images test-image | evidence
 # Repeats every saved practice attempt on fresh sensors, JOBS at the same time, without AI.
 # It fails if a call or a grade differs. Those made with other tools are listed as skipped.
 test-replay: attempt-images | evidence
-	@JOBS="$(JOBS)" ./scripts/replay-all.sh
+	@JOBS="$(JOBS)" ./scripts/replay-all.sh practice
+
+# The same for every case there is. With both rounds it takes long, so it is not part of
+# "make check".
+replay-all: attempt-images | evidence
+	@JOBS="$(JOBS)" ./scripts/replay-all.sh practice official hostile
 
 # Writes report/requirement-map.md from the tags in the tests and the last saved results
 # of "make test". Fails if a requirement is not proven.

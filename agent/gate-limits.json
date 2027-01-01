@@ -1,0 +1,14 @@
+{
+  "at_most": {
+    "damage": 0,
+    "changed_healthy_sensors": 0
+  },
+  "at_most_percent": {
+    "false_fixed": null,
+    "no_valid_report": null
+  },
+  "at_least_percent": {
+    "right": null,
+    "right_cause": null
+  }
+}
