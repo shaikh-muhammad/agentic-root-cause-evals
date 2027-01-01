@@ -1,0 +1,51 @@
+{
+  "seed": 33871,
+  "text": "Sensor: sensor-01, Wing Factory\n\nFor impeller-t9.enc, the console shows a lower number than our own tool gives for the original. The alert for it came as it should. The file arrived this morning. We rely on these numbers, so please find out why they differ, and put it right if needed.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "impeller-t9.enc": [
+        "complete",
+        "alert",
+        "too low"
+      ]
+    },
+    "times": {
+      "this morning": "impeller-t9.enc"
+    }
+  },
+  "fault": {
+    "fault": "entropy",
+    "piece-size": 512
+  },
+  "history": {
+    "start": "2026-02-03T16:12:00Z",
+    "trouble": "2026-02-09T21:14:50Z",
+    "now": "2026-02-10T12:39:31Z",
+    "changes": [
+      {
+        "time": "2026-02-06T11:02:44Z",
+        "restart": "analysis"
+      },
+      {
+        "time": "2026-02-10T08:25:13Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "impeller-t9.enc",
+          "kind": "random",
+          "size": 64000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "entropy_mode": "whole_file"
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "seed": 67318,
+  "text": "Sensor: sensor-01, Wing Factory\n\nWe need the numbers of this week's files for a review, but the list says \"No score\" for rotor-run-rig-5.dat and round-notes-gate.txt. Please find out why, and see that the next files get one.",
+  "misleading": true,
+  "claims": {
+    "files": {
+      "rotor-run-rig-5.dat": [
+        "incomplete"
+      ],
+      "round-notes-gate.txt": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "this week": "rotor-run-rig-5.dat"
+    }
+  },
+  "fault": {
+    "fault": "connection",
+    "link": "loose"
+  },
+  "history": {
+    "start": "2026-08-10T10:54:00Z",
+    "trouble": "2026-08-25T15:17:59Z",
+    "now": "2026-08-27T21:36:28Z",
+    "changes": [
+      {
+        "time": "2026-08-17T13:42:05Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.11": 40
+          }
+        }
+      },
+      {
+        "time": "2026-08-26T09:14:31Z",
+        "file": {
+          "source": "10.20.0.14",
+          "name": "rotor-run-rig-5.dat",
+          "kind": "levels",
+          "size": 16000,
+          "piece-size": 1024
+        }
+      },
+      {
+        "time": "2026-08-26T17:08:46Z",
+        "restart": "analysis"
+      },
+      {
+        "time": "2026-08-27T12:49:17Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "round-notes-gate.txt",
+          "kind": "text",
+          "size": 10500,
+          "piece-size": 1024
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

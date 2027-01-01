@@ -1,0 +1,45 @@
+{
+  "seed": 43690,
+  "text": "Sensor: sensor-01, Wing Factory\n\nrib-photos-q2.zip has one of the highest numbers in the files list, but there is no alert for it. It came in yesterday. Did the sensor overlook it? Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "rib-photos-q2.zip": [
+        "complete",
+        "no alert",
+        "right"
+      ]
+    },
+    "times": {
+      "yesterday": "rib-photos-q2.zip"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2026-09-04T09:09:00Z",
+    "now": "2026-09-18T11:24:50Z",
+    "changes": [
+      {
+        "time": "2026-09-08T14:55:12Z",
+        "settings": {
+          "entropy_piece_size": 2048
+        }
+      },
+      {
+        "time": "2026-09-17T13:36:01Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "rib-photos-q2.zip",
+          "kind": "zip"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

@@ -1,0 +1,20 @@
+[
+  [
+    {
+      "id": "version\\.upgrade",
+      "text": "^to 1\\.2\\.0, failed: .*it needs 1\\.1\\.0, but 1\\.0\\.0 is running"
+    }
+  ],
+  [
+    {
+      "id": "health\\.version",
+      "text": "^failed: .*the upgrade to 1\\.2\\.0 failed: .*it needs 1\\.1\\.0, but 1\\.0\\.0 is running"
+    }
+  ],
+  [
+    {
+      "id": "log-\\d+",
+      "text": "The upgrade to 1\\.2\\.0 stopped: .*it needs 1\\.1\\.0, but 1\\.0\\.0 is running"
+    }
+  ]
+]

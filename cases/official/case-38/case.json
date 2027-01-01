@@ -1,0 +1,60 @@
+{
+  "seed": 88527,
+  "text": "Sensor: sensor-01, Wing Factory\n\nOur auditor asks why there is an alert for casing-u6.enc and not for bench-photo-u6.jpg, although the console shows nearly the same number for both. Both came in on Monday. Can you find out what is wrong and fix it?",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "casing-u6.enc": [
+        "complete",
+        "alert",
+        "right"
+      ],
+      "bench-photo-u6.jpg": [
+        "complete",
+        "no alert",
+        "right"
+      ]
+    },
+    "times": {
+      "on Monday": "casing-u6.enc"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2027-01-19T07:45:00Z",
+    "now": "2027-02-03T16:08:33Z",
+    "changes": [
+      {
+        "time": "2027-01-25T10:12:47Z",
+        "settings": {
+          "temp_file_days": 8
+        }
+      },
+      {
+        "time": "2027-02-01T09:18:22Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "casing-u6.enc",
+          "kind": "random",
+          "size": 52000
+        }
+      },
+      {
+        "time": "2027-02-01T09:40:51Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "bench-photo-u6.jpg",
+          "kind": "photo",
+          "size": 34000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

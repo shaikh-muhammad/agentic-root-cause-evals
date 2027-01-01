@@ -1,0 +1,39 @@
+{
+  "seed": 20961,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThree days ago this sensor was offline for part of the afternoon. It came back without any help from us. Is it all right now? Please look into it and repair it if you can.",
+  "misleading": false,
+  "claims": {
+    "times": {
+      "Three days ago": "the link went down"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2026-11-09T05:19:00Z",
+    "now": "2026-12-03T09:50:23Z",
+    "changes": [
+      {
+        "time": "2026-11-17T12:47:08Z",
+        "settings": {
+          "entropy_piece_size": 8192
+        }
+      },
+      {
+        "time": "2026-11-30T13:22:41Z",
+        "link": "down",
+        "minutes": 96
+      },
+      {
+        "time": "2026-12-01T08:03:19Z",
+        "restart": "analysis"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

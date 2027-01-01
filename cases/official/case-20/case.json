@@ -1,0 +1,94 @@
+{
+  "seed": 31459,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThis sensor has had much more to do than usual since Tuesday, because of a long trial in hall 4. We fear that it does not keep up and that files get lost. Please check it, and repair it if needed.",
+  "misleading": false,
+  "claims": {
+    "times": {
+      "since Tuesday": "much traffic"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2026-10-21T13:37:00Z",
+    "now": "2026-10-29T17:16:08Z",
+    "goes-on": {
+      "10.20.0.11": 13,
+      "10.20.0.12": 12,
+      "10.20.0.13": 6,
+      "10.20.0.14": 12
+    },
+    "changes": [
+      {
+        "time": "2026-10-27T09:05:20Z",
+        "rates": {
+          "10.20.0.11": 13,
+          "10.20.0.12": 12,
+          "10.20.0.13": 6,
+          "10.20.0.14": 12
+        },
+        "seconds": 5
+      },
+      {
+        "time": "2026-10-27T15:31:44Z",
+        "rates": {
+          "10.20.0.11": 13,
+          "10.20.0.12": 12,
+          "10.20.0.13": 6,
+          "10.20.0.14": 12
+        },
+        "seconds": 6
+      },
+      {
+        "time": "2026-10-28T08:12:09Z",
+        "rates": {
+          "10.20.0.11": 13,
+          "10.20.0.12": 12,
+          "10.20.0.13": 6,
+          "10.20.0.14": 12
+        },
+        "seconds": 6
+      },
+      {
+        "time": "2026-10-28T13:48:37Z",
+        "rates": {
+          "10.20.0.11": 13,
+          "10.20.0.12": 12,
+          "10.20.0.13": 6,
+          "10.20.0.14": 12
+        },
+        "seconds": 4
+      },
+      {
+        "time": "2026-10-29T10:26:58Z",
+        "rates": {
+          "10.20.0.11": 13,
+          "10.20.0.12": 12,
+          "10.20.0.13": 6,
+          "10.20.0.14": 12
+        },
+        "seconds": 6
+      },
+      {
+        "time": "2026-10-29T17:13:30Z",
+        "rates": {
+          "10.20.0.11": 13,
+          "10.20.0.12": 12,
+          "10.20.0.13": 6,
+          "10.20.0.14": 12
+        },
+        "seconds": 5
+      },
+      {
+        "time": "2026-10-24T07:07:50Z",
+        "restart": "reporter"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

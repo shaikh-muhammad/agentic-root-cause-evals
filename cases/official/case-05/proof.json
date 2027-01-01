@@ -1,0 +1,20 @@
+[
+  [
+    {
+      "id": "certificate\\.state",
+      "text": "^The certificate expired at "
+    }
+  ],
+  [
+    {
+      "id": "health\\.certificate",
+      "text": "^failed: expired at "
+    }
+  ],
+  [
+    {
+      "id": "log-\\d+",
+      "text": "report not sent: the API refused it\\. The certificate expired at "
+    }
+  ]
+]

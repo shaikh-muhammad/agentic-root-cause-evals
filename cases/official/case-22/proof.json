@@ -1,0 +1,14 @@
+[
+  [
+    {
+      "id": "log-\\d+",
+      "text": "setting entropy_mode changed from \"whole_file\" to \"per_piece\"$"
+    }
+  ],
+  [
+    {
+      "id": "settings\\.entropy_mode",
+      "text": "^\"per_piece\"$"
+    }
+  ]
+]

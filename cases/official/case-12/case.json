@@ -1,0 +1,75 @@
+{
+  "seed": 38162,
+  "text": "Sensor: sensor-01, Wing Factory\n\nSince this morning, file after file is marked incomplete on this sensor, for example round-notes-east.txt and valves-hall-1.csv. The people who sent them say that the originals open normally. The console shows the sensor as degraded. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "files": {
+      "round-notes-east.txt": [
+        "incomplete"
+      ],
+      "valves-hall-1.csv": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "Since this morning": "dropping pieces"
+    }
+  },
+  "fault": {
+    "fault": "traffic",
+    "traffic": "noisy",
+    "noisy-source": "10.20.0.66",
+    "rates": {
+      "10.20.0.66": 240
+    },
+    "goes-on": {
+      "10.20.0.66": 85
+    },
+    "bursts": 5,
+    "seconds": 5,
+    "files": [
+      {
+        "source": "10.20.0.11",
+        "name": "round-notes-east.txt",
+        "kind": "text",
+        "size": 5200
+      },
+      {
+        "source": "10.20.0.13",
+        "name": "valves-hall-1.csv",
+        "kind": "table",
+        "size": 4100
+      }
+    ]
+  },
+  "history": {
+    "start": "2026-08-21T05:50:00Z",
+    "trouble": "2026-09-02T07:18:36Z",
+    "now": "2026-09-02T10:42:19Z",
+    "changes": [
+      {
+        "time": "2026-08-24T13:07:45Z",
+        "settings": {
+          "temp_file_days": 9
+        }
+      },
+      {
+        "time": "2026-08-30T15:22:11Z",
+        "restart": "analysis"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "source_limits": {
+          "10.20.0.66": 5
+        }
+      }
+    }
+  }
+}

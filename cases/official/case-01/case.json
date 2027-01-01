@@ -1,0 +1,56 @@
+{
+  "seed": 56093,
+  "text": "Sensor: sensor-01, Wing Factory\n\nNo alert comes for encrypted files on this sensor any more. nozzle-ring-6.enc arrived two days ago, and nobody was warned. Before that, an encrypted file always raised an alert. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "nozzle-ring-6.enc": [
+        "complete",
+        "no alert",
+        "too low"
+      ]
+    },
+    "times": {
+      "two days ago": "nozzle-ring-6.enc"
+    }
+  },
+  "fault": {
+    "fault": "entropy",
+    "start-version": "1.1.0",
+    "faulty-version": "1.3.0"
+  },
+  "history": {
+    "start": "2026-10-12T09:09:00Z",
+    "trouble": "2026-10-26T17:21:40Z",
+    "now": "2026-10-30T13:13:25Z",
+    "changes": [
+      {
+        "time": "2026-10-19T06:42:10Z",
+        "upgrade": "1.2.0"
+      },
+      {
+        "time": "2026-10-22T10:55:01Z",
+        "settings": {
+          "entropy_piece_size": 2048
+        }
+      },
+      {
+        "time": "2026-10-28T09:37:57Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "nozzle-ring-6.enc",
+          "kind": "random",
+          "size": 75000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "repair",
+    "repair": {
+      "tool": "roll_back",
+      "arguments": {}
+    }
+  }
+}

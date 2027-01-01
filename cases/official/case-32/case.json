@@ -1,0 +1,62 @@
+{
+  "seed": 79063,
+  "text": "Sensor: sensor-01, Wing Factory\n\nOur security team sent impeller-probe.enc yesterday, only to see whether an alert comes. There was none, although the file is encrypted and arrived complete. Please find out why, and put it right if needed.",
+  "misleading": true,
+  "claims": {
+    "files": {
+      "impeller-probe.enc": [
+        "complete",
+        "no alert",
+        "too low"
+      ]
+    },
+    "times": {
+      "yesterday": "impeller-probe.enc"
+    }
+  },
+  "fault": {
+    "fault": "upgrade",
+    "blocker": "lock",
+    "start-version": "0.9.0",
+    "version": "1.0.0",
+    "lock-minutes": 1710
+  },
+  "history": {
+    "start": "2026-07-02T07:22:00Z",
+    "trouble": "2026-07-23T16:08:31Z",
+    "now": "2026-07-25T08:27:53Z",
+    "changes": [
+      {
+        "time": "2026-07-09T11:37:48Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.66": 12
+          }
+        }
+      },
+      {
+        "time": "2026-07-16T10:01:15Z",
+        "renew": true
+      },
+      {
+        "time": "2026-07-24T13:55:22Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "impeller-probe.enc",
+          "kind": "random",
+          "size": 57000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "failed_upgrade",
+    "outcome": "repair",
+    "repair": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.0.0"
+      }
+    }
+  }
+}

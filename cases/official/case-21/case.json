@@ -1,0 +1,70 @@
+{
+  "seed": 27411,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe night shift cannot get its files onto this sensor. handover-hall-2.txt was sent last night and never came up in the list, and the same happened with bearing-run-night.dat. Nobody saw an error when sending. Can you find the reason and fix it?",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "handover-hall-2.txt": [
+        "absent"
+      ],
+      "bearing-run-night.dat": [
+        "absent"
+      ]
+    },
+    "times": {
+      "last night": "handover-hall-2.txt"
+    }
+  },
+  "fault": {
+    "fault": "disk",
+    "keep-days": 60,
+    "full": "2027-03-07T17:00:00Z"
+  },
+  "history": {
+    "start": "2027-01-30T21:40:00Z",
+    "trouble": "2027-02-14T08:05:47Z",
+    "now": "2027-03-08T02:35:22Z",
+    "files-a-day": [
+      1,
+      2
+    ],
+    "changes": [
+      {
+        "time": "2027-02-01T09:14:05Z",
+        "settings": {
+          "temp_file_days": 14
+        }
+      },
+      {
+        "time": "2027-02-20T11:20:00Z",
+        "renew": true
+      },
+      {
+        "time": "2027-03-07T22:04:18Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "handover-hall-2.txt",
+          "kind": "text"
+        }
+      },
+      {
+        "time": "2027-03-08T00:41:50Z",
+        "file": {
+          "source": "10.20.0.14",
+          "name": "bearing-run-night.dat",
+          "kind": "levels"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "disk_full",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "temp_file_days": 14
+      }
+    }
+  }
+}

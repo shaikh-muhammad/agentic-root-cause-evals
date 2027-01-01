@@ -1,0 +1,63 @@
+{
+  "seed": 90377,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe files list of this sensor has not grown since Monday. People keep sending files, for example flow-log-north.csv this morning, and not one of them comes up. The console shows the sensor as degraded. Please look into it and repair it if you can.",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "files": {
+      "flow-log-north.csv": [
+        "absent"
+      ]
+    },
+    "times": {
+      "since Monday": "missed a file from",
+      "this morning": "flow-log-north.csv"
+    }
+  },
+  "fault": {
+    "fault": "disk",
+    "keep-days": 30,
+    "full": "2026-11-04T07:00:00Z"
+  },
+  "history": {
+    "start": "2026-09-27T12:31:00Z",
+    "trouble": "2026-10-15T11:20:33Z",
+    "now": "2026-11-06T16:47:05Z",
+    "files-a-day": [
+      1,
+      2
+    ],
+    "changes": [
+      {
+        "time": "2026-10-02T13:45:12Z",
+        "settings": {
+          "temp_file_days": 10
+        }
+      },
+      {
+        "time": "2026-10-21T08:12:44Z",
+        "settings": {
+          "entropy_piece_size": 2048
+        }
+      },
+      {
+        "time": "2026-11-06T09:03:27Z",
+        "file": {
+          "source": "10.20.0.13",
+          "name": "flow-log-north.csv",
+          "kind": "table"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "disk_full",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "temp_file_days": 10
+      }
+    }
+  }
+}

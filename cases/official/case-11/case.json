@@ -1,0 +1,72 @@
+{
+  "seed": 61023,
+  "text": "Sensor: sensor-01, Wing Factory\n\nSince yesterday, new files no longer show up for this sensor. Two colleagues sent theirs and got no error, but neither crew-rota.txt nor nozzle-v7.enc is in the list. Everything from before is still there. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "crew-rota.txt": [
+        "absent"
+      ],
+      "nozzle-v7.enc": [
+        "absent"
+      ]
+    },
+    "times": {
+      "Since yesterday": "missed a file from"
+    }
+  },
+  "fault": {
+    "fault": "disk",
+    "keep-days": 45,
+    "full": "2026-04-11T05:30:00Z"
+  },
+  "history": {
+    "start": "2026-03-09T07:12:00Z",
+    "trouble": "2026-03-17T15:48:20Z",
+    "now": "2026-04-12T09:24:10Z",
+    "files-a-day": [
+      1,
+      2
+    ],
+    "changes": [
+      {
+        "time": "2026-03-12T10:05:31Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.13": 25
+          }
+        }
+      },
+      {
+        "time": "2026-03-28T06:31:09Z",
+        "restart": "reporter"
+      },
+      {
+        "time": "2026-04-11T10:15:40Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "crew-rota.txt",
+          "kind": "text"
+        }
+      },
+      {
+        "time": "2026-04-11T14:40:12Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "nozzle-v7.enc",
+          "kind": "random"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "disk_full",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "temp_file_days": 7
+      }
+    }
+  }
+}

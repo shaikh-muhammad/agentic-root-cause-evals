@@ -1,0 +1,20 @@
+[
+  [
+    {
+      "id": "version\\.upgrade",
+      "text": "^to 1\\.2\\.0, unfinished: it was interrupted$"
+    }
+  ],
+  [
+    {
+      "id": "health\\.version",
+      "text": "^failed: .*the upgrade to 1\\.2\\.0 is unfinished: it was interrupted$"
+    }
+  ],
+  [
+    {
+      "id": "log-\\d+",
+      "text": "upgrade to 1\\.2\\.0 is unfinished: it was interrupted\\."
+    }
+  ]
+]

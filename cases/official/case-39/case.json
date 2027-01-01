@@ -1,0 +1,42 @@
+{
+  "seed": 59182,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe customer needs version 1.1.0 on this sensor. One of our technicians tried today and did not get it. Can you find out what is wrong and fix it?",
+  "misleading": true,
+  "claims": {
+    "times": {
+      "today": "The upgrade to 1.1.0 stopped"
+    }
+  },
+  "fault": {
+    "fault": "certificate"
+  },
+  "history": {
+    "start": "2026-11-02T18:15:00Z",
+    "trouble": "2026-11-22T02:49:35Z",
+    "now": "2026-11-23T17:30:07Z",
+    "changes": [
+      {
+        "time": "2026-11-07T09:21:40Z",
+        "settings": {
+          "entropy_piece_size": 2048
+        }
+      },
+      {
+        "time": "2026-11-15T11:53:26Z",
+        "restart": "analysis"
+      },
+      {
+        "time": "2026-11-23T13:04:58Z",
+        "ask": "1.1.0"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "expired_certificate",
+    "outcome": "repair",
+    "repair": {
+      "tool": "renew_certificate",
+      "arguments": {}
+    }
+  }
+}

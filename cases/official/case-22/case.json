@@ -1,0 +1,71 @@
+{
+  "seed": 70258,
+  "text": "Sensor: sensor-01, Wing Factory\n\nNobody is warned about encrypted files on this sensor any more. A colleague sent casing-k2.enc yesterday and there was no alert. Files like that used to raise one. The console shows the sensor as healthy. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "status": "healthy",
+    "files": {
+      "casing-k2.enc": [
+        "complete",
+        "no alert",
+        "too low"
+      ]
+    },
+    "times": {
+      "yesterday": "casing-k2.enc"
+    }
+  },
+  "fault": {
+    "fault": "entropy",
+    "piece-size": 128
+  },
+  "history": {
+    "start": "2027-03-02T06:00:00Z",
+    "trouble": "2027-03-15T13:33:29Z",
+    "now": "2027-03-18T08:16:04Z",
+    "changes": [
+      {
+        "time": "2027-03-05T10:20:30Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.14": 30
+          }
+        }
+      },
+      {
+        "time": "2027-03-11T09:52:16Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "casing-k1.enc",
+          "kind": "random",
+          "size": 90000
+        }
+      },
+      {
+        "time": "2027-03-16T12:08:19Z",
+        "settings": {
+          "temp_file_days": 8
+        }
+      },
+      {
+        "time": "2027-03-17T10:07:33Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "casing-k2.enc",
+          "kind": "random",
+          "size": 150000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "entropy_mode": "whole_file"
+      }
+    }
+  }
+}

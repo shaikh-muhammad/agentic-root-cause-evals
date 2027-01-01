@@ -1,0 +1,44 @@
+{
+  "seed": 64507,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe customer needs version 1.2.0 on this sensor. It was asked for on Tuesday. Since then, the console has shown the sensor as degraded, and the version is still the old one. Files arrive as usual. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "version": "1.0.0",
+    "times": {
+      "on Tuesday": "The upgrade to 1.2.0 stopped"
+    }
+  },
+  "fault": {
+    "fault": "upgrade",
+    "blocker": "skipped",
+    "version": "1.2.0"
+  },
+  "history": {
+    "start": "2027-04-01T15:00:00Z",
+    "trouble": "2027-04-13T10:36:22Z",
+    "now": "2027-04-15T09:58:44Z",
+    "changes": [
+      {
+        "time": "2027-04-04T12:21:13Z",
+        "settings": {
+          "temp_file_days": 9
+        }
+      },
+      {
+        "time": "2027-04-14T16:47:30Z",
+        "restart": "reporter"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "failed_upgrade",
+    "outcome": "repair",
+    "repair": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    }
+  }
+}

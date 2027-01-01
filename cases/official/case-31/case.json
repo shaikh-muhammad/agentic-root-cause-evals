@@ -1,0 +1,53 @@
+{
+  "seed": 77206,
+  "text": "Sensor: sensor-01, Wing Factory\n\nOn Wednesday, strain-beam-8.csv came in incomplete, and the console showed this sensor as degraded for a while. Nobody here did anything about it. Please find out if it still happens, and put it right if needed.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "strain-beam-8.csv": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "On Wednesday": "strain-beam-8.csv"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2026-06-12T08:51:00Z",
+    "now": "2026-06-26T12:23:47Z",
+    "changes": [
+      {
+        "time": "2026-06-16T15:18:33Z",
+        "settings": {
+          "temp_file_days": 9
+        }
+      },
+      {
+        "time": "2026-06-24T11:02:15Z",
+        "rates": {
+          "10.20.0.11": 24,
+          "10.20.0.12": 25,
+          "10.20.0.13": 11,
+          "10.20.0.14": 23
+        },
+        "seconds": 7,
+        "files": [
+          {
+            "source": "10.20.0.14",
+            "name": "strain-beam-8.csv",
+            "kind": "table",
+            "size": 5400
+          }
+        ]
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

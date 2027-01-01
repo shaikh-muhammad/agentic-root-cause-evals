@@ -1,0 +1,32 @@
+{
+  "seed": 65834,
+  "text": "Sensor: sensor-01, Wing Factory\n\nAbout a week ago, the console showed this sensor as degraded. Nobody remembers why, and nobody wrote it down. Please check whether it still needs a repair, and put it right if needed.",
+  "misleading": false,
+  "claims": {
+    "times": {
+      "a week ago": "close to the limit"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2027-11-08T11:11:00Z",
+    "now": "2027-11-29T13:45:02Z",
+    "changes": [
+      {
+        "time": "2027-11-21T10:24:36Z",
+        "percent": 81
+      },
+      {
+        "time": "2027-11-24T09:35:14Z",
+        "renew": true
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}
