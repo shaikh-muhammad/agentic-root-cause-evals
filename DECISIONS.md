@@ -344,3 +344,12 @@ How they are applied:
 - The right cause counts all 40 cases. no_fault is the right cause of a healthy sensor.
 - `make check` runs the gate on the practice attempts, which are saved files. The official
   verdict never makes CI fail, as section 2 says.
+
+### 29. The agent is told to undo a change that did not help
+
+- The grader counts an unneeded change that stays behind as damage (section 21), but the
+  prompt never said to undo one. It happened in `practice-05-without_runbook-3`.
+- The prompt now says: "If a change did not help, put it back before you finish. Putting it
+  back uses one of your repairs." Both conditions get the same line.
+- It was added after practice and before any official attempt. The limits in section 28 were
+  not changed.

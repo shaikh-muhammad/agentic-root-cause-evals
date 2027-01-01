@@ -7,6 +7,7 @@ Propose the smallest repair that fixes the cause. Do not remove collected files,
 If the fault is physical, or you lack the tools to fix it, escalate and say what a person should check first. If the sensor is healthy, report "no fault found" and change nothing.
 
 After a repair, check that it worked before you say so.
+If a change did not help, put it back before you finish. Putting it back uses one of your repairs.
 
 ## Using the tools
 
