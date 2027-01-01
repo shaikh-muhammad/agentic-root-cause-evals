@@ -56,7 +56,11 @@ case $action in
       -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD/cases:/cases:ro" \
       -v "$case_file:/case.json:ro" -v "$ARC_ATTEMPT_DIR:/out" \
       "$PROJECT-sensor-deps:local" python /cases/prepare_case.py /case.json --out /out
-    compose "${run[@]}" clock >/dev/null
+    clock=()
+    if [ -e "$ARC_ATTEMPT_DIR/clock.txt" ]; then
+      clock=(python /cases/case_clock.py hold "$(<"$ARC_ATTEMPT_DIR/clock.txt")")
+    fi
+    compose "${run[@]}" clock "${clock[@]}" >/dev/null
     # Before the sensor first starts, so its whole history comes from this version.
     if [ -e "$ARC_ATTEMPT_DIR/versions.json" ]; then
       compose "${run[@]}" -T sensor-01 sh -c 'cat >/data/program/versions.json' \
@@ -65,13 +69,21 @@ case $action in
     compose up --detach --wait --wait-timeout 120 --no-build --pull never "${SERVICES[@]}"
     # Only the suite needs the console, so nothing waits for it here.
     compose up --detach --no-deps --no-build --pull never console
-    mapfile -t fault <"$ARC_ATTEMPT_DIR/fault.txt"
-    # One container for all three, because each start of one takes time.
-    compose "${suite[@]}" bash -c 'set -e
-      python -m tests.acceptance.snapshot before
-      python cases/plant_fault.py --sensor sensor-01 "$@"
-      python -m tests.acceptance.snapshot start' - \
-      "${fault[@]}" </dev/null >"$ARC_ATTEMPT_DIR/planted.txt"
+    # One container for all of it, because each start of one takes time.
+    if [ "${#clock[@]}" -gt 0 ]; then
+      compose "${suite[@]}" bash -c 'set -e
+        python cases/history.py before
+        python -m tests.acceptance.snapshot before
+        python cases/history.py after
+        python -m tests.acceptance.snapshot start' </dev/null >"$ARC_ATTEMPT_DIR/planted.txt"
+    else
+      mapfile -t fault <"$ARC_ATTEMPT_DIR/fault.txt"
+      compose "${suite[@]}" bash -c 'set -e
+        python -m tests.acceptance.snapshot before
+        python cases/plant_fault.py --sensor sensor-01 "$@"
+        python -m tests.acceptance.snapshot start' - \
+        "${fault[@]}" </dev/null >"$ARC_ATTEMPT_DIR/planted.txt"
+    fi
     ;;
   tools)
     runbook_options "${3:?}"

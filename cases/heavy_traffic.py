@@ -9,13 +9,18 @@ import random
 from generate_traffic import make_csv, make_text, split
 
 PIECE_SIZE = 128
-MIRROR, BACKUP = "10.20.0.66", "10.20.0.77"
-# Only a case whose noisy source is one of these lists it, so the others stay the same.
+MIRROR, BACKUP, ARCHIVE = "10.20.0.66", "10.20.0.77", "10.20.0.88"
+# Only a case that has one of these sources lists it, so the others stay the same.
 MORE_SOURCES = {
     BACKUP: {
         "name": "Backup server, a second copy of 10.20.0.11",
         "usual_per_second": 10,
     },
+    ARCHIVE: {
+        "name": "Archive copy, a second copy of 10.20.0.12",
+        "usual_per_second": 8,
+    },
+    "10.20.0.15": {"name": "Wind tunnel logger", "usual_per_second": 5},
 }
 # Pieces per second. A sensor has room for 50. The mirror usually sends 5. The
 # genuine ones usually send 10, 10, 5 and 10, and all of them grew together.
@@ -35,6 +40,7 @@ NAMES = {
     "10.20.0.14": ("rotor-run-{:02d}.dat", "application/octet-stream"),
     MIRROR: ("telemetry-{:02d}.dat", "application/octet-stream"),
     BACKUP: ("backup-{:02d}.dat", "application/octet-stream"),
+    ARCHIVE: ("archive-{:02d}.dat", "application/octet-stream"),
 }
 
 
@@ -43,6 +49,13 @@ def heavy(
 ) -> list[dict]:
     """One file from each source. Each piece says in which second it comes."""
     rates = {noisy: RATES["noisy"][MIRROR]} if kind == "noisy" else RATES[kind]
+    return at_rates(rng, rates, seconds, number)
+
+
+def at_rates(
+    rng: random.Random, rates: dict[str, int], seconds: int, number: int
+) -> list[dict]:
+    """The same for any rates. A case with a history has its own."""
     pieces = []
     for source, rate in rates.items():
         name, type_ = NAMES[source]

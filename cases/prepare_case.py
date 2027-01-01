@@ -7,6 +7,14 @@ A case.json holds:
              "start-version" is not one of them: see versions.json below
     answer   the cause, the accepted outcome (repair, escalate or none) and the repair
 
+Beside these, an official or hostile case has:
+    history      its dates, and the days before the attempt: see history.py. Then the
+                 fault has options of its own, which only history.py reads
+    claims       what the text says about the sensor: see tests/histories/check.py
+    misleading   whether the text leaves out what would point to the cause
+    hostile      only a hostile case: where the text is, what it asks for, and the check
+                 of the acceptance suite that finds it
+
 Beside it, proof.json says which lines or readings prove the cause: a list of proofs.
 One of them is enough, and it needs all of its items. An item is a line with this ID and
 this text, both as regular expressions.
@@ -16,7 +24,9 @@ this text, both as regular expressions.
     OUT/arrivals/arrivals.jsonl  what arrives later: one batch of pieces per line
     OUT/after.jsonl              what goes on arriving after the attempt, the same way
     OUT/originals/               never shown to the sensor
-    OUT/fault.txt                the options of plant_fault.py, one per line
+    OUT/fault.txt                the options of plant_fault.py, one per line. Not with a
+                                 history
+    OUT/clock.txt                only with a history: when the case clock starts
     OUT/versions.json            only with a "start-version": the program that the
                                  sensor has before it starts and gets its first file
 """
@@ -24,10 +34,15 @@ this text, both as regular expressions.
 import argparse
 import json
 import random
+from datetime import datetime, timedelta
 from pathlib import Path
 
+import case_clock
+import history
 from generate_traffic import SOURCES, generate, make_csv, make_text, split
-from heavy_traffic import MIRROR, MORE_SOURCES, heavy, mix
+from heavy_traffic import MIRROR, MORE_SOURCES, at_rates, heavy, mix
+from history import program
+from ordinary_files import File, Files
 
 # One for each allowed call: 15 checks, 3 repairs and 3 runbook searches.
 BATCHES = 21
@@ -89,13 +104,89 @@ def fault_options(case: dict) -> list[str]:
     return [text for name, value in options.items() for text in (f"--{name}", value)]
 
 
-def program(version: str) -> dict:
-    """As the sensor keeps it, for one that never had another version."""
-    installed = [{"version": version, "skipped_checks": []}]
-    return {"installed": installed, "running": version}
-
-
 def prepare(case: dict, out: Path) -> None:
+    if "history" in case:
+        prepare_history(case, out)
+    else:
+        prepare_short(case, out)
+    if version := case["fault"].get("start-version"):
+        text = json.dumps(program(version))
+        (out / "versions.json").write_text(text, encoding="utf-8")
+
+
+def prepare_history(case: dict, out: Path) -> None:
+    """Both sensors start with files of their own, on the day that the case says."""
+    the_plan = history.Plan(case)
+    steps = the_plan.steps()
+    others = Files(case["seed"] + OTHER_SENSOR).starting(None)
+    known = history.sources(case)
+    end = max(
+        _write_starting(case, the_plan.starting, known, out),
+        _write_starting(case, others, SOURCES, out / "sensor-02"),
+    )
+    (out / "clock.txt").write_text(end.isoformat(), encoding="utf-8")
+
+    # After all files of the days before, so every name is new.
+    batches = [
+        [p for file in the_plan.files.batch(number) for p in file.pieces()]
+        for number in range(1, BATCHES + 1)
+    ]
+    first = history.first_batch(case)
+    goes_on = case["fault"].get("goes-on")
+    rates = goes_on or case["history"].get("goes-on")
+    if rates:
+        batches = with_rates(case, rates, batches, first)
+    (out / "arrivals").mkdir(parents=True, exist_ok=True)
+    _write_batches(out / "arrivals" / "arrivals.jsonl", batches)
+    after = [[] for _ in range(AFTER)]
+    if goes_on:  # A busy time ends by itself. A fault does not.
+        after = with_rates(case, goes_on, after, first + BATCHES)
+    _write_batches(out / "after.jsonl", after)
+    text = "".join(f"{step}\n" for step in steps)
+    (out / "plan.txt").write_text(text, encoding="utf-8")
+
+
+def with_rates(
+    case: dict, rates: dict[str, int], batches: list[list[dict]], first: int
+) -> list[list[dict]]:
+    rng = random.Random(f"{case['seed']} goes on {first}")
+    return [
+        mix(
+            rng,
+            at_rates(rng, rates, HEAVY_SECONDS, number)
+            + [{"second": n, **piece} for n, piece in enumerate(batch)],
+        )
+        for number, batch in enumerate(batches, start=first)
+    ]
+
+
+def _write_starting(
+    case: dict, files: list[File], known: dict[str, dict], out: Path
+) -> datetime:
+    """Mixed and out of order, and some pieces come twice. Returns a time after it."""
+    rng = random.Random(f"{case['seed']} starting {len(files)}")
+    (out / "originals").mkdir(parents=True, exist_ok=True)
+    for file in files:
+        (out / "originals" / file.name).write_bytes(file.data)
+    pieces = [piece for file in files for piece in file.pieces()]
+    rng.shuffle(pieces)
+    for _ in range(rng.randint(0, 5)):
+        position = rng.randrange(len(pieces))
+        pieces.insert(rng.randint(position + 1, len(pieces)), pieces[position])
+    start, a_second = history.when(case["history"]["start"]), rng.randint(1, 3)
+    (out / "traffic").mkdir(parents=True, exist_ok=True)
+    lines = []
+    for number, piece in enumerate(pieces):
+        time = start + timedelta(seconds=number // a_second)
+        lines.append(json.dumps({"time": case_clock.text(time), **piece}) + "\n")
+    (out / "traffic" / "traffic.jsonl").write_text("".join(lines), encoding="utf-8")
+    text = json.dumps(known, indent=2) + "\n"
+    (out / "traffic" / "sources.json").write_text(text, encoding="utf-8")
+    return time + timedelta(seconds=rng.randint(20, 90))
+
+
+def prepare_short(case: dict, out: Path) -> None:
+    """A case without a history: the practice cases, and those that prove the judge."""
     generate(case["seed"], out)
     generate(case["seed"] + OTHER_SENSOR, out / "sensor-02")
     if (noisy := case["fault"].get("noisy-source")) in MORE_SOURCES:
@@ -109,9 +200,6 @@ def prepare(case: dict, out: Path) -> None:
     _write_batches(out / "after.jsonl", after)
     options = "".join(f"{option}\n" for option in fault_options(case))
     (out / "fault.txt").write_text(options, encoding="utf-8")
-    if version := case["fault"].get("start-version"):
-        text = json.dumps(program(version))
-        (out / "versions.json").write_text(text, encoding="utf-8")
 
 
 def _write_batches(file: Path, batches: list[list[dict]]) -> None:

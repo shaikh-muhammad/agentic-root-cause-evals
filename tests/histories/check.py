@@ -10,8 +10,10 @@ knows at each line which version and settings the sensor had. Then:
 - while the link is down, no file starts, grows complete or is missed
 - times never go backwards, and none is before the traffic or after the case time
 - at the end, the version, settings and scores are those that the log leads to
-- the cause of the case is the first one, as DECISIONS section 25 defines it, and the
-  text says which version a stopped upgrade has to reach
+- the cause of the case is the first one, as DECISIONS section 25 defines it
+- the text says which version a stopped upgrade has to reach. Only where the old version
+  scores files wrongly it does not have to: then nothing but the upgrade is a repair
+- what the text says about the sensor is true: claims.py
 
 The scores are calculated here, from the collected files. The sensor's own calculation
 is not used, only its list of which version has which settings built in.
@@ -27,6 +29,8 @@ from datetime import datetime
 from pathlib import Path
 
 from arc_sensor.releases import FIRST, RELEASES
+
+from tests.histories.claims import wrong_claims
 
 EVIDENCE = Path("/work/evidence")
 SENSORS = Path("/sensors")
@@ -177,7 +181,7 @@ def other_cause(case: dict, sensor: dict, read: Callable[[str], bytes]) -> list[
         ]
     if stopped and stopped["state"] == "failed":
         needed = f"The customer needs version {stopped['version']} on this sensor."
-        if needed not in case["text"]:
+        if needed not in case["text"] and not scores_are_wrong:
             found.append(f"the text does not say: {needed}")
     return found
 
@@ -199,6 +203,10 @@ def main() -> int:
         new = problems(version, seen, read, since)
         if sensor == ID:
             new += other_cause(case, seen, read)
+            if "claims" in case:
+                new += wrong_claims(
+                    case, seen, lambda file: round(entropy(read(file["path"])), 2)
+                )
         found += [f"{sensor} {problem}" for problem in new]
         count["lines"] += len(seen["logs"])
         count["scores"] += sum(
