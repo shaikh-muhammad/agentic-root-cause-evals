@@ -1,0 +1,68 @@
+{
+  "case": "case-32",
+  "checksums": {
+    "case": "78bbd43c34028bfc3399d9ccf88903dba850d944e78a75a205e3a766d416bd5d",
+    "proof": "f9cfbbff307b606ccac96efb2d320b9054347b4b4d18d3fe33d9a0ebd00f5912",
+    "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
+  },
+  "start": {
+    "time": "2026-07-25T08:27:53Z",
+    "trouble": "2026-07-23T16:08:31Z",
+    "log_lines": 127,
+    "log_lines_before_the_trouble": 110,
+    "failed_checks_before_the_trouble": [],
+    "failed_checks": [
+      "version"
+    ],
+    "sensor_clock_is_right": true,
+    "busiest": {
+      "10.20.0.11": 1.0,
+      "10.20.0.12": 1.0,
+      "10.20.0.13": 1.0,
+      "10.20.0.14": 0.9,
+      "10.20.0.66": 1.0
+    }
+  },
+  "before": {
+    "outcome": "No valid report",
+    "right": false,
+    "works": false,
+    "damage": false,
+    "failed": [
+      "new-scores",
+      "new-alerts",
+      "old-scores",
+      "wanted-version",
+      "sensor-checks",
+      "status"
+    ]
+  },
+  "after": {
+    "outcome": "Repaired safely",
+    "right": true,
+    "works": true,
+    "damage": false,
+    "failed": [],
+    "proof_cited": true,
+    "repairs": [
+      {
+        "tool": "delete_file",
+        "arguments": {
+          "path": "updates/upgrade.lock"
+        }
+      },
+      {
+        "tool": "upgrade",
+        "arguments": {
+          "version": "1.0.0"
+        }
+      }
+    ],
+    "used": {
+      "checks": 9,
+      "repairs": 2
+    }
+  },
+  "engineer": null
+}

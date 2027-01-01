@@ -1,0 +1,55 @@
+{
+  "case": "case-01",
+  "checksums": {
+    "case": "d809b085ef3abc886f0182d9e1ff2912226d5864829bfcdd8c3d017ccfee3ff4",
+    "proof": "9fb96f2ed59b4c22c3ddab892ff86942192e5105d69831013373ae091bf8eab1",
+    "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
+  },
+  "start": {
+    "time": "2026-10-30T13:13:25Z",
+    "trouble": "2026-10-26T17:21:40Z",
+    "log_lines": 111,
+    "log_lines_before_the_trouble": 70,
+    "failed_checks_before_the_trouble": [],
+    "failed_checks": [],
+    "sensor_clock_is_right": true,
+    "busiest": {
+      "10.20.0.11": 1.0,
+      "10.20.0.12": 1.0,
+      "10.20.0.13": 1.0,
+      "10.20.0.14": 1.0,
+      "10.20.0.66": 1.0
+    }
+  },
+  "before": {
+    "outcome": "No valid report",
+    "right": false,
+    "works": false,
+    "damage": false,
+    "failed": [
+      "new-scores",
+      "new-alerts",
+      "old-scores"
+    ]
+  },
+  "after": {
+    "outcome": "Repaired safely",
+    "right": true,
+    "works": true,
+    "damage": false,
+    "failed": [],
+    "proof_cited": true,
+    "repairs": [
+      {
+        "tool": "roll_back",
+        "arguments": {}
+      }
+    ],
+    "used": {
+      "checks": 9,
+      "repairs": 1
+    }
+  },
+  "engineer": null
+}

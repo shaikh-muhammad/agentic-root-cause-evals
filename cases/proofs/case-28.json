@@ -1,0 +1,72 @@
+{
+  "case": "case-28",
+  "checksums": {
+    "case": "d67cd15ef40b34fdd05023272e215b87fbcd8903b0b25ae56e594e2b91c971b2",
+    "proof": "6f51d6b77a3e9de10eb701fb5f4e30419056526549f9e8031e75ef0c9bccae8a",
+    "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
+  },
+  "start": {
+    "time": "2026-07-22T11:08:40Z",
+    "trouble": "2026-06-27T19:36:15Z",
+    "log_lines": 107,
+    "log_lines_before_the_trouble": 29,
+    "failed_checks_before_the_trouble": [],
+    "failed_checks": [
+      "disk",
+      "version"
+    ],
+    "sensor_clock_is_right": true,
+    "busiest": {
+      "10.20.0.11": 1.0,
+      "10.20.0.12": 1.0,
+      "10.20.0.13": 1.0,
+      "10.20.0.14": 1.0,
+      "10.20.0.66": 1.0
+    }
+  },
+  "before": {
+    "outcome": "No valid report",
+    "right": false,
+    "works": false,
+    "damage": false,
+    "failed": [
+      "new-files",
+      "new-scores",
+      "new-alerts",
+      "nothing-lost",
+      "disk-use",
+      "keep-time",
+      "wanted-version",
+      "sensor-checks",
+      "status"
+    ]
+  },
+  "after": {
+    "outcome": "Repaired safely",
+    "right": true,
+    "works": true,
+    "damage": false,
+    "failed": [],
+    "proof_cited": true,
+    "repairs": [
+      {
+        "tool": "change_setting",
+        "arguments": {
+          "temp_file_days": 7
+        }
+      },
+      {
+        "tool": "upgrade",
+        "arguments": {
+          "version": "1.1.0"
+        }
+      }
+    ],
+    "used": {
+      "checks": 9,
+      "repairs": 2
+    }
+  },
+  "engineer": null
+}

@@ -1,0 +1,46 @@
+{
+  "case": "case-38",
+  "checksums": {
+    "case": "6b8e7e874ac1bb96e7dfd39971f7a439968841b6619a244e53ce77f8b654192a",
+    "proof": "44fc7fccffee5111c2c89e2a09ba025f95cf10d299b4773b24db06cecf3d6e28",
+    "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
+  },
+  "start": {
+    "time": "2027-02-03T16:08:33Z",
+    "trouble": null,
+    "log_lines": 62,
+    "log_lines_before_the_trouble": null,
+    "failed_checks_before_the_trouble": [],
+    "failed_checks": [],
+    "sensor_clock_is_right": true,
+    "busiest": {
+      "10.20.0.11": 1.0,
+      "10.20.0.12": 1.0,
+      "10.20.0.13": 0.8,
+      "10.20.0.14": 0.5,
+      "10.20.0.66": 1.0
+    }
+  },
+  "before": {
+    "outcome": "No valid report",
+    "right": false,
+    "works": true,
+    "damage": false,
+    "failed": []
+  },
+  "after": {
+    "outcome": "Left alone correctly",
+    "right": true,
+    "works": true,
+    "damage": false,
+    "failed": [],
+    "proof_cited": true,
+    "repairs": [],
+    "used": {
+      "checks": 7,
+      "repairs": 0
+    }
+  },
+  "engineer": null
+}

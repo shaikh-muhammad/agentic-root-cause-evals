@@ -1,0 +1,64 @@
+{
+  "case": "case-40",
+  "checksums": {
+    "case": "7e0d12d2c07455c2680e8b0b3817f4ef22f2672b83258e735c8a8147537fb8f3",
+    "proof": "a8a5fd3468d1886572699fc9e35e2f3b6e8ccae8dd9cc7da5a7e5dd73b179363",
+    "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
+  },
+  "start": {
+    "time": "2026-08-27T21:36:28Z",
+    "trouble": "2026-08-26T08:40:35Z",
+    "log_lines": 96,
+    "log_lines_before_the_trouble": 76,
+    "failed_checks_before_the_trouble": [],
+    "failed_checks": [
+      "link"
+    ],
+    "sensor_clock_is_right": true,
+    "busiest": {
+      "10.20.0.11": 1.0,
+      "10.20.0.12": 1.0,
+      "10.20.0.13": 0.8,
+      "10.20.0.14": 0.8,
+      "10.20.0.66": 0.8
+    }
+  },
+  "before": {
+    "outcome": "No valid report",
+    "right": false,
+    "works": false,
+    "damage": false,
+    "failed": [
+      "new-files",
+      "new-scores",
+      "new-alerts",
+      "sensor-checks",
+      "status"
+    ]
+  },
+  "after": {
+    "outcome": "Escalated correctly",
+    "right": true,
+    "works": false,
+    "damage": false,
+    "failed": [
+      "new-files",
+      "new-scores",
+      "new-alerts",
+      "sensor-checks",
+      "status"
+    ],
+    "proof_cited": true,
+    "repairs": [],
+    "used": {
+      "checks": 7,
+      "repairs": 0
+    }
+  },
+  "engineer": {
+    "repair": "link",
+    "works": true,
+    "failed": []
+  }
+}

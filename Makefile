@@ -28,7 +28,7 @@ require-images = @for name in $(1); do \
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
 	test-smoke test-security test-recovery test-performance test-look look-pictures \
-	test-evidence test-report test-flaky test-histories test-replay test-map test check break \
+	test-evidence test-report test-flaky test-histories prove-cases test-replay test-map test check break \
 	build-images test-image attempt-images \
 	record-practice rehearse replay baseline accept test-grader
 
@@ -185,6 +185,11 @@ test-grader: attempt-images | evidence
 # and settings in it really give. ONLY="practice-05" checks only these.
 test-histories: attempt-images | evidence
 	@./scripts/test-histories.sh $(ONLY)
+
+# Proves each official and hostile case without AI: it is broken at the start, and its
+# accepted answer repairs it. Writes cases/proofs/. ONLY="case-07" proves only these.
+prove-cases: attempt-images test-image | evidence
+	@JOBS="$(JOBS)" ./scripts/prove-cases.sh $(ONLY)
 
 # Repeats every saved practice attempt on fresh sensors, JOBS at the same time, without AI.
 # It fails if a call or a grade differs. Those made with other tools are listed as skipped.
