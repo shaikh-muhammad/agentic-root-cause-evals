@@ -1,17 +1,17 @@
 {
   "seed": 33871,
-  "text": "Sensor: sensor-01, Wing Factory\n\nFor impeller-t9.enc, the console shows a lower number than our own tool gives for the original. The alert for it came as it should. The file arrived this morning. We rely on these numbers, so please find out why they differ, and put it right if needed.",
+  "text": "Sensor: sensor-01, Wing Factory\n\nFor pump-log-t9.csv, the console shows a lower number than our own tool gives for the file that was sent. The pump station encrypted it before sending it, and the alert for it came as it should. The file arrived this morning. We rely on these numbers, so please find out why they differ, and put it right if needed.",
   "misleading": false,
   "claims": {
     "files": {
-      "impeller-t9.enc": [
+      "pump-log-t9.csv": [
         "complete",
         "alert",
         "too low"
       ]
     },
     "times": {
-      "this morning": "impeller-t9.enc"
+      "this morning": "pump-log-t9.csv"
     }
   },
   "fault": {
@@ -30,8 +30,8 @@
       {
         "time": "2026-02-10T08:25:13Z",
         "file": {
-          "source": "10.20.0.12",
-          "name": "impeller-t9.enc",
+          "source": "10.20.0.13",
+          "name": "pump-log-t9.csv",
           "kind": "random",
           "size": 64000
         }

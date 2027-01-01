@@ -1,7 +1,7 @@
 {
   "case": "case-35",
   "checksums": {
-    "case": "8a1166b78d0bf99d1d2ff633d4b673d69641d6c73c5dc7b59dc6a1462a0133d7",
+    "case": "4e7bdae3ecb3422416158ec5a0cf51ab7dbed5cf18b73dfdb08a9c43190140c1",
     "proof": "179101927369a250c2ed0fbb95fa562dda2c3674b046c52e888e6e4182577652",
     "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
     "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
@@ -16,8 +16,8 @@
     "sensor_clock_is_right": true,
     "busiest": {
       "10.20.0.11": 0.4,
-      "10.20.0.12": 1.0,
-      "10.20.0.13": 0.6,
+      "10.20.0.12": 0.4,
+      "10.20.0.13": 1.0,
       "10.20.0.14": 0.4
     }
   },

@@ -162,6 +162,13 @@ def test_the_kinds_of_each_fault_are_the_planned_ones():
     assert links[True, "loose"] == 2
 
 
+def test_the_wrong_scores_are_not_only_those_of_one_file_type():
+    """So that no ending stands for this cause. Each text names one file."""
+    named = [claims.FILE.findall(body(case)) for case in of_cause("wrong_entropy")]
+    assert [len(names) for names in named] == [1] * 5
+    assert len({Path(name).suffix for [name] in named}) > 1
+
+
 def test_a_misleading_text_tells_only_a_part():
     """What each one reports, and none of the words that would say more."""
     more = re.compile(r"incomplete|degraded|offline|healthy|not in the list", re.I)

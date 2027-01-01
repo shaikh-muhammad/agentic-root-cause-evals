@@ -1,7 +1,7 @@
 {
   "case": "case-24",
   "checksums": {
-    "case": "6feae3599c7abe7d87210e3d3e71cbbe5743a7370887be4b7e94d5b5e3a03e49",
+    "case": "8e99794ca701ce602390dc2376806957058e4ee2ffa2310ec683debab18b385b",
     "proof": "163c57da6d4e617e3ba717542509c8d72b05355d587a472052c8e9261b6c77a2",
     "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
     "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
@@ -9,7 +9,7 @@
   "start": {
     "time": "2027-03-02T06:19:34Z",
     "trouble": "2027-02-28T13:52:43Z",
-    "log_lines": 67,
+    "log_lines": 69,
     "log_lines_before_the_trouble": 59,
     "failed_checks_before_the_trouble": [],
     "failed_checks": [
@@ -19,9 +19,9 @@
     "busiest": {
       "10.20.0.11": 0.3,
       "10.20.0.12": 1.0,
-      "10.20.0.13": 0.8,
+      "10.20.0.13": 0.4,
       "10.20.0.14": 0.5,
-      "10.20.0.66": 0.8
+      "10.20.0.66": 1.0
     }
   },
   "before": {

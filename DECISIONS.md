@@ -298,3 +298,10 @@ cases-v1, because the agent does not change before that:
 - The report gives each cause its meaning from section 25, in one line.
 - roll_back says "undo an upgrade that stopped". upgrade says that it can also finish one
   that stopped.
+
+### 27. What makes a case misleading
+
+- A case is misleading if all that the customer reports is a symptom that usually belongs
+  to another fault.
+- A plain text also has at least one sign that fits the real cause, or the fault's own
+  usual symptom.

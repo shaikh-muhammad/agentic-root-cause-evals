@@ -1,17 +1,17 @@
 {
   "seed": 21786,
-  "text": "Sensor: sensor-01, Wing Factory\n\nAs far as anybody here remembers, this sensor has never warned us about an encrypted file. impeller-hub-3.enc came in yesterday, and there is no alert for it either. Should there not be one? Please look into it and repair it if you can.",
+  "text": "Sensor: sensor-01, Wing Factory\n\nAs far as anybody here remembers, this sensor has never warned us about an encrypted file. spin-run-hub-3.dat came in yesterday. The rotor rig encrypted it before sending it, and there is no alert for it either. Should there not be one? Please look into it and repair it if you can.",
   "misleading": false,
   "claims": {
     "files": {
-      "impeller-hub-3.enc": [
+      "spin-run-hub-3.dat": [
         "complete",
         "no alert",
         "too low"
       ]
     },
     "times": {
-      "yesterday": "impeller-hub-3.enc"
+      "yesterday": "spin-run-hub-3.dat"
     }
   },
   "fault": {
@@ -42,8 +42,8 @@
       {
         "time": "2026-10-01T10:44:49Z",
         "file": {
-          "source": "10.20.0.12",
-          "name": "impeller-hub-3.enc",
+          "source": "10.20.0.14",
+          "name": "spin-run-hub-3.dat",
           "kind": "random",
           "size": 132000
         }
