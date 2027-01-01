@@ -289,3 +289,12 @@ instead: they plant each fault and check the console. Nobody repeated it by hand
 What follows for the judge: when a full disk or an expired certificate stopped an upgrade,
 the repair also has to end in the version that the customer asked for, as in section 23.
 `make test-histories` checks the cause of every case against its sensor.
+
+### 26. Two changes to the agent's words, decided before the official cases
+
+Decided from practice only, before any official case existed. To be applied after the tag
+cases-v1, because the agent does not change before that:
+
+- The report gives each cause its meaning from section 25, in one line.
+- roll_back says "undo an upgrade that stopped". upgrade says that it can also finish one
+  that stopped.
