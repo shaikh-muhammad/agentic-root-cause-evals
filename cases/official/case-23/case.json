@@ -1,0 +1,47 @@
+{
+  "seed": 54169,
+  "text": "Sensor: sensor-01, Wing Factory\n\nflow-log-line-2.csv is marked incomplete and has no score. It came in yesterday. The person who sent it says that the original is fine. Please look into it, and put it right.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "flow-log-line-2.csv": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "yesterday": "flow-log-line-2.csv"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2027-03-22T09:28:00Z",
+    "now": "2027-04-02T18:57:13Z",
+    "starting-gap": false,
+    "changes": [
+      {
+        "time": "2027-03-26T16:24:57Z",
+        "settings": {
+          "temp_file_days": 6
+        }
+      },
+      {
+        "time": "2027-04-01T14:09:34Z",
+        "file": {
+          "source": "10.20.0.13",
+          "name": "flow-log-line-2.csv",
+          "kind": "table",
+          "size": 15000,
+          "lost": 3,
+          "piece-size": 2048
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

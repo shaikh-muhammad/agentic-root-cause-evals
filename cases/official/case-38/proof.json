@@ -1,0 +1,24 @@
+[
+  [
+    {
+      "id": "health\\.disk",
+      "text": "^ok: "
+    },
+    {
+      "id": "health\\.dropped_traffic",
+      "text": "^ok: "
+    },
+    {
+      "id": "health\\.version",
+      "text": "^ok: "
+    },
+    {
+      "id": "health\\.certificate",
+      "text": "^ok: "
+    },
+    {
+      "id": "health\\.link",
+      "text": "^ok: "
+    }
+  ]
+]

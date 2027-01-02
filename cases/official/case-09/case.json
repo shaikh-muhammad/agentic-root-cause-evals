@@ -1,0 +1,45 @@
+{
+  "seed": 29984,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console lists this sensor as offline since last night. housing-notes-c3.txt, sent this morning, is not in the list, and nothing else has come in either. Can you find out what is wrong and fix it?",
+  "misleading": false,
+  "claims": {
+    "status": "offline",
+    "files": {
+      "housing-notes-c3.txt": [
+        "absent"
+      ]
+    },
+    "times": {
+      "since last night": "the link went down",
+      "this morning": "housing-notes-c3.txt"
+    }
+  },
+  "fault": {
+    "fault": "connection",
+    "link": "down"
+  },
+  "history": {
+    "start": "2026-12-29T09:40:00Z",
+    "trouble": "2027-01-05T23:05:48Z",
+    "now": "2027-01-06T09:37:11Z",
+    "changes": [
+      {
+        "time": "2027-01-02T13:26:03Z",
+        "restart": "analysis"
+      },
+      {
+        "time": "2027-01-06T07:58:20Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "housing-notes-c3.txt",
+          "kind": "text"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

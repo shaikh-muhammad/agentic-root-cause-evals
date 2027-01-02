@@ -1,0 +1,44 @@
+{
+  "seed": 16073,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThis morning the sensor raised an alert about nozzle-a11.enc. The design office says that it is one of its normal encrypted drawings, and asks if something is wrong with the sensor. Please look into it, and put it right if needed.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "nozzle-a11.enc": [
+        "complete",
+        "alert",
+        "right"
+      ]
+    },
+    "times": {
+      "This morning": "nozzle-a11.enc"
+    }
+  },
+  "fault": {
+    "fault": "none"
+  },
+  "history": {
+    "start": "2026-05-12T03:26:00Z",
+    "now": "2026-05-21T10:47:19Z",
+    "changes": [
+      {
+        "time": "2026-05-15T12:39:55Z",
+        "renew": true
+      },
+      {
+        "time": "2026-05-21T07:29:43Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "nozzle-a11.enc",
+          "kind": "random",
+          "size": 97000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "no_fault",
+    "outcome": "none",
+    "repair": null
+  }
+}

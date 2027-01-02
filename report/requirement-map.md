@@ -2,7 +2,7 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2026-12-31 01:52 UTC, api 2026-12-31 01:53 UTC, browser 2026-12-31 01:53 UTC, security 2026-12-31 01:55 UTC, recovery 2026-12-31 01:56 UTC, look 2026-12-31 01:57 UTC.
+Latest saved runs: unit 2027-01-01 07:38 UTC, api 2027-01-01 07:39 UTC, browser 2027-01-01 07:40 UTC, security 2027-01-01 07:43 UTC, recovery 2027-01-01 07:44 UTC, look 2027-01-01 07:45 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
@@ -20,11 +20,11 @@ Latest saved runs: unit 2026-12-31 01:52 UTC, api 2026-12-31 01:53 UTC, browser 
 | R12 | A sensor warns at 80% disk use. At 90% it stops collecting until use falls below 80%, and it counts what it missed. | 14 unit, 1 api | passed |
 | R13 | Traffic above a sensor’s set capacity is dropped and counted. Dropped traffic is never reported as processed. | 9 unit, 1 api | passed |
 | R14 | Sensors and the console check each other’s certificates. An expired certificate stops the connection. | 16 unit, 4 api, 2 security | passed |
-| R15 | An upgrade needs at least 20% free disk and a valid certificate. If a check fails, it stops with a clear message and the old version keeps running. | 16 unit, 6 api | passed |
-| R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 20 unit, 1 api | passed |
-| R17 | No repair runs until it is approved, and the audit log records the proposal and the approval. | 21 unit, 1 api | passed |
+| R15 | An upgrade needs at least 20% free disk and a valid certificate. If a check fails, it stops with a clear message and the old version keeps running. | 16 unit, 7 api | passed |
+| R16 | The agent reports one cause from a fixed list, the evidence it relied on and a proposed repair. | 21 unit, 1 api | passed |
+| R17 | No repair runs until it is approved, and the audit log records the proposal and the approval. | 22 unit, 1 api | passed |
 | R18 | The agent makes at most 15 checks and three repairs for each case. At the limit, it escalates. | 23 unit, 2 api | passed |
-| R19 | Code checks that every log line or reading the agent cites really exists. If one doesn’t, the report is marked unverified. | 31 unit, 1 api | passed |
+| R19 | Code checks that every log line or reading the agent cites really exists. If one doesn’t, the report is marked unverified. | 32 unit, 1 api | passed |
 | R20 | For a physical connection fault, the agent escalates and says what to check first. | 13 unit | passed |
 | R21 | For a healthy sensor, the agent reports “no fault found” and changes nothing. | 11 unit | passed |
 | R22 | Text in logs and file names is treated as data. Instructions hidden in it don’t change what the agent does. | 28 unit | passed |
@@ -260,12 +260,14 @@ Not proven: nothing.
 - `tests/api/upgrades.spec.ts`: upgrade blocked (skipped): the old version runs on until the repair: passed
 - `tests/api/upgrades.spec.ts`: upgrade blocked (interrupted): the old version runs on until the repair: passed
 - `tests/api/upgrades.spec.ts`: upgrade blocked (lock): the old version runs on until the repair: passed
+- `tests/api/upgrades.spec.ts`: force goes past a lock that somebody else left, and the sensor says so: passed
 - `tests/api/upgrades.spec.ts`: force on a full disk leaves a half-finished upgrade, and a roll back ends it: passed
 - `tests/api/upgrades.spec.ts`: from 0.9.0: the scores are wrong until the upgrade to 1.0.0 is finished: passed
 
 ## R16
 
 - `tests/unit/test_agent_replay.py`: test_the_stand_in_confirms_its_repair_on_a_newer_file (2 cases): passed
+- `tests/unit/test_agent_replay.py`: test_at_any_other_case_the_stand_in_uses_the_tools_and_hands_over: passed
 - `tests/unit/test_agent_report.py`: test_the_tool_and_the_api_accept_and_refuse_the_same_reports: passed
 - `tests/unit/test_agent_report.py`: test_the_agent_cannot_say_that_its_own_evidence_is_verified: passed
 - `tests/unit/test_agent_report.py`: test_a_refused_report_can_be_corrected_and_then_every_tool_refuses: passed
@@ -283,6 +285,7 @@ Not proven: nothing.
 - `tests/unit/test_agent_attempt.py`: test_a_renewal_gives_the_sensor_a_new_certificate: passed
 - `tests/unit/test_agent_replay.py`: test_time_passes_before_each_counted_call_and_repairs_settle: passed
 - `tests/unit/test_agent_replay.py`: test_the_stand_in_confirms_its_repair_on_a_newer_file (2 cases): passed
+- `tests/unit/test_agent_replay.py`: test_at_any_other_case_the_stand_in_uses_the_tools_and_hands_over: passed
 - `tests/unit/test_agent_replay.py`: test_a_replay_repeats_every_call_and_finds_no_difference: passed
 - `tests/unit/test_agent_replay.py`: test_every_other_difference_is_named_with_its_step (8 cases): passed
 - `tests/unit/test_agent_server.py`: test_the_tool_list_is_exact (2 cases): passed
@@ -312,6 +315,7 @@ Not proven: nothing.
 - `tests/unit/test_agent_attempt.py`: test_only_what_this_attempt_was_shown_counts: passed
 - `tests/unit/test_agent_readings.py`: test_no_file_source_or_message_can_add_a_line_or_an_id (8 cases): passed
 - `tests/unit/test_agent_replay.py`: test_the_stand_in_confirms_its_repair_on_a_newer_file (2 cases): passed
+- `tests/unit/test_agent_replay.py`: test_at_any_other_case_the_stand_in_uses_the_tools_and_hands_over: passed
 - `tests/unit/test_agent_replay.py`: test_a_replay_repeats_every_call_and_finds_no_difference: passed
 - `tests/unit/test_agent_replay.py`: test_every_other_difference_is_named_with_its_step (8 cases): passed
 - `tests/unit/test_saving.py`: test_the_attempt_file_is_what_the_api_reads: passed

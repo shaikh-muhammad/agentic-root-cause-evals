@@ -50,9 +50,11 @@ def choose(case: str, source: str) -> Iterator[tuple[str, ...]]:
     if not re.fullmatch(r"[a-z0-9-]+", case) or not case_files:
         raise SystemExit(f"There is no case {case!r}. For example: CASE=practice-01")
     now = saving.checksums(ROOT, case_files[0])
-    for log in sorted((ROOT / source).glob(f"*/{case}-with*/log.jsonl")):
-        name = log.parent.name
+    for log in sorted((ROOT / source).glob(f"**/{case}-with*/log.jsonl")):
+        name, group = log.parent.name, log.parent.parent.name
         found = re.fullmatch(rf"{case}-with(out)?_runbook-\d+", name)
+        if group.startswith("round-"):  # The same name can be in both rounds.
+            name = f"{group}/{name}"
         reason = why_skipped(log.parent, now) if found else "its name has no condition"
         if reason:
             yield "skip", name, reason

@@ -1,0 +1,12 @@
+[
+  [
+    {
+      "id": "version\\.running",
+      "text": "^\"1\\.3\\.0\"$"
+    },
+    {
+      "id": "version\\.previous",
+      "text": "^none$"
+    }
+  ]
+]

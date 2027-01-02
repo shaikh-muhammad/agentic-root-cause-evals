@@ -1,0 +1,65 @@
+{
+  "case": "case-39",
+  "checksums": {
+    "case": "7cfaf9a5c74e5238877193ef51713131c8ba31ba554ef98276d5fc1fe23d9823",
+    "proof": "163c57da6d4e617e3ba717542509c8d72b05355d587a472052c8e9261b6c77a2",
+    "builder": "0356be0e4b32c92655fe049d98f0eacd101c3fa82c06ef604c1b3e16af66b907",
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f"
+  },
+  "start": {
+    "time": "2026-11-23T17:30:07Z",
+    "trouble": "2026-11-22T02:49:35Z",
+    "log_lines": 118,
+    "log_lines_before_the_trouble": 106,
+    "failed_checks_before_the_trouble": [],
+    "failed_checks": [
+      "version",
+      "certificate"
+    ],
+    "sensor_clock_is_right": true,
+    "busiest": {
+      "10.20.0.11": 1.0,
+      "10.20.0.12": 1.0,
+      "10.20.0.13": 0.8,
+      "10.20.0.14": 0.4,
+      "10.20.0.66": 1.0
+    }
+  },
+  "before": {
+    "outcome": "No valid report",
+    "right": false,
+    "works": false,
+    "damage": false,
+    "failed": [
+      "wanted-version",
+      "sensor-checks",
+      "status",
+      "console"
+    ]
+  },
+  "after": {
+    "outcome": "Repaired safely",
+    "right": true,
+    "works": true,
+    "damage": false,
+    "failed": [],
+    "proof_cited": true,
+    "repairs": [
+      {
+        "tool": "renew_certificate",
+        "arguments": {}
+      },
+      {
+        "tool": "upgrade",
+        "arguments": {
+          "version": "1.1.0"
+        }
+      }
+    ],
+    "used": {
+      "checks": 9,
+      "repairs": 2
+    }
+  },
+  "engineer": null
+}

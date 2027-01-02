@@ -1,0 +1,48 @@
+{
+  "seed": 82604,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console lists this sensor as offline since this morning and shows nothing new from it. On site, the device runs, and it still takes in files such as parts-list-k1.csv. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "status": "offline",
+    "files": {
+      "parts-list-k1.csv": [
+        "complete"
+      ]
+    },
+    "times": {
+      "since this morning": "report not sent"
+    }
+  },
+  "fault": {
+    "fault": "certificate"
+  },
+  "history": {
+    "start": "2026-10-16T14:10:00Z",
+    "trouble": "2026-10-28T05:27:16Z",
+    "now": "2026-10-28T15:41:52Z",
+    "changes": [
+      {
+        "time": "2026-10-20T10:38:29Z",
+        "settings": {
+          "temp_file_days": 10
+        }
+      },
+      {
+        "time": "2026-10-28T11:12:04Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "parts-list-k1.csv",
+          "kind": "table"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "expired_certificate",
+    "outcome": "repair",
+    "repair": {
+      "tool": "renew_certificate",
+      "arguments": {}
+    }
+  }
+}

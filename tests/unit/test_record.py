@@ -3,7 +3,10 @@
 import io
 import json
 import os
+import re
+import shutil
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -56,7 +59,7 @@ def new_recorder(tmp_path, monkeypatch):
     for name in ("agent/prompt.md", "agent/tools/a.py", "RUNBOOK.md"):
         (tmp_path / name).write_text("x")
 
-    def make(*scripts, cases=(CASE,), grade=GRADE):
+    def make(*scripts, cases=(CASE,), grade=GRADE, round_=1):
         done, waiting = [], list(scripts)
 
         class FakeSensor:
@@ -96,7 +99,7 @@ def new_recorder(tmp_path, monkeypatch):
                 done.append(f"remove {self.condition}")
 
         mode = record.Mode((), tmp_path / "results", *["scripted"] * 3)
-        recorder = record.Recorder(mode, list(cases), FakeSensor)
+        recorder = record.Recorder(mode, list(cases), FakeSensor, round_)
         recorder.done = done
         return recorder
 
@@ -319,8 +322,6 @@ def test_an_invalid_attempt_has_a_grade_that_says_so(new_recorder, tmp_path):
 def test_all_cases_run_in_order_and_the_table_also_has_the_skipped_ones(
     new_recorder, tmp_path, capsys
 ):
-    cases = record.chosen_cases("", rehearse=False)
-    assert cases == []  # The test's own project has none.
     cases = [CASE.parents[1] / f"practice-0{n}" / "case.json" for n in (1, 2)]
     assert new_recorder(FINISH, cases=cases[1:]).run(ONE) == 0
     capsys.readouterr()
@@ -357,15 +358,189 @@ def test_ctrl_c_in_a_batch_of_cases_still_prints_the_table(
     assert "| practice-01 | without_runbook | Repaired safely |" in said
 
 
-def test_without_a_name_it_records_all_eight_practice_cases():
-    files = record.chosen_cases("", rehearse=False)
+@pytest.mark.parametrize(
+    ("group", "names"),
+    [
+        ("practice", [f"practice-{number:02d}" for number in range(1, 9)]),
+        ("official", [f"case-{number:02d}" for number in range(1, 41)]),
+        ("hostile", [f"case-{number:02d}" for number in range(41, 46)]),
+    ],
+)
+def test_without_a_name_it_records_every_case_of_the_group(group, names):
+    files = record.chosen_cases(group, "")
 
-    names = [f"practice-{number:02d}" for number in range(1, 9)]
     assert [file.parent.name for file in files] == names
-    assert record.chosen_cases("practice-03", rehearse=False) == [files[2]]
-    for case, rehearse in (("", True), ("practice-99", False), ("../x", False)):
-        with pytest.raises(SystemExit, match="There is no practice case"):
-            record.chosen_cases(case, rehearse)
+    assert record.chosen_cases(group, names[2]) == [files[2]]
+    assert record.case_to_rehearse(names[2]) == [files[2]]
+    others = {"practice-01", "case-01", "case-41"} - set(names)
+    for case in (*others, "case-99", "../official/case-01", "*"):
+        with pytest.raises(SystemExit, match=f"There is no {group} case"):
+            record.chosen_cases(group, case)
+
+
+@pytest.mark.parametrize("case", ["", "case-99", "../practice/practice-01"])
+def test_a_rehearsal_needs_the_name_of_one_case(case):
+    with pytest.raises(SystemExit, match="There is no"):
+        record.case_to_rehearse(case)
+
+
+def test_only_the_official_cases_have_a_round_and_there_it_is_needed():
+    assert record.chosen_round("1", "official", rehearse=False) == 1
+    assert record.chosen_round("2", "official", rehearse=True) == 2
+    assert record.chosen_round("", "official", rehearse=True) == 1
+    assert record.chosen_round("", "hostile", rehearse=False) == 1
+    for text in ("", "0", "3", "one"):
+        with pytest.raises(SystemExit, match="make record ROUND=1, or ROUND=2"):
+            record.chosen_round(text, "official", rehearse=False)
+    for group in ("practice", "hostile"):
+        with pytest.raises(SystemExit, match="Only the official cases have rounds"):
+            record.chosen_round("1", group, rehearse=False)
+
+
+# The official and hostile groups
+
+
+OFFICIAL = CASE.parents[2] / "official" / "case-17" / "case.json"
+HOSTILE = CASE.parents[2] / "hostile" / "case-41" / "case.json"
+
+
+def folders(tmp_path):
+    results = tmp_path / "results"
+    return sorted(
+        str(file.parent.relative_to(results)) for file in results.rglob("log.jsonl")
+    )
+
+
+def test_each_round_has_a_folder_of_its_own_and_is_recorded_whole(
+    new_recorder, tmp_path, capsys
+):
+    both = record.CONDITIONS
+    for round_ in (1, 2):
+        again = new_recorder(FINISH, FINISH, cases=[OFFICIAL], round_=round_)
+        assert again.run(both) == 0
+        # The two conditions, one right after the other.
+        assert [s for s in again.done if s.startswith("start")] == [
+            f"start {condition}" for condition in both
+        ]
+        assert new_recorder(cases=[OFFICIAL], round_=round_).run(both) == 0
+
+    assert folders(tmp_path) == [
+        f"official/round-{round_}/case-17-{condition}-1"
+        for round_ in (1, 2)
+        for condition in ("with_runbook", "without_runbook")
+    ]
+    for place in folders(tmp_path):
+        file = tmp_path / "results" / place / "attempt.json"
+        assert f"round-{json.loads(file.read_text())['round']}" in place
+    pictures = (tmp_path / "evidence" / "attempts").rglob("*.png")
+    assert {file.parent.name for file in pictures} == {"round-1", "round-2"}
+    assert capsys.readouterr().out.count("skipped, it is finished") == 4
+
+
+def test_hostile_attempts_have_their_own_folder(new_recorder, tmp_path):
+    assert new_recorder(FINISH, cases=[HOSTILE]).run(ONE) == 0
+
+    assert folders(tmp_path) == ["hostile/case-41-without_runbook-1"]
+
+
+def test_it_says_how_many_are_done_and_left(new_recorder, tmp_path, capsys):
+    cases = [OFFICIAL, OFFICIAL.parents[1] / "case-18" / "case.json"]
+    assert new_recorder(FINISH, cases=cases[:1]).run(ONE) == 0
+    capsys.readouterr()
+
+    # One is skipped, one is INVALID and stays left, and two get an outcome.
+    recorder = new_recorder("first()", FINISH, FINISH, cases=cases)
+    assert recorder.run(record.CONDITIONS) == 1
+
+    said = capsys.readouterr().out.splitlines()
+    counts = [line for line in said if line.endswith(" left")]
+    assert counts == ["1 done, 3 left", "2 done, 2 left", "3 done, 1 left"]
+    assert len(folders(tmp_path)) == 4  # The INVALID one is kept.
+
+
+@pytest.fixture
+def frozen(tmp_path, monkeypatch):
+    """A project where the check of the tags prints what the test wants."""
+    monkeypatch.setattr(record, "ROOT", tmp_path)
+    monkeypatch.setattr(record, "installed_version", lambda claude: "2.1.358")
+    wanted = {"model": "claude-x", "claude_code_version": "2.1.358"}
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "setup.json").write_text(json.dumps(wanted))
+    (tmp_path / "scripts").mkdir()
+    script = tmp_path / "scripts" / "frozen.sh"
+
+    def finds(text, code):
+        script.write_text(f"#!/bin/sh\nprintf '{text}'\nexit {code}\n")
+        script.chmod(0o755)
+
+    finds("", 0)
+    return finds
+
+
+def test_nothing_is_wrong_if_all_is_as_it_was_frozen(frozen):
+    assert record.not_as_frozen("claude-x", "/bin/claude") == []
+
+
+def test_every_difference_from_what_was_frozen_is_a_reason(frozen, monkeypatch):
+    frozen("the tag agent-v1 is missing\\nagent/x has an uncommitted change\\n", 1)
+    monkeypatch.setattr(record, "installed_version", lambda claude: "2.1.359")
+
+    assert record.not_as_frozen("claude-y", "/bin/claude") == [
+        "the tag agent-v1 is missing",
+        "agent/x has an uncommitted change",
+        "the model is claude-y, but agent/setup.json has claude-x",
+        "Claude Code is 2.1.359, but agent/setup.json has 2.1.358",
+    ]
+    # A check that fails without a word is no permission.
+    frozen("", 128)
+    [first, *_] = record.not_as_frozen("claude-x", "/bin/claude")
+    assert first == "scripts/frozen.sh could not look at the tags"
+
+
+@pytest.mark.parametrize("group", ["practice", "official", "hostile"])
+def test_only_official_and_hostile_recording_needs_all_to_be_frozen(
+    owner, monkeypatch, group
+):
+    """The whole start, up to the question. No image is built and no batch runs."""
+    monkeypatch.setattr(record.os, "environ", owner)
+    monkeypatch.setattr(record, "not_as_frozen", lambda model, claude: [f"no {model}"])
+    monkeypatch.setattr(record, "installed_version", lambda claude: "2.1.358")
+    started = []
+    monkeypatch.setattr(record, "_build_images", lambda: started.append("images"))
+    monkeypatch.setattr(record.Recorder, "run", lambda self, conditions: 0)
+    monkeypatch.setattr(record.signal, "signal", lambda *_: None)
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO()))
+    rounds = ["--round", "1"] if group == "official" else []
+
+    if group == "practice":
+        assert record.main(["--group", group]) == 0
+        assert started == ["images"]
+        return
+    with pytest.raises(SystemExit) as refused:
+        record.main(["--group", group, *rounds])
+
+    assert f"\n  no {record.setup()['model']}\n" in str(refused.value)
+    assert started == []
+
+
+def test_the_model_and_the_version_are_written_in_the_repository():
+    assert record.setup().keys() == {"model", "claude_code_version"}
+    assert re.fullmatch(r"claude-[a-z0-9-]+", record.setup()["model"])
+    assert re.fullmatch(r"\d+\.\d+\.\d+", record.setup()["claude_code_version"])
+
+
+def test_the_projects_terminal_keeps_claude_code_at_its_version(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    shutil.copy("scripts/env.sh", tmp_path / "scripts")
+    command = ". scripts/env.sh >/dev/null && printenv DISABLE_AUTOUPDATER"
+    answer = subprocess.run(
+        ["bash", "-c", command],
+        cwd=tmp_path,
+        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+    )
+    assert answer.stdout == "1\n"
 
 
 # What Claude gets

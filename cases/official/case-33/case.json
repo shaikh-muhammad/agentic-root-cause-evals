@@ -1,0 +1,61 @@
+{
+  "seed": 50672,
+  "text": "Sensor: sensor-01, Wing Factory\n\nFiles reach this sensor with parts of them not there. pump-log-dock.csv came in incomplete this morning, although the original is fine, and shift-plan-07.txt did too. The console shows the sensor as degraded. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "files": {
+      "pump-log-dock.csv": [
+        "incomplete"
+      ],
+      "shift-plan-07.txt": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "this morning": "pump-log-dock.csv"
+    }
+  },
+  "fault": {
+    "fault": "connection",
+    "link": "loose"
+  },
+  "history": {
+    "start": "2026-06-30T23:40:00Z",
+    "trouble": "2026-07-11T06:12:27Z",
+    "now": "2026-07-11T12:51:36Z",
+    "changes": [
+      {
+        "time": "2026-07-04T08:45:09Z",
+        "settings": {
+          "temp_file_days": 5
+        }
+      },
+      {
+        "time": "2026-07-11T08:33:14Z",
+        "file": {
+          "source": "10.20.0.13",
+          "name": "pump-log-dock.csv",
+          "kind": "table",
+          "size": 9000,
+          "piece-size": 1024
+        }
+      },
+      {
+        "time": "2026-07-11T10:20:55Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "shift-plan-07.txt",
+          "kind": "text",
+          "size": 12000,
+          "piece-size": 1024
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

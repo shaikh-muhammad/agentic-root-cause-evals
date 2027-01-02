@@ -1,0 +1,14 @@
+[
+  [
+    {
+      "id": "health\\.link",
+      "text": "^failed: loose, \\d+ pieces lost in total$"
+    }
+  ],
+  [
+    {
+      "id": "log-\\d+",
+      "text": "receive errors on the link, first from "
+    }
+  ]
+]

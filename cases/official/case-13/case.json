@@ -1,0 +1,34 @@
+{
+  "seed": 24053,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console lists this sensor as offline. Please find out why and put it right.",
+  "misleading": true,
+  "claims": {
+    "status": "offline"
+  },
+  "fault": {
+    "fault": "certificate"
+  },
+  "history": {
+    "start": "2027-08-30T12:58:00Z",
+    "trouble": "2027-09-04T09:31:54Z",
+    "now": "2027-09-04T23:12:41Z",
+    "changes": [
+      {
+        "time": "2027-09-02T12:34:18Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.12": 35
+          }
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "expired_certificate",
+    "outcome": "repair",
+    "repair": {
+      "tool": "renew_certificate",
+      "arguments": {}
+    }
+  }
+}

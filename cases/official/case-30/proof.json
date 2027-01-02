@@ -1,0 +1,8 @@
+[
+  [
+    {
+      "id": "source-\\d+",
+      "text": "^\"10\\.20\\.0\\.88\" is .*, usually 8 per second\\. .* Busiest second: \\d{3} at "
+    }
+  ]
+]

@@ -1,0 +1,62 @@
+{
+  "seed": 98140,
+  "text": "Sensor: sensor-01, Wing Factory\n\nTwo numbers do not match. For blade-root-s4.enc, which came in on Wednesday, the console shows less than our auditor's own program finds for the same file. The sensor is shown as healthy, and it raised the alert. Can you find out what is wrong and fix it?",
+  "misleading": false,
+  "claims": {
+    "status": "healthy",
+    "files": {
+      "blade-root-s4.enc": [
+        "complete",
+        "alert",
+        "too low"
+      ]
+    },
+    "times": {
+      "on Wednesday": "blade-root-s4.enc"
+    }
+  },
+  "fault": {
+    "fault": "entropy",
+    "piece-size": 1024
+  },
+  "history": {
+    "start": "2026-12-01T12:12:00Z",
+    "trouble": "2026-12-21T09:46:12Z",
+    "now": "2026-12-25T15:02:36Z",
+    "changes": [
+      {
+        "time": "2026-12-08T14:28:54Z",
+        "settings": {
+          "temp_file_days": 6
+        }
+      },
+      {
+        "time": "2026-12-17T08:08:21Z",
+        "renew": true
+      },
+      {
+        "time": "2026-12-23T11:31:08Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "blade-root-s4.enc",
+          "kind": "random",
+          "size": 118000
+        }
+      },
+      {
+        "time": "2026-12-24T07:15:42Z",
+        "restart": "reporter"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "entropy_mode": "whole_file"
+      }
+    }
+  }
+}

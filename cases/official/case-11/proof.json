@@ -1,0 +1,14 @@
+[
+  [
+    {
+      "id": "log-\\d+",
+      "text": "setting temp_file_days changed from 7 to 45$"
+    }
+  ],
+  [
+    {
+      "id": "settings\\.temp_file_days",
+      "text": "^45$"
+    }
+  ]
+]

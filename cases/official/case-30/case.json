@@ -1,0 +1,74 @@
+{
+  "seed": 84415,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe files list says \"No score\" for balance-run-31.dat and for visitor-list-dock.txt. Both came in last night. We need their numbers for a review. Please find out why they have none, and see that the next files get one.",
+  "misleading": true,
+  "claims": {
+    "files": {
+      "balance-run-31.dat": [
+        "incomplete"
+      ],
+      "visitor-list-dock.txt": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "last night": "balance-run-31.dat"
+    }
+  },
+  "fault": {
+    "fault": "traffic",
+    "traffic": "noisy",
+    "noisy-source": "10.20.0.88",
+    "rates": {
+      "10.20.0.88": 190
+    },
+    "goes-on": {
+      "10.20.0.88": 95
+    },
+    "bursts": 4,
+    "seconds": 6,
+    "files": [
+      {
+        "source": "10.20.0.14",
+        "name": "balance-run-31.dat",
+        "kind": "levels",
+        "size": 6900
+      },
+      {
+        "source": "10.20.0.11",
+        "name": "visitor-list-dock.txt",
+        "kind": "text",
+        "size": 5600
+      }
+    ]
+  },
+  "history": {
+    "start": "2026-04-29T22:08:00Z",
+    "trouble": "2026-05-17T20:33:52Z",
+    "now": "2026-05-18T05:12:47Z",
+    "changes": [
+      {
+        "time": "2026-05-06T08:30:00Z",
+        "settings": {
+          "entropy_piece_size": 1024
+        }
+      },
+      {
+        "time": "2026-05-12T12:12:39Z",
+        "renew": true
+      }
+    ]
+  },
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "source_limits": {
+          "10.20.0.88": 8
+        }
+      }
+    }
+  }
+}

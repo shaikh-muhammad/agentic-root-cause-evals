@@ -1,0 +1,58 @@
+{
+  "seed": 21786,
+  "text": "Sensor: sensor-01, Wing Factory\n\nAs far as anybody here remembers, this sensor has never warned us about an encrypted file. spin-run-hub-3.dat came in yesterday. The rotor rig encrypted it before sending it, and there is no alert for it either. Should there not be one? Please look into it and repair it if you can.",
+  "misleading": false,
+  "claims": {
+    "files": {
+      "spin-run-hub-3.dat": [
+        "complete",
+        "no alert",
+        "too low"
+      ]
+    },
+    "times": {
+      "yesterday": "spin-run-hub-3.dat"
+    }
+  },
+  "fault": {
+    "fault": "entropy",
+    "start-version": "1.3.0",
+    "faulty-version": "1.3.0"
+  },
+  "history": {
+    "start": "2026-09-14T11:55:00Z",
+    "trouble": "2026-09-14T11:55:00Z",
+    "now": "2026-10-02T14:50:18Z",
+    "changes": [
+      {
+        "time": "2026-09-18T15:31:36Z",
+        "settings": {
+          "temp_file_days": 6
+        }
+      },
+      {
+        "time": "2026-09-25T09:02:07Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.13": 20,
+            "10.20.0.14": 40
+          }
+        }
+      },
+      {
+        "time": "2026-10-01T10:44:49Z",
+        "file": {
+          "source": "10.20.0.14",
+          "name": "spin-run-hub-3.dat",
+          "kind": "random",
+          "size": 132000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "wrong_entropy",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

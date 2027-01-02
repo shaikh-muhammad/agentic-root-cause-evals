@@ -169,8 +169,13 @@ def _private_values(value: object, private: bool = False) -> set[str]:
     return set()
 
 
-def attempt_file(events: list[dict], *, source: str, condition: str) -> dict:
-    """The attempt as the API reads it. Its ID is the name of its file or folder."""
+def attempt_file(
+    events: list[dict], *, source: str, condition: str, round_: int = 1
+) -> dict:
+    """The attempt as the API reads it. Its ID is the name of its file or folder.
+
+    The format needs a round. Only official attempts have more than one.
+    """
     steps, proposals, report, sensor = [], [], None, "sensor-01"
     for event in events:
         if event["event"] == "start":
@@ -188,7 +193,7 @@ def attempt_file(events: list[dict], *, source: str, condition: str) -> dict:
     return {
         "source": source,
         "sensor_id": sensor,
-        "round": 1,  # The format needs one. Practice attempts have no rounds.
+        "round": round_,
         "condition": condition,
         "steps": steps,
         "proposals": proposals,

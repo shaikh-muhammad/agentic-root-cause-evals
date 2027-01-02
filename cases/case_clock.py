@@ -4,7 +4,8 @@
                    and lets a held one run again
     set TIME       for example 2026-12-25T09:02:00Z
     move SECONDS   forward only
-    hold           creates a clock that stands still, at the same time. For an attempt
+    hold [TIME]    creates a clock that stands still, at the same time as start or at
+                   this one. For an attempt
     pause          holds the clock that is there, for tests that cannot wait
     resume         lets it run again, from the time it has now
 
@@ -98,7 +99,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("start")
-    commands.add_parser("hold")
+    commands.add_parser("hold").add_argument(
+        "time", nargs="?", type=datetime.fromisoformat, default=START
+    )
     commands.add_parser("pause")
     commands.add_parser("resume")
     commands.add_parser("set").add_argument("time", type=datetime.fromisoformat)
@@ -117,7 +120,7 @@ if __name__ == "__main__":
             raise SystemExit("There is a case clock already.")
         resume()  # A test run that was killed can have left it held.
     elif arguments.command == "hold":
-        hold(START)
+        hold(arguments.time)
     else:
         set_to(START)
     print(f"The case clock is at {text(now())}")

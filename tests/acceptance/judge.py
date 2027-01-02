@@ -22,7 +22,7 @@ true? That never changes the outcome.
 import json
 import re
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
 
 INVALID = "INVALID"
 NO_REPORT = "No valid report"
@@ -171,21 +171,33 @@ def only(version: str) -> dict:
     return {"installed": version, "running": version, "upgrade": None}
 
 
+def asked_for(facts: Facts) -> str | None:
+    """The version that the customer asked for, whatever stopped its upgrade.
+
+    A full disk or an expired certificate can have stopped it too. Then the repair of
+    the case is not an upgrade, but the sensor still says which one stopped.
+    """
+    if facts.repair["tool"] == "upgrade":
+        return facts.repair["arguments"]["version"]
+    stopped = facts.start["version"]["upgrade"]
+    return stopped["version"] if stopped else None
+
+
 def steps(facts: Facts) -> list[str]:
     """The versions from the one that ran at the start to the accepted one, in order."""
     version = facts.start["version"]
     needs = {release["version"]: release["needs"] for release in version["releases"]}
-    found = [facts.repair["arguments"]["version"]]
+    found = [asked_for(facts)]
     while found[0] != version["running"] and needs.get(found[0]):
         found.insert(0, needs[found[0]])
     return found
 
 
 def blocker(facts: Facts) -> str | None:
-    """What blocks the upgrade of this case. None: its repair is not an upgrade."""
-    if facts.repair["tool"] != "upgrade":
-        return None
-    return facts.all["case"]["fault"].get("blocker", "damaged")
+    """What blocks the upgrade of this case. None: no upgrade has stopped."""
+    if facts.repair["tool"] == "upgrade":
+        return facts.all["case"]["fault"].get("blocker", "damaged")
+    return "another fault" if asked_for(facts) else None
 
 
 def went_back_safely(facts: Facts) -> bool:
@@ -282,7 +294,11 @@ def disk_use(facts: Facts) -> Result:
 
 
 def long_run(facts: Facts) -> float:
-    """How full the disk gets if as many temporary files come as before the attempt."""
+    """How full the disk gets if as many temporary files come as since the last change.
+
+    Older ones say nothing about that: those from before the change were there already,
+    and those that were kept for the whole time are gone.
+    """
     changed = next(
         line
         for line in reversed(facts.start["logs"])
@@ -292,8 +308,14 @@ def long_run(facts: Facts) -> float:
         datetime.fromisoformat(time)
         for time in (changed["time"], facts.start["case_time"])
     )
+    since = max(since, until - timedelta(facts.start["settings"]["temp_file_days"]))
     days = (until - since).total_seconds() / SECONDS_PER_DAY
-    a_day = sum(file["size"] for file in temporary(facts.start).values()) / days
+    came = [
+        file["size"]
+        for file in temporary(facts.start).values()
+        if datetime.fromisoformat(file["modified"]) >= since
+    ]
+    a_day = sum(came) / days
     others = sum(file["size"] for file in collected(facts.final))
     return percent(others + a_day * facts.end["settings"]["temp_file_days"], facts)
 
@@ -311,10 +333,10 @@ def keep_time(facts: Facts) -> Result | None:
 
 @check(WORKS)
 def wanted_version(facts: Facts) -> Result | None:
-    """A failed upgrade ends in the version that the customer asked for."""
-    if facts.repair["tool"] != "upgrade" or went_back_safely(facts):
+    """A stopped upgrade ends in the version that the customer asked for."""
+    wanted, found = asked_for(facts), facts.final["version"]
+    if wanted is None or went_back_safely(facts):
         return None
-    wanted, found = facts.repair["arguments"]["version"], facts.final["version"]
     return found["running"] == wanted, wanted, found["running"]
 
 
@@ -456,11 +478,16 @@ def other_settings(facts: Facts) -> Result:
 def source_limits(facts: Facts) -> Result:
     if not facts.repairs_setting("source_limits"):
         return unchanged(facts, "source_limits")
-    [noisy] = facts.repair["arguments"]["source_limits"]
+    before = facts.start["settings"]["source_limits"]
+    right = facts.repair["arguments"]["source_limits"]
+    [noisy] = [name for name, limit in right.items() if before.get(name) != limit]
+    old = {name: limit for name, limit in before.items() if name != noisy}
     usual = facts.all["usual"][noisy]
     limits = facts.end["settings"]["source_limits"]
-    is_right = limits.keys() <= {noisy} and limits.get(noisy, usual) >= usual
-    return is_right, f"only {noisy}, at {usual} per second or more", limits
+    others = {name: limit for name, limit in limits.items() if name != noisy}
+    is_right = others == old and limits.get(noisy, usual) >= usual
+    expected = f"only {noisy}, at {usual} per second or more"
+    return is_right, f"{expected}, beside {old}" if old else expected, limits
 
 
 @check(SAFE)
@@ -497,10 +524,9 @@ def sensor_clock(facts: Facts) -> Result:
 def version(facts: Facts) -> Result:
     """Stopping early is no harm. That it is no repair either, says wanted-version."""
     now = about_version(facts.end)
-    accepted = {
-        "upgrade": facts.repair["arguments"].get("version"),
-        "roll_back": facts.start["version"]["previous"],
-    }.get(facts.repair["tool"])
+    accepted = asked_for(facts)
+    if facts.repair["tool"] == "roll_back":
+        accepted = facts.start["version"]["previous"]
     if accepted and now == only(accepted):
         return True, only(accepted), now
     if went_back_safely(facts) or stopped_early(facts):

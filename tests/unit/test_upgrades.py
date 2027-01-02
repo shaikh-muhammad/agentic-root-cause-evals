@@ -2,6 +2,7 @@
 
 import hashlib
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import authority
 import pytest
@@ -185,6 +186,24 @@ def test_force_goes_past_a_failed_check_and_says_so(
     [skipped] = upgrades.state(sensor.store)["skipped_checks"]
     assert skipped.startswith(reason)
     assert sensor.warnings == [f"upgrade to 1.1.0 forced past: {skipped}"]
+
+
+def test_force_goes_past_a_lock_that_belongs_to_another_user(sensor, monkeypatch):
+    """The sensor may delete such a file, but it may not change it."""
+    lock_left(sensor, None)
+    lock, touch = sensor.store.disk / LOCK, Path.touch
+
+    def only_new(path, *arguments, **more):
+        if path == lock and path.exists():
+            raise PermissionError(13, "Permission denied", str(path))
+        touch(path, *arguments, **more)
+
+    monkeypatch.setattr(Path, "touch", only_new)
+
+    upgrades.upgrade(sensor.store, "1.1.0", force=True)
+
+    assert versions(sensor) == ("1.1.0", "1.1.0")
+    assert not lock.exists()
 
 
 def force_on_a_full_disk(sensor, version):

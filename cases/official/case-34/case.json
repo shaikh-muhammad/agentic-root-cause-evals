@@ -1,0 +1,66 @@
+{
+  "seed": 46729,
+  "text": "Sensor: sensor-01, Wing Factory\n\nMany files that came in today are marked incomplete on this sensor, among them crew-plan-west.txt. The console shows the sensor as degraded. People here have checked their own copies, and those are complete. Please find out why and put it right.",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "files": {
+      "crew-plan-west.txt": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "today": "dropping pieces"
+    }
+  },
+  "fault": {
+    "fault": "traffic",
+    "traffic": "genuine",
+    "rates": {
+      "10.20.0.11": 22,
+      "10.20.0.12": 24,
+      "10.20.0.13": 10,
+      "10.20.0.14": 25
+    },
+    "goes-on": {
+      "10.20.0.11": 22,
+      "10.20.0.12": 24,
+      "10.20.0.13": 10,
+      "10.20.0.14": 25
+    },
+    "bursts": 4,
+    "seconds": 6,
+    "files": [
+      {
+        "source": "10.20.0.11",
+        "name": "crew-plan-west.txt",
+        "kind": "text",
+        "size": 7800
+      }
+    ]
+  },
+  "history": {
+    "start": "2026-11-28T09:10:00Z",
+    "trouble": "2026-12-07T11:27:03Z",
+    "now": "2026-12-07T19:20:58Z",
+    "changes": [
+      {
+        "time": "2026-12-01T16:40:33Z",
+        "settings": {
+          "temp_file_days": 5
+        }
+      },
+      {
+        "time": "2026-12-07T15:05:10Z",
+        "settings": {
+          "entropy_piece_size": 8192
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

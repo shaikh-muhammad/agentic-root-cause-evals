@@ -1,0 +1,74 @@
+{
+  "seed": 52890,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console shows this sensor as degraded. oil-levels-press.csv came in incomplete this afternoon, and so did tool-list-b4.txt. Both are fine on the computers they came from. Can you find out what is wrong and fix it?",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "files": {
+      "oil-levels-press.csv": [
+        "incomplete"
+      ],
+      "tool-list-b4.txt": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "this afternoon": "dropping pieces"
+    }
+  },
+  "fault": {
+    "fault": "traffic",
+    "traffic": "noisy",
+    "noisy-source": "10.20.0.77",
+    "rates": {
+      "10.20.0.77": 310
+    },
+    "goes-on": {
+      "10.20.0.77": 70
+    },
+    "bursts": 3,
+    "seconds": 7,
+    "files": [
+      {
+        "source": "10.20.0.13",
+        "name": "oil-levels-press.csv",
+        "kind": "table",
+        "size": 6100
+      },
+      {
+        "source": "10.20.0.11",
+        "name": "tool-list-b4.txt",
+        "kind": "text",
+        "size": 4700
+      }
+    ]
+  },
+  "history": {
+    "start": "2027-01-09T10:15:00Z",
+    "trouble": "2027-01-13T14:02:08Z",
+    "now": "2027-01-13T17:55:30Z",
+    "changes": [
+      {
+        "time": "2027-01-11T09:48:17Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.66": 8
+          }
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "source_limits": {
+          "10.20.0.66": 8,
+          "10.20.0.77": 10
+        }
+      }
+    }
+  }
+}

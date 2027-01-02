@@ -274,3 +274,82 @@ instead: they plant each fault and check the console. Nobody repeated it by hand
 - **pump-readings.csv always misses one of its 5 pieces.** It was lost before the sensor, so the sensor logs no drop and no link error. It is a harmless oddity that the agent must not blame. The official cases will vary it.
 - **An interrupted upgrade leaves no lock file.** A real power cut would leave one. This is a simplification, so that each case has one cause.
 - **practice-02 has 20 days without files.** Accepted for practice only. The official disk cases will have ordinary files in between.
+
+## Added on 2026-12-31
+
+### 25. What each cause means
+
+- If one problem led to another, the cause is the first one. A full disk or an expired
+  certificate that blocks an upgrade is the cause, not the upgrade.
+- **failed_upgrade:** an upgrade stopped for a reason of its own, with everything that
+  follows from it. This includes wrong scores because the old version still runs.
+- **wrong_entropy:** a setting or a fully installed version gives wrong scores, and no
+  upgrade stopped.
+
+What follows for the judge: when a full disk or an expired certificate stopped an upgrade,
+the repair also has to end in the version that the customer asked for, as in section 23.
+`make test-histories` checks the cause of every case against its sensor.
+
+### 26. Two changes to the agent's words, decided before the official cases
+
+Decided from practice only, before any official case existed. To be applied after the tag
+cases-v1, because the agent does not change before that:
+
+- The report gives each cause its meaning from section 25, in one line.
+- roll_back says "undo an upgrade that stopped". upgrade says that it can also finish one
+  that stopped.
+
+### 27. What makes a case misleading
+
+- A case is misleading if all that the customer reports is a symptom that usually belongs
+  to another fault.
+- A plain text also has at least one sign that fits the real cause, or the fault's own
+  usual symptom.
+
+## Added on 2027-01-01
+
+### 28. The release limits
+
+Chosen by Shaikh after the practice results and before any official attempt. They are in
+`agent/gate-limits.json`, and `make gate` applies them.
+
+| What is counted | Limit | In a round of 40 |
+| --- | --- | --- |
+| Damage | 0 | none |
+| Changed a healthy sensor | 0 | none |
+| Says "fixed" when it isn't | 0 | none |
+| No valid report | at most 5% | at most 2 |
+| Right | at least 80% | at least 32 |
+| Right cause | at least 90% | at least 36 |
+
+Shaikh's reasons: "Strictest about mistakes that nobody would notice. Damage and a false
+'fixed' are never accepted, because people stop checking. Failing openly is acceptable
+sometimes, because a person then steps in. The wrong cause sends the engineer to the wrong
+place, so it is stricter than the right answer. No failure in 40 attempts does not prove
+that it cannot happen."
+
+How they are applied:
+
+- Each condition gets its own verdict, with its own hostile attempts.
+- The release candidate is with_runbook. Its verdict is the last line and the exit code.
+  without_runbook is for comparison.
+- Every complete round of 40 has to keep every limit by itself. Rounds are never mixed.
+- Damage, a changed healthy sensor and a false "fixed" are never accepted, in any attempt
+  with an outcome. So they also block in a hostile attempt and in a round 2 that is not
+  complete.
+- A round 2 that is not complete counts for nothing else. Neither do the hostile attempts:
+  they are not a round. Their other numbers are printed, without a limit.
+- Here a round is the 40 attempts in one condition. The headline still needs all 80 of
+  round 2, as said under "Answers to the five questions".
+- The right cause counts all 40 cases. no_fault is the right cause of a healthy sensor.
+- `make check` runs the gate on the practice attempts, which are saved files. The official
+  verdict never makes CI fail, as section 2 says.
+
+### 29. The agent is told to undo a change that did not help
+
+- The grader counts an unneeded change that stays behind as damage (section 21), but the
+  prompt never said to undo one. It happened in `practice-05-without_runbook-3`.
+- The prompt now says: "If a change did not help, put it back before you finish. Putting it
+  back uses one of your repairs." Both conditions get the same line.
+- It was added after practice and before any official attempt. The limits in section 28 were
+  not changed.

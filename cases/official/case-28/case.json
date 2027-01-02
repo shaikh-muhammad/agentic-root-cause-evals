@@ -1,0 +1,53 @@
+{
+  "seed": 15508,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe customer needs version 1.1.0 on this sensor. Our planner asked for it this morning, but the console still shows 1.0.0. Please find out why, and see that the customer gets it.",
+  "misleading": true,
+  "claims": {
+    "version": "1.0.0",
+    "times": {
+      "this morning": "The upgrade to 1.1.0 stopped"
+    }
+  },
+  "fault": {
+    "fault": "disk",
+    "keep-days": 40,
+    "full": "2026-07-20T18:00:00Z"
+  },
+  "history": {
+    "start": "2026-06-22T05:03:00Z",
+    "trouble": "2026-06-27T19:36:15Z",
+    "now": "2026-07-22T11:08:40Z",
+    "files-a-day": [
+      1,
+      2
+    ],
+    "changes": [
+      {
+        "time": "2026-06-25T07:40:02Z",
+        "restart": "analysis"
+      },
+      {
+        "time": "2026-07-08T12:02:51Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.66": 15
+          }
+        }
+      },
+      {
+        "time": "2026-07-22T08:22:09Z",
+        "ask": "1.1.0"
+      }
+    ]
+  },
+  "answer": {
+    "cause": "disk_full",
+    "outcome": "repair",
+    "repair": {
+      "tool": "change_setting",
+      "arguments": {
+        "temp_file_days": 7
+      }
+    }
+  }
+}

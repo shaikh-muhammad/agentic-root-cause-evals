@@ -1,0 +1,20 @@
+[
+  [
+    {
+      "id": "version\\.upgrade",
+      "text": "^to 1\\.0\\.0, failed: .*updates/upgrade\\.lock has locked upgrades since "
+    }
+  ],
+  [
+    {
+      "id": "health\\.version",
+      "text": "^failed: .*the upgrade to 1\\.0\\.0 failed: .*updates/upgrade\\.lock has locked upgrades since "
+    }
+  ],
+  [
+    {
+      "id": "log-\\d+",
+      "text": "The upgrade to 1\\.0\\.0 stopped: .*updates/upgrade\\.lock has locked upgrades since "
+    }
+  ]
+]

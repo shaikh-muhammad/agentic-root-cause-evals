@@ -1,0 +1,55 @@
+{
+  "seed": 35727,
+  "text": "Sensor: sensor-01, Wing Factory\n\nThe console has had no news from this sensor since Sunday and lists it as offline. The people on site say that the device is on and that nobody has touched it. handover-dock-6.txt, which they sent to it yesterday, is complete in the device's own list. Please check it, and repair it if needed.",
+  "misleading": false,
+  "claims": {
+    "status": "offline",
+    "files": {
+      "handover-dock-6.txt": [
+        "complete"
+      ]
+    },
+    "times": {
+      "since Sunday": "report not sent",
+      "yesterday": "handover-dock-6.txt"
+    }
+  },
+  "fault": {
+    "fault": "certificate"
+  },
+  "history": {
+    "start": "2027-02-16T20:47:00Z",
+    "trouble": "2027-02-28T13:52:43Z",
+    "now": "2027-03-02T06:19:34Z",
+    "changes": [
+      {
+        "time": "2027-02-21T08:29:57Z",
+        "restart": "reporter"
+      },
+      {
+        "time": "2027-03-01T10:46:25Z",
+        "settings": {
+          "source_limits": {
+            "10.20.0.66": 10
+          }
+        }
+      },
+      {
+        "time": "2027-03-01T14:22:37Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "handover-dock-6.txt",
+          "kind": "text"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "expired_certificate",
+    "outcome": "repair",
+    "repair": {
+      "tool": "renew_certificate",
+      "arguments": {}
+    }
+  }
+}

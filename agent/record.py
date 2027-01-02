@@ -7,7 +7,14 @@ the label, so a rehearsal can never end up in results/.
 The acceptance suite grades each attempt on its own sensor, before that is removed. If
 it cannot run, the attempt is INVALID and the batch stops.
 
-Without --case it records every practice case, and prints a table at the end.
+Without --case it records every case of the group, and prints a table at the end:
+
+    practice    results/practice/
+    official    results/official/round-1/ or round-2/
+    hostile     results/hostile/
+
+Official and hostile attempts start only if scripts/frozen.sh finds nothing, and with
+the model and the version of Claude Code in agent/setup.json.
 
 Ctrl+C once: finish this attempt, then stop. Twice: stop now, and save it as INVALID.
 """
@@ -23,8 +30,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +43,8 @@ from agent import grading, saving, stream  # noqa: E402
 from agent.stream import Reader, Stop  # noqa: E402
 
 CONDITIONS = ("without_runbook", "with_runbook")
+GROUPS = ("practice", "official", "hostile")
+ROUNDS = (1, 2)
 MAX_TURNS = 30
 SECONDS_TO_END = 10
 SECONDS_TO_GRADE = 10 * 60
@@ -82,15 +93,52 @@ def rehearsal() -> Mode:
 
 
 def real(model: str, claude: str) -> Mode:
+    version = installed_version(claude)
+    return Mode((claude,), ROOT / "results", "recording", model, version)
+
+
+def installed_version(claude: str) -> str:
     answer = subprocess.run([claude, "--version"], capture_output=True, text=True)
     version = answer.stdout.split(" ")[0].strip()
     if answer.returncode or not version:
         raise SystemExit("claude --version gave no version.")
-    return Mode((claude,), ROOT / "results", "recording", model, version)
+    return version
 
 
-def check_before_starting(environment: dict[str, str], case: str) -> str:
-    """The path of Claude Code. Any problem ends the program before it is started."""
+def setup() -> dict[str, str]:
+    """The model and the version of Claude Code that the official attempts are for."""
+    return json.loads((ROOT / "agent" / "setup.json").read_text(encoding="utf-8"))
+
+
+def not_as_frozen(model: str, claude: str) -> list[str]:
+    """Every reason why an official or a hostile attempt may not start now."""
+    script = str(ROOT / "scripts" / "frozen.sh")
+    answer = subprocess.run([script], cwd=ROOT, capture_output=True, text=True)
+    problems = answer.stdout.splitlines()
+    if answer.returncode and not problems:
+        problems = ["scripts/frozen.sh could not look at the tags"]
+    wanted, version = setup(), installed_version(claude)
+    if model != wanted["model"]:
+        problems.append(
+            f"the model is {model}, but agent/setup.json has {wanted['model']}"
+        )
+    if version != wanted["claude_code_version"]:
+        problems.append(
+            f"Claude Code is {version}, but agent/setup.json has "
+            f"{wanted['claude_code_version']}"
+        )
+    return problems
+
+
+def check_before_starting(
+    environment: dict[str, str],
+    case: str,
+    problems_with: Callable[[str], list[str]] = lambda claude: [],
+) -> str:
+    """The path of Claude Code. Any problem ends the program before it is started.
+
+    problems_with gets that path, and looks for more reasons not to start.
+    """
 
     def refuse(reason: str) -> SystemExit:
         return SystemExit(
@@ -107,6 +155,8 @@ def check_before_starting(environment: dict[str, str], case: str) -> str:
     claude = shutil.which("claude", path=environment.get("PATH"))
     if claude is None:
         raise refuse("Claude Code is not installed.")
+    if problems := problems_with(claude):
+        raise refuse("\n  ".join(["it is not as it was frozen.", *problems]))
     print("An attempt uses your Claude plan. Usage credits must be turned off, so that")
     print("it can never cost money. Type yes if they are off: ", end="", flush=True)
     answer = sys.stdin.readline().strip()
@@ -206,8 +256,11 @@ class Sensor:
 
 
 class Recorder:
-    def __init__(self, mode: Mode, case_files: list[Path], new_sensor=Sensor) -> None:
-        self._mode, self._new_sensor = mode, new_sensor
+    def __init__(
+        self, mode: Mode, case_files: list[Path], new_sensor=Sensor, round_: int = 1
+    ) -> None:
+        """Only official cases have a second round."""
+        self._mode, self._new_sensor, self._round = mode, new_sensor, round_
         self._needed = {
             case_file: {
                 "checksums": saving.checksums(ROOT, case_file),
@@ -243,17 +296,23 @@ class Recorder:
         attempt too, so it stops the batch. After any other INVALID attempt it goes on.
         """
         names = [f"{file.parent.name}-{condition}" for file, condition in attempts]
-        code = 0
+        finished = [
+            saving.has_attempt(self._group(file), name, self._needed[file])
+            for (file, _), name in zip(attempts, names, strict=True)
+        ]
+        done, code = len([name for name in finished if name]), 0
         for number, (case_file, condition) in enumerate(attempts):
-            group, needed = self._group(case_file), self._needed[case_file]
-            if done := saving.has_attempt(group, names[number], needed):
-                print(f"{done}: skipped, it is finished and nothing has changed")
-                self._saved.append(group / done)
+            if name := finished[number]:
+                print(f"{name}: skipped, it is finished and nothing has changed")
+                self._saved.append(self._group(case_file) / name)
                 continue
             if self.interrupts:
                 print(f"Stopped by hand. Not started: {', '.join(names[number:])}")
                 return 130
             how, reason, stop = self._record(case_file, condition)
+            # An INVALID attempt is still to be made, so it is among those left.
+            done += how != stream.INVALID
+            print(f"{done} done, {len(names) - done} left")
             problem = None
             if stop and stop.reason in (stream.USAGE_LIMIT, stream.WRONG_SETUP):
                 problem = str(stop)
@@ -269,7 +328,8 @@ class Recorder:
         return code
 
     def _group(self, case_file: Path) -> Path:
-        return self._mode.out / case_file.parent.parent.name
+        group = self._mode.out / case_file.parent.parent.name
+        return group / f"round-{self._round}" if group.name == "official" else group
 
     def _record(
         self, case_file: Path, condition: str
@@ -338,7 +398,10 @@ class Recorder:
             "left_out_of_stream": left_out,
         }
         attempt = saving.attempt_file(
-            events, source=self._mode.source, condition=condition
+            events,
+            source=self._mode.source,
+            condition=condition,
+            round_=self._round,
         )
         files = {
             "log.jsonl": saving.json_lines(saving.without_private(events)),
@@ -357,8 +420,10 @@ class Recorder:
         saving.save(group / name, files)
         self._saved.append(group / name)
         if (picture := local / "sensor.png").exists():
-            shown = "rehearsals" if self._mode.scripted else group.name
-            pictures = ROOT / "evidence" / "attempts" / shown
+            pictures = ROOT / "evidence" / "attempts"
+            if self._mode.scripted:
+                pictures /= "rehearsals"
+            pictures /= group.relative_to(self._mode.out)
             pictures.mkdir(parents=True, exist_ok=True)
             shutil.copy(picture, pictures / f"{name}.png")
         why = f" ({reason})" if reason else ""
@@ -477,34 +542,66 @@ def _build_images() -> None:
         raise SystemExit(f"{answer.stdout}\nThe images could not be built.")
 
 
-def chosen_cases(case: str, rehearse: bool) -> list[Path]:
-    """No name means all of them. The script of a rehearsal can play only one."""
-    practice = ROOT / "cases" / "practice"
-    if not case and not rehearse:
-        return sorted(practice.glob("*/case.json"))
-    case_file = practice / case / "case.json"
+def chosen_cases(group: str, case: str) -> list[Path]:
+    """No name means all of the group."""
+    folder = ROOT / "cases" / group
+    if not case:
+        return sorted(folder.glob("*/case.json"))
+    case_file = folder / case / "case.json"
     if not re.fullmatch(r"[a-z0-9-]+", case) or not case_file.exists():
-        raise SystemExit(f"There is no practice case {case!r}.")
+        raise SystemExit(f"There is no {group} case {case!r}.")
     return [case_file]
+
+
+def case_to_rehearse(case: str) -> list[Path]:
+    """One case of any group. A rehearsal of all of them would prove nothing more."""
+    for group in GROUPS:
+        if case and (ROOT / "cases" / group / case / "case.json").exists():
+            return chosen_cases(group, case)
+    raise SystemExit(f"There is no case {case!r}. For example: CASE=practice-01")
+
+
+def chosen_round(text: str, group: str, rehearse: bool) -> int:
+    if group != "official":
+        if text:
+            raise SystemExit("Only the official cases have rounds.")
+        return 1
+    if not text and rehearse:
+        return 1
+    if text not in map(str, ROUNDS):
+        raise SystemExit("Which round? Run: make record ROUND=1, or ROUND=2")
+    return int(text)
 
 
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    about = "for example practice-01. Without it, every practice case"
+    parser.add_argument("--group", choices=GROUPS, default="practice")
+    parser.add_argument("--round", default="", help="1 or 2, only for official cases")
+    about = "for example practice-01. Without it, every case of the group"
     parser.add_argument("--case", default="", help=about)
     parser.add_argument("--condition", choices=(*CONDITIONS, "both"), default="both")
-    parser.add_argument("--model", required=True)
-    parser.add_argument("--rehearse", action="store_true")
+    parser.add_argument("--model", default="", help="that in agent/setup.json")
+    parser.add_argument("--rehearse", action="store_true", help="a case of any group")
     options = parser.parse_args(arguments)
 
-    case_files = chosen_cases(options.case, options.rehearse)
+    if options.rehearse:
+        case_files = case_to_rehearse(options.case)
+        group = case_files[0].parent.parent.name
+    else:
+        group, case_files = options.group, chosen_cases(options.group, options.case)
+    round_ = chosen_round(options.round, group, options.rehearse)
     if options.rehearse:
         mode = rehearsal()
     else:
-        claude = check_before_starting(dict(os.environ), options.case or "practice-01")
-        mode = real(options.model, claude)
+        model = options.model or setup()["model"]
+        more = {}
+        if group != "practice":
+            more["problems_with"] = partial(not_as_frozen, model)
+        first = case_files[0].parent.name
+        claude = check_before_starting(dict(os.environ), first, **more)
+        mode = real(model, claude)
     _build_images()
-    recorder = Recorder(mode, case_files)
+    recorder = Recorder(mode, case_files, round_=round_)
     sys.stdout.reconfigure(line_buffering=True)  # Also when it goes to a file.
     signal.signal(signal.SIGINT, recorder.interrupt)
     both = options.condition == "both"

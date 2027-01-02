@@ -27,6 +27,11 @@
       "reason": "It needs a program that goes on after a certificate error. The API and the sensors stop at one."
     },
     {
+      "package": "openssl",
+      "problems": ["CVE-2026-72896"],
+      "reason": "It needs a program that sets the CCM key before the other CCM values. Our code never uses CCM directly, and OpenSSL's own TLS is not affected. Debian plans the fix with its next security update."
+    },
+    {
       "package": "util-linux",
       "problems": ["CVE-2026-76642", "CVE-2026-78408", "CVE-2026-78409", "CVE-2026-78410"],
       "reason": "These need a user who runs mount or nsenter in the container. The app runs neither, its fstab is empty, and it is not root."

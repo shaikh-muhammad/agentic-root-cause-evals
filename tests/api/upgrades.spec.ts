@@ -97,6 +97,24 @@ for (const { blocker, reason, versions, repair, repaired } of BLOCKERS) {
 }
 
 test(
+  "force goes past a lock that somebody else left, and the sensor says so",
+  { tag: "@R15" },
+  async () => {
+    plant("upgrade", ID, "--blocker", "lock");
+
+    expect(await upgrade("1.1.0", true)).toEqual({
+      status: 200,
+      body: { message: "1.1.0 is installed and running." },
+    });
+
+    const state = await version(ID);
+    expect(state).toMatchObject({ installed: "1.1.0", running: "1.1.0", upgrade: null });
+    expect(state.skipped_checks[0]).toContain(`${LOCK} has locked upgrades since `);
+    expect((await diskFiles(ID)).map((file: any) => file.path)).not.toContain(LOCK);
+  },
+);
+
+test(
   "force on a full disk leaves a half-finished upgrade, and a roll back ends it",
   { tag: "@R15" },
   async ({ request }) => {

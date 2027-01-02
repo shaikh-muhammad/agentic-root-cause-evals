@@ -1,0 +1,52 @@
+{
+  "seed": 18849,
+  "text": "Sensor: sensor-01, Wing Factory\n\ncasing-w3.enc has had no score since it came in yesterday afternoon. The person who sent it then tried casing-w4.enc, with the same result. We have to know whether both are encrypted as agreed. Please look into it, and put it right if needed.",
+  "misleading": true,
+  "claims": {
+    "files": {
+      "casing-w3.enc": [
+        "incomplete"
+      ],
+      "casing-w4.enc": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "yesterday afternoon": "casing-w3.enc"
+    }
+  },
+  "fault": {
+    "fault": "connection",
+    "link": "loose"
+  },
+  "history": {
+    "start": "2027-10-04T06:33:00Z",
+    "trouble": "2027-10-08T11:58:10Z",
+    "now": "2027-10-09T10:14:37Z",
+    "changes": [
+      {
+        "time": "2027-10-08T13:06:42Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "casing-w3.enc",
+          "kind": "random",
+          "size": 44000
+        }
+      },
+      {
+        "time": "2027-10-08T16:35:08Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "casing-w4.enc",
+          "kind": "random",
+          "size": 61000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

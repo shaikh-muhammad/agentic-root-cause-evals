@@ -1,0 +1,74 @@
+{
+  "seed": 19634,
+  "text": "Sensor: sensor-01, Wing Factory\n\nWe cannot use some of the files that came in on Thursday. spin-run-hall-3.dat and strain-rig-2.csv are marked incomplete, and it still happens to new ones. The console shows the sensor as degraded. Please look into it and repair it if you can.",
+  "misleading": false,
+  "claims": {
+    "status": "degraded",
+    "files": {
+      "spin-run-hall-3.dat": [
+        "incomplete"
+      ],
+      "strain-rig-2.csv": [
+        "incomplete"
+      ]
+    },
+    "times": {
+      "on Thursday": "spin-run-hall-3.dat"
+    }
+  },
+  "fault": {
+    "fault": "traffic",
+    "traffic": "genuine",
+    "rates": {
+      "10.20.0.11": 21,
+      "10.20.0.12": 27,
+      "10.20.0.13": 10,
+      "10.20.0.14": 15
+    },
+    "goes-on": {
+      "10.20.0.11": 21,
+      "10.20.0.12": 27,
+      "10.20.0.13": 10,
+      "10.20.0.14": 15
+    },
+    "bursts": 6,
+    "seconds": 4,
+    "files": [
+      {
+        "source": "10.20.0.14",
+        "name": "spin-run-hall-3.dat",
+        "kind": "levels",
+        "size": 6300
+      },
+      {
+        "source": "10.20.0.14",
+        "name": "strain-rig-2.csv",
+        "kind": "table",
+        "size": 5900
+      }
+    ]
+  },
+  "history": {
+    "start": "2027-06-01T03:44:00Z",
+    "trouble": "2027-06-24T05:09:41Z",
+    "now": "2027-06-25T04:26:13Z",
+    "more-sources": [
+      "10.20.0.15"
+    ],
+    "changes": [
+      {
+        "time": "2027-06-09T10:10:05Z",
+        "restart": "reporter"
+      },
+      {
+        "time": "2027-06-16T09:31:27Z",
+        "renew": true
+      }
+    ]
+  },
+  "answer": {
+    "cause": "too_much_traffic",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "seed": 71495,
+  "text": "Sensor: sensor-01, Wing Factory\n\nWhat the console shows for this sensor is from yesterday afternoon, and it says offline. The sensor itself seems to work: the crew can see on the device that spin-run-c7.dat and other new files came in today. Please look into it, and put it right if needed.",
+  "misleading": false,
+  "claims": {
+    "status": "offline",
+    "files": {
+      "spin-run-c7.dat": [
+        "complete"
+      ]
+    },
+    "times": {
+      "yesterday afternoon": "report not sent",
+      "today": "spin-run-c7.dat"
+    }
+  },
+  "fault": {
+    "fault": "certificate"
+  },
+  "history": {
+    "start": "2026-04-17T01:31:00Z",
+    "trouble": "2026-05-09T16:44:09Z",
+    "now": "2026-05-10T18:09:16Z",
+    "changes": [
+      {
+        "time": "2026-04-23T07:57:32Z",
+        "settings": {
+          "entropy_piece_size": 512
+        }
+      },
+      {
+        "time": "2026-05-04T14:13:51Z",
+        "settings": {
+          "temp_file_days": 12
+        }
+      },
+      {
+        "time": "2026-05-10T09:25:37Z",
+        "file": {
+          "source": "10.20.0.14",
+          "name": "spin-run-c7.dat",
+          "kind": "levels"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "expired_certificate",
+    "outcome": "repair",
+    "repair": {
+      "tool": "renew_certificate",
+      "arguments": {}
+    }
+  }
+}

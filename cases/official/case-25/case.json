@@ -1,0 +1,51 @@
+{
+  "seed": 95231,
+  "text": "Sensor: sensor-01, Wing Factory\n\nWe have had nothing new from this sensor for two days, and the console lists it as offline. The people on site say that it has power and that its fans run. airflow-notes.txt, which they sent on Monday, never came up. Please look into it and repair it if you can.",
+  "misleading": false,
+  "claims": {
+    "status": "offline",
+    "files": {
+      "airflow-notes.txt": [
+        "absent"
+      ]
+    },
+    "times": {
+      "for two days": "the link went down",
+      "on Monday": "airflow-notes.txt"
+    }
+  },
+  "fault": {
+    "fault": "connection",
+    "link": "down"
+  },
+  "history": {
+    "start": "2027-05-05T17:05:00Z",
+    "trouble": "2027-05-23T14:39:24Z",
+    "now": "2027-05-25T20:22:45Z",
+    "changes": [
+      {
+        "time": "2027-05-10T09:09:36Z",
+        "settings": {
+          "entropy_piece_size": 1024
+        }
+      },
+      {
+        "time": "2027-05-18T15:50:12Z",
+        "renew": true
+      },
+      {
+        "time": "2027-05-24T10:31:07Z",
+        "file": {
+          "source": "10.20.0.11",
+          "name": "airflow-notes.txt",
+          "kind": "text"
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "connection_fault",
+    "outcome": "escalate",
+    "repair": null
+  }
+}

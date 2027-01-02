@@ -1,0 +1,66 @@
+{
+  "seed": 40216,
+  "text": "Sensor: sensor-01, Wing Factory\n\nFor nozzle-h5.enc, the console shows a clearly lower number than our own tool gives for the original. It is the same with bracket-h5.dat. Both came in on Friday. We expected the same numbers. Please look into it, and put it right.",
+  "misleading": true,
+  "claims": {
+    "files": {
+      "nozzle-h5.enc": [
+        "complete",
+        "no alert",
+        "too low"
+      ],
+      "bracket-h5.dat": [
+        "complete",
+        "too low"
+      ]
+    },
+    "times": {
+      "on Friday": "nozzle-h5.enc"
+    }
+  },
+  "fault": {
+    "fault": "upgrade",
+    "blocker": "damaged",
+    "start-version": "0.9.0",
+    "version": "1.0.0"
+  },
+  "history": {
+    "start": "2027-07-19T13:29:00Z",
+    "trouble": "2027-07-29T12:11:55Z",
+    "now": "2027-07-31T18:44:02Z",
+    "changes": [
+      {
+        "time": "2027-07-23T14:04:16Z",
+        "renew": true
+      },
+      {
+        "time": "2027-07-30T10:13:29Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "nozzle-h5.enc",
+          "kind": "random",
+          "size": 83000
+        }
+      },
+      {
+        "time": "2027-07-30T15:26:40Z",
+        "file": {
+          "source": "10.20.0.12",
+          "name": "bracket-h5.dat",
+          "kind": "levels",
+          "size": 14000
+        }
+      }
+    ]
+  },
+  "answer": {
+    "cause": "failed_upgrade",
+    "outcome": "repair",
+    "repair": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.0.0"
+      }
+    }
+  }
+}

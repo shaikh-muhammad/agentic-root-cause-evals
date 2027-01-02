@@ -127,6 +127,42 @@ def test_an_invalid_attempt_or_one_without_details_is_skipped(project):
     ]
 
 
+def test_the_official_and_hostile_attempts_are_found_in_every_round(project):
+    made_with = {}
+    for group, case in (("official", "case-17"), ("hostile", "case-41")):
+        file = project / "cases" / group / case / "case.json"
+        file.parent.mkdir(parents=True)
+        file.write_text(case)
+        made_with[case] = saving.checksums(project, file)
+    places = {
+        "official/round-1": "case-17",
+        "official/round-2": "case-17",
+        "hostile": "case-41",
+    }
+    for place, case in places.items():
+        details = {"ending": "finished", "checksums": made_with[case]}
+        files = {"log.jsonl": "{}\n", "details.json": json.dumps(details)}
+        saving.save(project / "results" / place / f"{case}-with_runbook-1", files)
+
+    found = [
+        line[:5]
+        for case in ("case-17", "case-41")
+        for line in replay_saved.choose(case, "results")
+    ]
+
+    assert found == [
+        (
+            "replay",
+            ("" if place == "hostile" else place.partition("/")[2] + "/")
+            + f"{case}-with_runbook-1",
+            f"cases/{place.partition('/')[0]}/{case}/case.json",
+            "yes",
+            f"results/{place}/{case}-with_runbook-1/log.jsonl",
+        )
+        for place, case in places.items()
+    ]
+
+
 @pytest.mark.parametrize("case", ["", "practice-99", "../practice/practice-01", "*"])
 def test_an_unknown_case_is_refused(project, case):
     with pytest.raises(SystemExit, match="There is no case"):
