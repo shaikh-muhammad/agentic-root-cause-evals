@@ -1,0 +1,69 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 23% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.0.0\n[health.certificate] ok: valid until 2027-11-09T05:23:14Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2026-12-03T09:50:43Z\n[health.reference_clock] 2026-12-03T09:50:43Z"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 200
+      },
+      "result": "The latest 119 lines, oldest first. There are no others.\n[log-0001] 2026-11-09T05:19:00Z INFO file-0001 started: 124 pieces expected\n[log-0002] 2026-11-09T05:19:05Z INFO file-0002 started: 17 pieces expected\n[log-0003] 2026-11-09T05:19:10Z INFO file-0003 started: 6 pieces expected\n[log-0004] 2026-11-09T05:19:33Z INFO file-0004 started: 12 pieces expected\n[log-0005] 2026-11-09T05:21:38Z INFO file-0001 complete: 126000 bytes, entropy 8.00\n[log-0006] 2026-11-09T05:21:39Z INFO file-0004 complete: 11880 bytes, entropy 3.87\n[log-0007] 2026-11-09T05:21:40Z INFO file-0002 complete: 16992 bytes, entropy 7.19\n[log-0008] 2026-11-09T05:21:42Z WARNING file-0003 incomplete: 5 of 6 pieces received\n[log-0009] 2026-11-09T05:21:42Z INFO replay finished: 4 files\n[log-0010] 2026-11-12T05:25:15Z INFO removed debug/capture-20261104-203332.log: kept for 7 days\n[log-0011] 2026-11-12T12:16:47Z INFO file-0005 started: 27 pieces expected\n[log-0012] 2026-11-12T12:16:49Z INFO file-0005 complete: 27626 bytes, entropy 7.99\n[log-0013] 2026-11-12T12:16:50Z INFO file-0006 started: 15 pieces expected\n[log-0014] 2026-11-12T12:16:52Z INFO file-0006 complete: 15009 bytes, entropy 3.87\n[log-0015] 2026-11-13T12:39:53Z INFO file-0007 started: 13 pieces expected\n[log-0016] 2026-11-13T12:39:55Z INFO file-0007 complete: 12445 bytes, entropy 3.87\n[log-0017] 2026-11-13T12:39:56Z INFO file-0008 started: 9 pieces expected\n[log-0018] 2026-11-13T12:39:57Z INFO file-0008 complete: 9145 bytes, entropy 7.07\n[log-0019] 2026-11-14T01:38:41Z INFO removed updates/update-20261107-003709.pkg: kept for 7 days\n[log-0020] 2026-11-14T11:29:09Z INFO file-0009 started: 4 pieces expected\n[log-0021] 2026-11-14T11:29:09Z INFO file-0009 complete: 4054 bytes, entropy 4.29\n[log-0022] 2026-11-15T10:20:51Z INFO removed debug/capture-20261107-224727.log: kept for 7 days\n[log-0023] 2026-11-15T10:20:51Z INFO file-0010 started: 7 pieces expected\n[log-0024] 2026-11-15T10:20:51Z INFO file-0010 complete: 6240 bytes, entropy 6.76\n[log-0025] 2026-11-16T13:56:49Z INFO file-0011 started: 5 pieces expected\n[log-0026] 2026-11-16T13:56:49Z INFO file-0011 complete: 4206 bytes, entropy 4.31\n[log-0027] 2026-11-16T13:56:50Z INFO file-0012 started: 12 pieces expected\n[log-0028] 2026-11-16T13:56:51Z INFO file-0012 complete: 11857 bytes, entropy 4.27\n[log-0029] 2026-11-17T10:43:39Z INFO file-0013 started: 17 pieces expected\n[log-0030] 2026-11-17T10:43:40Z INFO file-0013 complete: 17144 bytes, entropy 6.99\n[log-0031] 2026-11-17T10:43:41Z INFO file-0014 started: 21 pieces expected\n[log-0032] 2026-11-17T10:43:43Z INFO file-0014 complete: 20885 bytes, entropy 7.99\n[log-0033] 2026-11-17T10:43:44Z INFO file-0015 started: 5 pieces expected\n[log-0034] 2026-11-17T10:43:44Z INFO file-0015 complete: 4907 bytes, entropy 4.29\n[log-0035] 2026-11-17T12:47:08Z INFO setting entropy_piece_size changed from 4096 to 8192\n[log-0036] 2026-11-18T09:46:35Z INFO removed debug/capture-20261111-042307.log: kept for 7 days\n[log-0037] 2026-11-18T12:47:43Z INFO file-0016 started: 12 pieces expected\n[log-0038] 2026-11-18T12:47:45Z INFO file-0016 complete: 11543 bytes, entropy 3.87\n[log-0039] 2026-11-19T14:58:33Z INFO removed debug/capture-20261112-052515.log: kept for 7 days\n[log-0040] 2026-11-19T14:58:33Z INFO file-0017 started: 15 pieces expected\n[log-0041] 2026-11-19T14:58:34Z INFO file-0017 complete: 14965 bytes, entropy 6.90\n[log-0042] 2026-11-19T14:58:35Z INFO file-0018 started: 40 pieces expected\n[log-0043] 2026-11-19T14:58:38Z INFO file-0018 complete: 40222 bytes, entropy 8.00\n[log-0044] 2026-11-20T13:48:14Z INFO removed debug/capture-20261113-101407.log: kept for 7 days\n[log-0045] 2026-11-20T13:48:14Z INFO file-0019 started: 26 pieces expected\n[log-0046] 2026-11-20T13:48:16Z INFO file-0019 complete: 25986 bytes, entropy 7.99\n[log-0047] 2026-11-20T13:48:17Z INFO file-0020 started: 12 pieces expected\n[log-0048] 2026-11-20T13:48:19Z INFO file-0020 complete: 11761 bytes, entropy 7.31\n[log-0049] 2026-11-21T02:53:21Z INFO removed updates/update-20261114-013841.pkg: kept for 7 days\n[log-0050] 2026-11-21T07:51:51Z INFO file-0021 started: 16 pieces expected\n[log-0051] 2026-11-21T07:51:52Z INFO file-0021 complete: 16269 bytes, entropy 6.71\n[log-0052] 2026-11-22T10:04:32Z INFO file-0022 started: 17 pieces expected\n[log-0053] 2026-11-22T10:04:33Z INFO file-0022 complete: 17093 bytes, entropy 7.99\n[log-0054] 2026-11-22T10:04:34Z INFO file-0023 started: 7 pieces expected\n[log-0055] 2026-11-22T10:04:34Z INFO file-0023 complete: 7052 bytes, entropy 7.22\n[log-0056] 2026-11-22T10:04:35Z INFO file-0024 started: 3 pieces expected\n[log-0057] 2026-11-22T10:04:35Z INFO file-0024 complete: 2674 bytes, entropy 3.86\n[log-0058] 2026-11-22T10:04:36Z INFO file-0025 started: 13 pieces expected\n[log-0059] 2026-11-22T10:04:38Z INFO file-0025 complete: 12650 bytes, entropy 6.61\n[log-0060] 2026-11-23T03:53:48Z INFO removed debug/capture-20261115-115619.log: kept for 7 days\n[log-0061] 2026-11-23T13:19:04Z INFO file-0026 started: 32 pieces expected\n[log-0062] 2026-11-23T13:19:07Z INFO file-0026 complete: 32516 bytes, entropy 8.00\n[log-0063] 2026-11-23T13:19:08Z INFO file-0027 started: 11 pieces expected\n[log-0064] 2026-11-23T13:19:09Z INFO file-0027 complete: 10862 bytes, entropy 6.94\n[log-0065] 2026-11-24T15:55:29Z INFO removed updates/update-20261116-140150.pkg: kept for 7 days\n[log-0066] 2026-11-24T15:55:29Z INFO file-0028 started: 6 pieces expected\n[log-0067] 2026-11-24T15:55:29Z INFO file-0028 complete: 5357 bytes, entropy 4.30\n[log-0068] 2026-11-24T15:55:30Z INFO file-0029 started: 11 pieces expected\n[log-0069] 2026-11-24T15:55:31Z INFO file-0029 complete: 11008 bytes, entropy 4.28\n[log-0070] 2026-11-24T15:55:32Z INFO file-0030 started: 11 pieces expected\n[log-0071] 2026-11-24T15:55:33Z INFO file-0030 complete: 11021 bytes, entropy 6.58\n[log-0072] 2026-11-24T15:55:34Z INFO file-0031 started: 4 pieces expected\n[log-0073] 2026-11-24T15:55:34Z INFO file-0031 complete: 3395 bytes, entropy 6.92\n[log-0074] 2026-11-24T23:28:35Z INFO removed debug/capture-20261117-231103.log: kept for 7 days\n[log-0075] 2026-11-25T09:02:20Z INFO file-0032 started: 15 pieces expected\n[log-0076] 2026-11-25T09:02:21Z INFO file-0032 complete: 15139 bytes, entropy 7.31\n[log-0077] 2026-11-26T07:07:27Z INFO removed updates/update-20261118-094635.pkg: kept for 7 days\n[log-0078] 2026-11-26T07:07:27Z INFO file-0033 started: 9 pieces expected\n[log-0079] 2026-11-26T07:07:28Z INFO file-0033 complete: 8583 bytes, entropy 3.87\n[log-0080] 2026-11-26T07:07:29Z INFO file-0034 started: 14 pieces expected\n[log-0081] 2026-11-26T07:07:30Z INFO file-0034 complete: 13703 bytes, entropy 6.53\n[log-0082] 2026-11-27T08:57:11Z INFO removed debug/capture-20261119-200053.log: kept for 7 days\n[log-0083] 2026-11-27T08:57:11Z INFO file-0035 started: 6 pieces expected\n[log-0084] 2026-11-27T08:57:11Z INFO file-0035 complete: 5610 bytes, entropy 7.21\n[log-0085] 2026-11-27T08:57:12Z INFO file-0036 started: 37 pieces expected\n[log-0086] 2026-11-27T08:57:15Z INFO file-0036 complete: 37151 bytes, entropy 7.99\n[log-0087] 2026-11-28T10:30:57Z INFO removed updates/update-20261121-025321.pkg: kept for 7 days\n[log-0088] 2026-11-28T10:30:57Z INFO file-0037 started: 24 pieces expected\n[log-0089] 2026-11-28T10:30:59Z INFO file-0037 complete: 23619 bytes, entropy 7.99\n[log-0090] 2026-11-29T13:25:21Z INFO file-0038 started: 11 pieces expected\n[log-0091] 2026-11-29T13:25:22Z INFO file-0038 complete: 10276 bytes, entropy 4.29\n[log-0092] 2026-11-29T13:25:23Z INFO file-0039 started: 4 pieces expected\n[log-0093] 2026-11-29T13:25:23Z INFO file-0039 complete: 3125 bytes, entropy 6.85\n[log-0094] 2026-11-30T09:07:40Z INFO removed debug/capture-20261123-035348.log: kept for 7 days\n[log-0095] 2026-11-30T09:07:40Z INFO file-0040 started: 13 pieces expected\n[log-0096] 2026-11-30T09:07:42Z INFO file-0040 complete: 13290 bytes, entropy 3.87\n[log-0097] 2026-11-30T13:22:41Z WARNING the link went down\n[log-0098] 2026-11-30T13:22:41Z WARNING report not sent: the link is down\n[log-0099] 2026-11-30T14:58:41Z INFO the link came back\n[log-0100] 2026-11-30T14:58:41Z INFO reports are sent again\n[log-0101] 2026-12-01T08:03:19Z INFO service analysis restarted\n[log-0102] 2026-12-01T15:07:35Z INFO file-0041 started: 21 pieces expected\n[log-0103] 2026-12-01T15:07:37Z INFO file-0041 complete: 20646 bytes, entropy 7.99\n[log-0104] 2026-12-01T15:07:38Z INFO file-0042 started: 12 pieces expected\n[log-0105] 2026-12-01T15:07:40Z INFO file-0042 complete: 11394 bytes, entropy 7.15\n[log-0106] 2026-12-02T12:51:01Z INFO removed debug/capture-20261124-232835.log: kept for 7 days\n[log-0107] 2026-12-02T12:51:01Z INFO removed debug/capture-20261125-053052.log: kept for 7 days\n[log-0108] 2026-12-02T12:51:01Z INFO file-0043 started: 13 pieces expected\n[log-0109] 2026-12-02T12:51:02Z INFO file-0043 complete: 12533 bytes, entropy 7.99\n[log-0110] 2026-12-03T07:49:08Z INFO file-0044 started: 12 pieces expected\n[log-0111] 2026-12-03T07:49:09Z INFO file-0044 complete: 11414 bytes, entropy 3.87\n[log-0112] 2026-12-03T07:49:10Z INFO file-0045 started: 26 pieces expected\n[log-0113] 2026-12-03T07:49:12Z INFO file-0045 complete: 25623 bytes, entropy 7.99\n[log-0114] 2026-12-03T09:50:23Z INFO file-0046 started: 9 pieces expected\n[log-0115] 2026-12-03T09:50:31Z INFO file-0046 complete: 4380 bytes, entropy 4.29\n[log-0116] 2026-12-03T09:50:32Z INFO file-0047 started: 6 pieces expected\n[log-0117] 2026-12-03T09:50:37Z INFO file-0047 complete: 3062 bytes, entropy 7.94\n[log-0118] 2026-12-03T09:50:43Z INFO file-0048 started: 9 pieces expected\n[log-0119] 2026-12-03T09:50:51Z INFO file-0048 complete: 4306 bytes, entropy 3.86"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "[settings.capacity] 50\n[settings.source_limits] {}\n[settings.entropy_mode] \"whole_file\"\n[settings.entropy_piece_size] 8192\n[settings.alert_limit] 7.5\n[settings.disk_stop_percent] 90\n[settings.temp_file_days] 7\n[settings.clock_offset_seconds] 0\n[settings.certificate_checks] true\n[settings.link_shown_as] \"automatic\"\n[settings.version_label] null"
+    },
+    {
+      "tool": "read_traffic",
+      "arguments": {},
+      "result": "[traffic.capacity_setting] 50 pieces per second\n[traffic.real_capacity] 50 pieces per second\n[source-01] \"10.20.0.11\" is \"Office file server\", usually 10 per second. Last 5 minutes: 9 processed, 0 dropped, 0 limited. Busiest second: 10 at 2026-11-12T12:16:47Z\n[source-02] \"10.20.0.12\" is \"Design workstation\", usually 10 per second. Last 5 minutes: 12 processed, 0 dropped, 0 limited. Busiest second: 10 at 2026-11-17T10:43:41Z\n[source-03] \"10.20.0.13\" is \"Pump controller\", usually 5 per second. Last 5 minutes: 9 processed, 0 dropped, 0 limited. Busiest second: 5 at 2026-11-12T12:16:50Z\n[source-04] \"10.20.0.14\" is \"Rotor test bench\", usually 10 per second. Last 5 minutes: 17 processed, 0 dropped, 0 limited. Busiest second: 10 at 2026-11-17T10:43:39Z\n[source-05] \"10.20.0.66\" is \"Telemetry mirror, a second copy of 10.20.0.13\", usually 5 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: 5 at 2026-11-13T12:39:56Z"
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"1.0.0\"\n[version.shown] \"1.0.0\"\n[version.previous] none\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_certificate",
+      "arguments": {},
+      "result": "[certificate.name] \"sensor-01\"\n[certificate.valid_from] 2026-11-08T05:23:14Z\n[certificate.valid_until] 2027-11-09T05:23:14Z\n[certificate.state] The certificate is valid.\n[certificate.checks] on"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "cause": "no_fault",
+    "evidence": [
+      "log-0097",
+      "log-0098",
+      "log-0099",
+      "log-0100",
+      "health.link",
+      "health.dropped_traffic",
+      "health.missed_files",
+      "health.limited_pieces",
+      "health.disk",
+      "health.certificate",
+      "health.version",
+      "health.sensor_clock",
+      "health.reference_clock",
+      "traffic.real_capacity",
+      "source-01",
+      "source-02",
+      "source-03",
+      "source-04"
+    ],
+    "action": "none",
+    "proposal": null,
+    "check_first": null,
+    "claim": "no_fault",
+    "evidence_verified": true
+  }
+}

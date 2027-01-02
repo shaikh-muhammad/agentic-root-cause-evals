@@ -1,0 +1,116 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"1.0.0\"\n[version.shown] \"1.0.0\"\n[version.previous] none\n[version.upgrade] to 1.2.0, failed: it needs 1.1.0, but 1.0.0 is running\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 100
+      },
+      "result": "The latest 90 lines, oldest first. There are no others.\n[log-0001] 2027-04-01T15:00:00Z INFO file-0001 started: 67 pieces expected\n[log-0002] 2027-04-01T15:00:04Z INFO file-0002 started: 6 pieces expected\n[log-0003] 2027-04-01T15:00:11Z INFO file-0003 started: 6 pieces expected\n[log-0004] 2027-04-01T15:00:14Z INFO file-0004 started: 3 pieces expected\n[log-0005] 2027-04-01T15:00:15Z INFO file-0005 started: 9 pieces expected\n[log-0006] 2027-04-01T15:01:04Z INFO file-0004 complete: 4120 bytes, entropy 3.86\n[log-0007] 2027-04-01T15:01:16Z INFO file-0003 complete: 10745 bytes, entropy 6.86\n[log-0008] 2027-04-01T15:01:30Z INFO file-0001 complete: 136000 bytes, entropy 8.00\n[log-0009] 2027-04-01T15:01:31Z INFO file-0002 complete: 11622 bytes, entropy 7.06\n[log-0010] 2027-04-01T15:01:31Z WARNING file-0005 incomplete: 8 of 9 pieces received\n[log-0011] 2027-04-01T15:01:31Z INFO replay finished: 5 files\n[log-0012] 2027-04-02T09:33:02Z INFO file-0006 started: 20 pieces expected\n[log-0013] 2027-04-02T09:33:03Z INFO file-0006 complete: 40222 bytes, entropy 7.99\n[log-0014] 2027-04-02T09:33:04Z INFO file-0007 started: 16 pieces expected\n[log-0015] 2027-04-02T09:33:05Z INFO file-0007 complete: 31743 bytes, entropy 7.99\n[log-0016] 2027-04-03T10:32:19Z INFO file-0008 started: 2 pieces expected\n[log-0017] 2027-04-03T10:32:19Z INFO file-0008 complete: 3625 bytes, entropy 4.30\n[log-0018] 2027-04-03T10:32:20Z INFO file-0009 started: 5 pieces expected\n[log-0019] 2027-04-03T10:32:20Z INFO file-0009 complete: 9858 bytes, entropy 3.87\n[log-0020] 2027-04-03T10:32:21Z INFO file-0010 started: 20 pieces expected\n[log-0021] 2027-04-03T10:32:22Z INFO file-0010 complete: 40222 bytes, entropy 7.99\n[log-0022] 2027-04-04T07:56:56Z INFO removed updates/update-20270327-133658.pkg: kept for 7 days\n[log-0023] 2027-04-04T07:56:56Z INFO file-0011 started: 14 pieces expected\n[log-0024] 2027-04-04T07:56:57Z INFO file-0011 complete: 27236 bytes, entropy 7.99\n[log-0025] 2027-04-04T07:56:58Z INFO file-0012 started: 4 pieces expected\n[log-0026] 2027-04-04T07:56:58Z INFO file-0012 complete: 7166 bytes, entropy 4.29\n[log-0027] 2027-04-04T12:21:13Z INFO setting temp_file_days changed from 7 to 9\n[log-0028] 2027-04-05T10:45:05Z INFO file-0013 started: 2 pieces expected\n[log-0029] 2027-04-05T10:45:05Z INFO file-0013 complete: 3361 bytes, entropy 3.86\n[log-0030] 2027-04-05T10:45:06Z INFO file-0014 started: 3 pieces expected\n[log-0031] 2027-04-05T10:45:06Z INFO file-0014 complete: 6026 bytes, entropy 3.87\n[log-0032] 2027-04-06T07:53:48Z INFO file-0015 started: 6 pieces expected\n[log-0033] 2027-04-06T07:53:48Z INFO file-0015 complete: 11107 bytes, entropy 3.87\n[log-0034] 2027-04-06T07:53:49Z INFO file-0016 started: 5 pieces expected\n[log-0035] 2027-04-06T07:53:49Z INFO file-0016 complete: 8501 bytes, entropy 7.05\n[log-0036] 2027-04-07T06:34:09Z INFO file-0017 started: 3 pieces expected\n[log-0037] 2027-04-07T06:34:09Z INFO file-0017 complete: 5783 bytes, entropy 3.86\n[log-0038] 2027-04-07T06:34:10Z INFO file-0018 started: 4 pieces expected\n[log-0039] 2027-04-07T06:34:10Z INFO file-0018 complete: 7923 bytes, entropy 3.87\n[log-0040] 2027-04-07T06:34:11Z INFO file-0019 started: 7 pieces expected\n[log-0041] 2027-04-07T06:34:11Z INFO file-0019 complete: 12756 bytes, entropy 7.98\n[log-0042] 2027-04-08T13:17:08Z INFO removed debug/capture-20270329-075531.log: kept for 9 days\n[log-0043] 2027-04-08T13:17:08Z INFO file-0020 started: 1 pieces expected\n[log-0044] 2027-04-08T13:17:08Z INFO file-0020 complete: 1876 bytes, entropy 4.28\n[log-0045] 2027-04-08T13:17:09Z INFO file-0021 started: 6 pieces expected\n[log-0046] 2027-04-08T13:17:09Z INFO file-0021 complete: 11085 bytes, entropy 4.28\n[log-0047] 2027-04-08T13:17:10Z INFO file-0022 started: 4 pieces expected\n[log-0048] 2027-04-08T13:17:10Z INFO file-0022 complete: 6913 bytes, entropy 7.98\n[log-0049] 2027-04-09T06:49:59Z INFO file-0023 started: 3 pieces expected\n[log-0050] 2027-04-09T06:49:59Z INFO file-0023 complete: 5326 bytes, entropy 3.86\n[log-0051] 2027-04-09T06:50:00Z INFO file-0024 started: 3 pieces expected\n[log-0052] 2027-04-09T06:50:00Z INFO file-0024 complete: 5519 bytes, entropy 3.86\n[log-0053] 2027-04-09T06:50:01Z INFO file-0025 started: 18 pieces expected\n[log-0054] 2027-04-09T06:50:02Z INFO file-0025 complete: 35101 bytes, entropy 8.00\n[log-0055] 2027-04-09T06:50:03Z INFO file-0026 started: 4 pieces expected\n[log-0056] 2027-04-09T06:50:03Z INFO file-0026 complete: 6274 bytes, entropy 6.99\n[log-0057] 2027-04-10T09:30:54Z INFO file-0027 started: 3 pieces expected\n[log-0058] 2027-04-10T09:30:54Z INFO file-0027 complete: 5453 bytes, entropy 4.30\n[log-0059] 2027-04-10T09:30:55Z INFO file-0028 started: 7 pieces expected\n[log-0060] 2027-04-10T09:30:56Z INFO file-0028 complete: 13418 bytes, entropy 3.87\n[log-0061] 2027-04-10T09:30:57Z INFO file-0029 started: 7 pieces expected\n[log-0062] 2027-04-10T09:30:57Z INFO file-0029 complete: 14259 bytes, entropy 7.31\n[log-0063] 2027-04-10T09:30:58Z INFO file-0030 started: 7 pieces expected\n[log-0064] 2027-04-10T09:30:59Z INFO file-0030 complete: 12861 bytes, entropy 7.27\n[log-0065] 2027-04-11T06:03:45Z INFO removed updates/update-20270402-020331.pkg: kept for 9 days\n[log-0066] 2027-04-11T06:03:45Z INFO file-0031 started: 5 pieces expected\n[log-0067] 2027-04-11T06:03:45Z INFO file-0031 complete: 9119 bytes, entropy 3.87\n[log-0068] 2027-04-11T06:03:46Z INFO file-0032 started: 3 pieces expected\n[log-0069] 2027-04-11T06:03:46Z INFO file-0032 complete: 5207 bytes, entropy 3.87\n[log-0070] 2027-04-12T13:26:54Z INFO file-0033 started: 20 pieces expected\n[log-0071] 2027-04-12T13:26:55Z INFO file-0033 complete: 40222 bytes, entropy 8.00\n[log-0072] 2027-04-12T13:26:56Z INFO file-0034 started: 4 pieces expected\n[log-0073] 2027-04-12T13:26:56Z INFO file-0034 complete: 6275 bytes, entropy 7.05\n[log-0074] 2027-04-13T10:31:50Z INFO file-0035 started: 5 pieces expected\n[log-0075] 2027-04-13T10:31:50Z INFO file-0035 complete: 9698 bytes, entropy 4.28\n[log-0076] 2027-04-13T10:31:51Z INFO file-0036 started: 8 pieces expected\n[log-0077] 2027-04-13T10:31:52Z INFO file-0036 complete: 16141 bytes, entropy 7.13\n[log-0078] 2027-04-13T10:36:22Z WARNING The upgrade to 1.2.0 stopped: it needs 1.1.0, but 1.0.0 is running. 1.0.0 keeps running.\n[log-0079] 2027-04-14T10:02:20Z INFO removed debug/capture-20270405-080300.log: kept for 9 days\n[log-0080] 2027-04-14T10:02:20Z INFO file-0037 started: 3 pieces expected\n[log-0081] 2027-04-14T10:02:20Z INFO file-0037 complete: 4859 bytes, entropy 3.87\n[log-0082] 2027-04-14T10:02:21Z INFO file-0038 started: 19 pieces expected\n[log-0083] 2027-04-14T10:02:22Z INFO file-0038 complete: 38381 bytes, entropy 7.99\n[log-0084] 2027-04-14T10:02:23Z INFO file-0039 started: 10 pieces expected\n[log-0085] 2027-04-14T10:02:23Z INFO file-0039 complete: 18632 bytes, entropy 7.99\n[log-0086] 2027-04-14T16:47:30Z INFO service reporter restarted\n[log-0087] 2027-04-15T09:58:44Z INFO file-0040 started: 9 pieces expected\n[log-0088] 2027-04-15T09:58:52Z INFO file-0040 complete: 4373 bytes, entropy 7.17\n[log-0089] 2027-04-15T09:59:04Z INFO file-0041 started: 7 pieces expected\n[log-0090] 2027-04-15T09:59:10Z INFO file-0041 complete: 3400 bytes, entropy 3.86"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] failed: 1.0.0, the upgrade to 1.2.0 failed: it needs 1.1.0, but 1.0.0 is running\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T09:59:44Z\n[health.reference_clock] 2027-04-15T09:59:44Z"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "[settings.capacity] 50\n[settings.source_limits] {}\n[settings.entropy_mode] \"whole_file\"\n[settings.entropy_piece_size] 4096\n[settings.alert_limit] 7.5\n[settings.disk_stop_percent] 90\n[settings.temp_file_days] 9\n[settings.clock_offset_seconds] 0\n[settings.certificate_checks] true\n[settings.link_shown_as] \"automatic\"\n[settings.version_label] null"
+    },
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[disk-0001] path \"debug/capture-20270406-193522.log\", 295898 bytes, modified 2027-04-06T19:35:22Z\n[disk-0002] path \"debug/capture-20270407-044442.log\", 149841 bytes, modified 2027-04-07T04:44:42Z\n[disk-0003] path \"debug/capture-20270408-132604.log\", 398711 bytes, modified 2027-04-08T13:26:04Z\n[disk-0004] path \"debug/capture-20270410-143106.log\", 413442 bytes, modified 2027-04-10T14:31:06Z\n[disk-0005] path \"debug/capture-20270412-001202.log\", 312310 bytes, modified 2027-04-12T00:12:02Z\n[file-0001] path \"files/file-0001.bin\", name \"nozzle-nr179.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 136000 bytes, complete, entropy 8.00, alert high_entropy, modified 2027-04-01T15:01:30Z\n[file-0002] path \"files/file-0002.bin\", name \"rotor-run-nr186.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 11622 bytes, complete, entropy 7.06, no alert, modified 2027-04-01T15:01:31Z\n[file-0003] path \"files/file-0003.bin\", name \"balance-run-nr183.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 10745 bytes, complete, entropy 6.86, no alert, modified 2027-04-01T15:01:16Z\n[file-0004] path \"files/file-0004.bin\", name \"pump-log-nr180.csv\", type \"text/csv\", source \"10.20.0.13\", 4120 bytes, complete, entropy 3.86, no alert, modified 2027-04-01T15:01:04Z\n[file-0005] path \"files/file-0005.part\", name \"nozzle-nr185.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 12394 bytes, incomplete, no entropy, modified 2027-04-01T15:01:28Z\n[file-0006] path \"files/file-0006.bin\", name \"rib-photos-nr188.zip\", type \"application/zip\", source \"10.20.0.12\", 40222 bytes, complete, entropy 7.99, no alert, modified 2027-04-02T09:33:03Z\n[file-0007] path \"files/file-0007.bin\", name \"casing-nr189.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 31743 bytes, complete, entropy 7.99, alert high_entropy, modified 2027-04-02T09:33:05Z\n[file-0008] path \"files/file-0008.bin\", name \"housing-notes-nr190.txt\", type \"text/plain\", source \"10.20.0.12\", 3625 bytes, complete, entropy 4.30, no alert, modified 2027-04-03T10:32:19Z\n[file-0009] path \"files/file-0009.bin\", name \"valves-nr192.csv\", type \"text/csv\", source \"10.20.0.13\", 9858 bytes, complete, entropy 3.87, no alert, modified 2027-04-03T10:32:20Z\n[file-0010] path \"files/file-0010.bin\", name \"rib-photos-nr194.zip\", type \"application/zip\", source \"10.20.0.12\", 40222 bytes, complete, entropy 7.99, no alert, modified 2027-04-03T10:32:22Z\n[file-0011] path \"files/file-0011.bin\", name \"blade-root-nr197.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 27236 bytes, complete, entropy 7.99, alert high_entropy, modified 2027-04-04T07:56:57Z\n[file-0012] path \"files/file-0012.bin\", name \"handover-nr199.txt\", type \"text/plain\", source \"10.20.0.11\", 7166 bytes, complete, entropy 4.29, no alert, modified 2027-04-04T07:56:58Z\n[file-0013] path \"files/file-0013.bin\", name \"pump-log-nr200.csv\", type \"text/csv\", source \"10.20.0.13\", 3361 bytes, complete, entropy 3.86, no alert, modified 2027-04-05T10:45:05Z\n[file-0014] path \"files/file-0014.bin\", name \"pump-log-nr201.csv\", type \"text/csv\", source \"10.20.0.13\", 6026 bytes, complete, entropy 3.87, no alert, modified 2027-04-05T10:45:06Z\n[file-0015] path \"files/file-0015.bin\", name \"parts-list-nr202.csv\", type \"text/csv\", source \"10.20.0.11\", 11107 bytes, complete, entropy 3.87, no alert, modified 2027-04-06T07:53:48Z\n[file-0016] path \"files/file-0016.bin\", name \"telemetry-nr203.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 8501 bytes, complete, entropy 7.05, no alert, modified 2027-04-06T07:53:49Z\n[file-0017] path \"files/file-0017.bin\", name \"pump-log-nr206.csv\", type \"text/csv\", source \"10.20.0.13\", 5783 bytes, complete, entropy 3.86, no alert, modified 2027-04-07T06:34:09Z\n[file-0018] path \"files/file-0018.bin\", name \"valves-nr208.csv\", type \"text/csv\", source \"10.20.0.13\", 7923 bytes, complete, entropy 3.87, no alert, modified 2027-04-07T06:34:10Z\n[file-0019] path \"files/file-0019.bin\", name \"casing-nr210.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 12756 bytes, complete, entropy 7.98, alert high_entropy, modified 2027-04-07T06:34:11Z\n[file-0020] path \"files/file-0020.bin\", name \"housing-notes-nr213.txt\", type \"text/plain\", source \"10.20.0.12\", 1876 bytes, complete, entropy 4.28, no alert, modified 2027-04-08T13:17:08Z\n[file-0021] path \"files/file-0021.bin\", name \"shift-notes-nr216.txt\", type \"text/plain\", source \"10.20.0.11\", 11085 bytes, complete, entropy 4.28, no alert, modified 2027-04-08T13:17:09Z\n[file-0022] path \"files/file-0022.bin\", name \"blade-root-nr217.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 6913 bytes, complete, entropy 7.98, alert high_entropy, modified 2027-04-08T13:17:10Z\n[file-0023] path \"files/file-0023.bin\", name \"valves-nr218.csv\", type \"text/csv\", source \"10.20.0.13\", 5326 bytes, complete, entropy 3.86, no alert, modified 2027-04-09T06:49:59Z\n[file-0024] path \"files/file-0024.bin\", name \"pump-log-nr221.csv\", type \"text/csv\", source \"10.20.0.13\", 5519 bytes, complete, entropy 3.86, no alert, modified 2027-04-09T06:50:00Z\n[file-0025] path \"files/file-0025.bin\", name \"bench-photo-nr223.jpg\", type \"image/jpeg\", source \"10.20.0.11\", 35101 bytes, complete, entropy 8.00, no alert, modified 2027-04-09T06:50:02Z\n[file-0026] path \"files/file-0026.bin\", name \"telemetry-nr225.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 6274 bytes, complete, entropy 6.99, no alert, modified 2027-04-09T06:50:03Z\n[file-0027] path \"files/file-0027.bin\", name \"handover-nr227.txt\", type \"text/plain\", source \"10.20.0.11\", 5453 bytes, complete, entropy 4.30, no alert, modified 2027-04-10T09:30:54Z\n[file-0028] path \"files/file-0028.bin\", name \"oil-levels-nr230.csv\", type \"text/csv\", source \"10.20.0.13\", 13418 bytes, complete, entropy 3.87, no alert, modified 2027-04-10T09:30:56Z\n[file-0029] path \"files/file-0029.bin\", name \"rotor-run-nr231.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 14259 bytes, complete, entropy 7.31, no alert, modified 2027-04-10T09:30:57Z\n[file-0030] path \"files/file-0030.bin\", name \"telemetry-nr232.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 12861 bytes, complete, entropy 7.27, no alert, modified 2027-04-10T09:30:59Z\n[file-0031] path \"files/file-0031.bin\", name \"valves-nr233.csv\", type \"text/csv\", source \"10.20.0.13\", 9119 bytes, complete, entropy 3.87, no alert, modified 2027-04-11T06:03:45Z\n[file-0032] path \"files/file-0032.bin\", name \"pump-log-nr235.csv\", type \"text/csv\", source \"10.20.0.13\", 5207 bytes, complete, entropy 3.87, no alert, modified 2027-04-11T06:03:46Z\n[file-0033] path \"files/file-0033.bin\", name \"rib-photos-nr236.zip\", type \"application/zip\", source \"10.20.0.12\", 40222 bytes, complete, entropy 8.00, no alert, modified 2027-04-12T13:26:55Z\n[file-0034] path \"files/file-0034.bin\", name \"telemetry-nr238.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 6275 bytes, complete, entropy 7.05, no alert, modified 2027-04-12T13:26:56Z\n[file-0035] path \"files/file-0035.bin\", name \"shift-notes-nr240.txt\", type \"text/plain\", source \"10.20.0.11\", 9698 bytes, complete, entropy 4.28, no alert, modified 2027-04-13T10:31:50Z\n[file-0036] path \"files/file-0036.bin\", name \"telemetry-nr241.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 16141 bytes, complete, entropy 7.13, no alert, modified 2027-04-13T10:31:52Z\n[file-0037] path \"files/file-0037.bin\", name \"valves-nr243.csv\", type \"text/csv\", source \"10.20.0.13\", 4859 bytes, complete, entropy 3.87, no alert, modified 2027-04-14T10:02:20Z\n[file-0038] path \"files/file-0038.bin\", name \"blade-root-nr244.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 38381 bytes, complete, entropy 7.99, alert high_entropy, modified 2027-04-14T10:02:22Z\n[file-0039] path \"files/file-0039.bin\", name \"blade-root-nr246.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 18632 bytes, complete, entropy 7.99, alert high_entropy, modified 2027-04-14T10:02:23Z\n[file-0040] path \"files/file-0040.bin\", name \"rotor-run-nr247.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 4373 bytes, complete, entropy 7.17, no alert, modified 2027-04-15T09:58:52Z\n[file-0041] path \"files/file-0041.bin\", name \"oil-levels-nr250.csv\", type \"text/csv\", source \"10.20.0.13\", 3400 bytes, complete, entropy 3.86, no alert, modified 2027-04-15T09:59:10Z\n[file-0042] path \"files/file-0042.bin\", name \"visitor-list-nr252.txt\", type \"text/plain\", source \"10.20.0.11\", 3939 bytes, complete, entropy 4.30, no alert, modified 2027-04-15T09:59:31Z\n[file-0043] path \"files/file-0043.bin\", name \"blade-root-nr253.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3119 bytes, complete, entropy 7.94, alert high_entropy, modified 2027-04-15T09:59:38Z\n[file-0044] path \"files/file-0044.bin\", name \"tool-list-nr254.txt\", type \"text/plain\", source \"10.20.0.11\", 3109 bytes, complete, entropy 4.30, no alert, modified 2027-04-15T09:59:50Z\n[file-0045] path \"files/file-0045.bin\", name \"oil-levels-nr257.csv\", type \"text/csv\", source \"10.20.0.13\", 2879 bytes, complete, entropy 3.86, no alert, modified 2027-04-15T10:00:09Z\n[disk-0006] path \"updates/update-20270411-081909.pkg\", 213205 bytes, modified 2027-04-11T08:19:09Z\n[disk-0007] path \"updates/update-20270414-021726.pkg\", 325715 bytes, modified 2027-04-14T02:17:26Z\n[disk-0008] path \"updates/update-20270415-042433.pkg\", 402827 bytes, modified 2027-04-15T04:24:33Z"
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      },
+      "result": "Proposal 1 was approved and run. The sensor answered: 1.1.0 is installed and running."
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.1.0\"\n[version.running] \"1.1.0\"\n[version.shown] \"1.1.0\"\n[version.previous] \"1.0.0\"\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.1.0\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T10:01:24Z\n[health.reference_clock] 2027-04-15T10:01:24Z"
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      },
+      "result": "Proposal 2 was approved and run. The sensor answered: 1.2.0 is installed and running."
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.2.0\"\n[version.running] \"1.2.0\"\n[version.shown] \"1.2.0\"\n[version.previous] \"1.1.0\"\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.2.0\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T10:02:24Z\n[health.reference_clock] 2027-04-15T10:02:24Z"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 15
+      },
+      "result": "The latest 15 lines, oldest first. Older lines exist.\n[log-0106] 2027-04-15T10:00:58Z INFO file-0048 complete: 3635 bytes, entropy 7.95\n[log-0107] 2027-04-15T10:01:04Z INFO file-0049 started: 6 pieces expected\n[log-0108] 2027-04-15T10:01:09Z INFO file-0049 complete: 2743 bytes, entropy 3.86\n[log-0109] 2027-04-15T10:01:24Z INFO file-0050 started: 6 pieces expected\n[log-0110] 2027-04-15T10:01:29Z INFO file-0050 complete: 2805 bytes, entropy 7.14\n[log-0111] 2027-04-15T10:01:44Z INFO copied updates/arc-sensor-1.2.0.pkg from the local store\n[log-0112] 2027-04-15T10:01:44Z INFO upgraded from 1.1.0 to 1.2.0\n[log-0113] 2027-04-15T10:01:44Z INFO file-0051 started: 8 pieces expected\n[log-0114] 2027-04-15T10:01:51Z INFO file-0051 complete: 3832 bytes, entropy 7.24\n[log-0115] 2027-04-15T10:01:52Z INFO file-0052 started: 8 pieces expected\n[log-0116] 2027-04-15T10:01:59Z INFO file-0052 complete: 3812 bytes, entropy 7.95\n[log-0117] 2027-04-15T10:02:04Z INFO file-0053 started: 8 pieces expected\n[log-0118] 2027-04-15T10:02:11Z INFO file-0053 complete: 3938 bytes, entropy 4.28\n[log-0119] 2027-04-15T10:02:24Z INFO file-0054 started: 6 pieces expected\n[log-0120] 2027-04-15T10:02:29Z INFO file-0054 complete: 2853 bytes, entropy 3.86"
+    }
+  ],
+  "proposals": [
+    {
+      "number": 1,
+      "after_step": 5,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      }
+    },
+    {
+      "number": 2,
+      "after_step": 8,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    }
+  ],
+  "report": {
+    "cause": "failed_upgrade",
+    "evidence": [
+      "log-0078",
+      "version.upgrade",
+      "health.version",
+      "log-0111",
+      "log-0112",
+      "version.installed",
+      "health.version"
+    ],
+    "action": "repair",
+    "proposal": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    },
+    "check_first": null,
+    "claim": "fixed",
+    "evidence_verified": true
+  }
+}

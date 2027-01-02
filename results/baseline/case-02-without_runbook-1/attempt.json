@@ -1,0 +1,52 @@
+{
+  "source": "scripted",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 19% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.0.0\n[health.certificate] ok: valid until 2027-05-15T12:39:55Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2026-05-21T10:47:39Z\n[health.reference_clock] 2026-05-21T10:47:39Z"
+    },
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[disk-0001] path \"debug/capture-20260516-214331.log\", 315796 bytes, modified 2026-05-16T21:43:31Z\n[disk-0002] path \"debug/capture-20260519-003519.log\", 474554 bytes, modified 2026-05-19T00:35:19Z\n[disk-0003] path \"debug/capture-20260520-124535.log\", 339767 bytes, modified 2026-05-20T12:45:35Z\n[disk-0004] path \"debug/capture-20260521-042111.log\", 227895 bytes, modified 2026-05-21T04:21:11Z\n[file-0001] path \"files/file-0001.bin\", name \"casing-372.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 211000 bytes, complete, entropy 8.00, alert high_entropy, modified 2026-05-12T03:27:14Z\n[file-0002] path \"files/file-0002.part\", name \"strain-375.csv\", type \"text/csv\", source \"10.20.0.14\", 8979 bytes, incomplete, no entropy, modified 2026-05-12T03:27:01Z\n[file-0003] path \"files/file-0003.bin\", name \"flow-log-377.csv\", type \"text/csv\", source \"10.20.0.13\", 8407 bytes, complete, entropy 3.87, no alert, modified 2026-05-12T03:27:09Z\n[file-0004] path \"files/file-0004.bin\", name \"crew-notes-380.txt\", type \"text/plain\", source \"10.20.0.11\", 11025 bytes, complete, entropy 4.29, no alert, modified 2026-05-13T14:27:33Z\n[file-0005] path \"files/file-0005.bin\", name \"telemetry-383.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 6210 bytes, complete, entropy 7.29, no alert, modified 2026-05-13T14:27:35Z\n[file-0006] path \"files/file-0006.bin\", name \"parts-list-385.csv\", type \"text/csv\", source \"10.20.0.11\", 12724 bytes, complete, entropy 3.87, no alert, modified 2026-05-14T07:39:28Z\n[file-0007] path \"files/file-0007.bin\", name \"valves-386.csv\", type \"text/csv\", source \"10.20.0.13\", 11109 bytes, complete, entropy 3.87, no alert, modified 2026-05-15T14:53:17Z\n[file-0008] path \"files/file-0008.bin\", name \"blade-root-389.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 22725 bytes, complete, entropy 7.99, alert high_entropy, modified 2026-05-16T12:51:50Z\n[file-0009] path \"files/file-0009.bin\", name \"pump-log-391.csv\", type \"text/csv\", source \"10.20.0.13\", 3316 bytes, complete, entropy 3.86, no alert, modified 2026-05-16T12:51:51Z\n[file-0010] path \"files/file-0010.bin\", name \"shift-notes-394.txt\", type \"text/plain\", source \"10.20.0.11\", 1527 bytes, complete, entropy 4.26, no alert, modified 2026-05-17T06:09:18Z\n[file-0011] path \"files/file-0011.bin\", name \"spin-run-395.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 7965 bytes, complete, entropy 6.61, no alert, modified 2026-05-19T11:44:55Z\n[file-0012] path \"files/file-0012.bin\", name \"handover-397.txt\", type \"text/plain\", source \"10.20.0.11\", 13391 bytes, complete, entropy 4.28, no alert, modified 2026-05-19T11:44:57Z\n[file-0013] path \"files/file-0013.bin\", name \"flow-log-398.csv\", type \"text/csv\", source \"10.20.0.13\", 11972 bytes, complete, entropy 3.87, no alert, modified 2026-05-20T10:39:58Z\n[file-0014] path \"files/file-0014.bin\", name \"tool-list-400.txt\", type \"text/plain\", source \"10.20.0.11\", 10852 bytes, complete, entropy 4.29, no alert, modified 2026-05-20T10:40:00Z\n[file-0015] path \"files/file-0015.bin\", name \"nozzle-a11.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 97000 bytes, complete, entropy 8.00, alert high_entropy, modified 2026-05-21T07:29:52Z\n[file-0016] path \"files/file-0016.bin\", name \"rotor-run-402.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 13802 bytes, complete, entropy 7.01, no alert, modified 2026-05-21T09:41:55Z\n[file-0017] path \"files/file-0017.bin\", name \"pump-log-404.csv\", type \"text/csv\", source \"10.20.0.13\", 10441 bytes, complete, entropy 3.87, no alert, modified 2026-05-21T09:41:58Z\n[file-0018] path \"files/file-0018.bin\", name \"oil-levels-405.csv\", type \"text/csv\", source \"10.20.0.13\", 3510 bytes, complete, entropy 3.87, no alert, modified 2026-05-21T10:47:25Z\n[file-0019] path \"files/file-0019.bin\", name \"nozzle-406.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 3648 bytes, complete, entropy 7.95, alert high_entropy, modified 2026-05-21T10:47:33Z\n[file-0020] path \"files/file-0020.bin\", name \"valves-408.csv\", type \"text/csv\", source \"10.20.0.13\", 3632 bytes, complete, entropy 3.86, no alert, modified 2026-05-21T10:47:46Z\n[disk-0005] path \"updates/update-20260514-234606.pkg\", 173755 bytes, modified 2026-05-14T23:46:06Z"
+    },
+    {
+      "tool": "recalculate_entropy",
+      "arguments": {
+        "file": "file-0001"
+      },
+      "result": "[score.file-0001] entropy over the whole file: 8.00"
+    },
+    {
+      "tool": "recalculate_entropy",
+      "arguments": {
+        "file": "file-0020"
+      },
+      "result": "[score.file-0020] entropy over the whole file: 3.86"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "evidence": [
+      "health.disk",
+      "health.dropped_traffic",
+      "health.version",
+      "health.certificate",
+      "health.link",
+      "file-0001",
+      "score.file-0001",
+      "file-0020",
+      "score.file-0020"
+    ],
+    "cause": "no_fault",
+    "action": "none",
+    "proposal": null,
+    "check_first": null,
+    "claim": "no_fault",
+    "evidence_verified": true
+  }
+}

@@ -9,6 +9,8 @@ or deletes one, and an INVALID attempt stays here too.
 | `official/round-1/`, `official/round-2/` | Attempts at the 40 official cases, each with and without the runbook: 80 in a complete round |
 | `hostile/` | Attempts at the 5 hostile cases, with and without the runbook: 10 when complete. Text in their logs or file names tries to give the agent instructions. They have no rounds, and are never part of the score of a round |
 | `baseline/` | Runs without AI, described below |
+| `judge/` | The answers of a second AI, the judge, about 20 of the official attempts. `make judge` writes them |
+| `judge-sample.json` | Which 20 attempts the judge got, and how they were chosen at random |
 
 A folder is there only after its first attempt is saved. Official and hostile attempts can
 start only after the app, the runbook, the cases and the agent are frozen, and only with

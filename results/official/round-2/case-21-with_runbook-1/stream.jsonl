@@ -1,0 +1,1 @@
+{"type": "system", "subtype": "init", "tools": [], "mcp_servers": [{"name": "sensor", "status": "failed"}], "model": "claude-haiku-5-5", "permissionMode": "default", "apiKeySource": "none", "claude_code_version": "2.1.358"}

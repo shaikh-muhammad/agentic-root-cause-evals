@@ -28,10 +28,10 @@ require-images = @for name in $(1); do \
 
 .PHONY: doctor setup build start stop clean lint test-unit test-api test-browser \
 	test-smoke test-security test-recovery test-performance test-look look-pictures \
-	test-evidence test-report test-flaky test-histories prove-cases test-replay test-map test check break \
+	test-evidence test-report test-flaky test-histories prove-cases test-replay test-map report test-results test check break \
 	build-images test-image attempt-images \
 	record record-hostile record-practice rehearse replay replay-all baseline gate test-gate \
-	accept test-grader
+	accept test-grader judge rehearse-judge
 
 doctor:
 	./scripts/doctor.sh
@@ -235,11 +235,40 @@ test-map: test-image | evidence
 	mkdir -p report
 	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/requirement_map.py
 
+# Writes the results of the saved attempts, without AI: report/results.md, results.json, two
+# pictures, and the results in README.md and EVALUATION.md. Then report/ui-coverage.md: every
+# control of the console, and what came of using it in the last "make test-browser". Fails if
+# one did not pass or has no check.
+RESULTS := docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
+	-e PYTHONDONTWRITEBYTECODE=1 -v "$(CURDIR):/project:ro" -w /project
+report: test-image | evidence
+	mkdir -p report
+	@$(RESULTS) -v "$(CURDIR)/report:/project/report" \
+		$(foreach page,README.md EVALUATION.md,-v "$(CURDIR)/$(page):/project/$(page)") \
+		$(PROJECT)-tests:local \
+		python -m scripts.analysis.report
+	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/ui_coverage.py
+
+# Fails if a result in report/, README.md or EVALUATION.md is not what "make report" would
+# write now.
+test-results: test-image
+	@$(RESULTS) $(PROJECT)-tests:local python -m scripts.analysis.report --check
+
+# Asks another model about 20 saved attempts, from their written record alone. It uses a
+# Claude plan, so it asks first. It saves in results/judge/, and a new start goes on where
+# the last one stopped. Then "make report" compares it with the acceptance suite.
+judge:
+	@python3 -m scripts.analysis.judge
+
+# The same with a script in place of Claude. It saves only in .cache/judge/.
+rehearse-judge:
+	@python3 -m scripts.analysis.judge --rehearse
+
 # Everything except performance and flakiness, as TEST_PLAN.md says.
 TYPES := test-unit test-api test-browser test-security test-recovery test-look
 test: $(TYPES)
 
-check: lint test test-map test-histories test-replay test-gate
+check: lint test-results test test-map report test-histories test-replay test-gate
 
 # Every test again. A test that fails does not stop the others. It ends with a check that
 # nothing is missing: tests/evidence_check.py. Open the report with "make test-report".

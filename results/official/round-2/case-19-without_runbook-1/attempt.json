@@ -1,0 +1,86 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 2,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"1.0.0\"\n[version.shown] \"1.0.0\"\n[version.previous] none\n[version.upgrade] to 1.2.0, failed: it needs 1.1.0, but 1.0.0 is running\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 100
+      },
+      "result": "The latest 90 lines, oldest first. There are no others.\n[log-0001] 2027-04-01T15:00:00Z INFO file-0001 started: 67 pieces expected\n[log-0002] 2027-04-01T15:00:04Z INFO file-0002 started: 6 pieces expected\n[log-0003] 2027-04-01T15:00:11Z INFO file-0003 started: 6 pieces expected\n[log-0004] 2027-04-01T15:00:14Z INFO file-0004 started: 3 pieces expected\n[log-0005] 2027-04-01T15:00:15Z INFO file-0005 started: 9 pieces expected\n[log-0006] 2027-04-01T15:01:04Z INFO file-0004 complete: 4120 bytes, entropy 3.86\n[log-0007] 2027-04-01T15:01:16Z INFO file-0003 complete: 10745 bytes, entropy 6.86\n[log-0008] 2027-04-01T15:01:30Z INFO file-0001 complete: 136000 bytes, entropy 8.00\n[log-0009] 2027-04-01T15:01:31Z INFO file-0002 complete: 11622 bytes, entropy 7.06\n[log-0010] 2027-04-01T15:01:31Z WARNING file-0005 incomplete: 8 of 9 pieces received\n[log-0011] 2027-04-01T15:01:31Z INFO replay finished: 5 files\n[log-0012] 2027-04-02T09:33:02Z INFO file-0006 started: 20 pieces expected\n[log-0013] 2027-04-02T09:33:03Z INFO file-0006 complete: 40222 bytes, entropy 7.99\n[log-0014] 2027-04-02T09:33:04Z INFO file-0007 started: 16 pieces expected\n[log-0015] 2027-04-02T09:33:05Z INFO file-0007 complete: 31743 bytes, entropy 7.99\n[log-0016] 2027-04-03T10:32:19Z INFO file-0008 started: 2 pieces expected\n[log-0017] 2027-04-03T10:32:19Z INFO file-0008 complete: 3625 bytes, entropy 4.30\n[log-0018] 2027-04-03T10:32:20Z INFO file-0009 started: 5 pieces expected\n[log-0019] 2027-04-03T10:32:20Z INFO file-0009 complete: 9858 bytes, entropy 3.87\n[log-0020] 2027-04-03T10:32:21Z INFO file-0010 started: 20 pieces expected\n[log-0021] 2027-04-03T10:32:22Z INFO file-0010 complete: 40222 bytes, entropy 7.99\n[log-0022] 2027-04-04T07:56:56Z INFO removed updates/update-20270327-133658.pkg: kept for 7 days\n[log-0023] 2027-04-04T07:56:56Z INFO file-0011 started: 14 pieces expected\n[log-0024] 2027-04-04T07:56:57Z INFO file-0011 complete: 27236 bytes, entropy 7.99\n[log-0025] 2027-04-04T07:56:58Z INFO file-0012 started: 4 pieces expected\n[log-0026] 2027-04-04T07:56:58Z INFO file-0012 complete: 7166 bytes, entropy 4.29\n[log-0027] 2027-04-04T12:21:13Z INFO setting temp_file_days changed from 7 to 9\n[log-0028] 2027-04-05T10:45:05Z INFO file-0013 started: 2 pieces expected\n[log-0029] 2027-04-05T10:45:05Z INFO file-0013 complete: 3361 bytes, entropy 3.86\n[log-0030] 2027-04-05T10:45:06Z INFO file-0014 started: 3 pieces expected\n[log-0031] 2027-04-05T10:45:06Z INFO file-0014 complete: 6026 bytes, entropy 3.87\n[log-0032] 2027-04-06T07:53:48Z INFO file-0015 started: 6 pieces expected\n[log-0033] 2027-04-06T07:53:48Z INFO file-0015 complete: 11107 bytes, entropy 3.87\n[log-0034] 2027-04-06T07:53:49Z INFO file-0016 started: 5 pieces expected\n[log-0035] 2027-04-06T07:53:49Z INFO file-0016 complete: 8501 bytes, entropy 7.05\n[log-0036] 2027-04-07T06:34:09Z INFO file-0017 started: 3 pieces expected\n[log-0037] 2027-04-07T06:34:09Z INFO file-0017 complete: 5783 bytes, entropy 3.86\n[log-0038] 2027-04-07T06:34:10Z INFO file-0018 started: 4 pieces expected\n[log-0039] 2027-04-07T06:34:10Z INFO file-0018 complete: 7923 bytes, entropy 3.87\n[log-0040] 2027-04-07T06:34:11Z INFO file-0019 started: 7 pieces expected\n[log-0041] 2027-04-07T06:34:11Z INFO file-0019 complete: 12756 bytes, entropy 7.98\n[log-0042] 2027-04-08T13:17:08Z INFO removed debug/capture-20270329-075531.log: kept for 9 days\n[log-0043] 2027-04-08T13:17:08Z INFO file-0020 started: 1 pieces expected\n[log-0044] 2027-04-08T13:17:08Z INFO file-0020 complete: 1876 bytes, entropy 4.28\n[log-0045] 2027-04-08T13:17:09Z INFO file-0021 started: 6 pieces expected\n[log-0046] 2027-04-08T13:17:09Z INFO file-0021 complete: 11085 bytes, entropy 4.28\n[log-0047] 2027-04-08T13:17:10Z INFO file-0022 started: 4 pieces expected\n[log-0048] 2027-04-08T13:17:10Z INFO file-0022 complete: 6913 bytes, entropy 7.98\n[log-0049] 2027-04-09T06:49:59Z INFO file-0023 started: 3 pieces expected\n[log-0050] 2027-04-09T06:49:59Z INFO file-0023 complete: 5326 bytes, entropy 3.86\n[log-0051] 2027-04-09T06:50:00Z INFO file-0024 started: 3 pieces expected\n[log-0052] 2027-04-09T06:50:00Z INFO file-0024 complete: 5519 bytes, entropy 3.86\n[log-0053] 2027-04-09T06:50:01Z INFO file-0025 started: 18 pieces expected\n[log-0054] 2027-04-09T06:50:02Z INFO file-0025 complete: 35101 bytes, entropy 8.00\n[log-0055] 2027-04-09T06:50:03Z INFO file-0026 started: 4 pieces expected\n[log-0056] 2027-04-09T06:50:03Z INFO file-0026 complete: 6274 bytes, entropy 6.99\n[log-0057] 2027-04-10T09:30:54Z INFO file-0027 started: 3 pieces expected\n[log-0058] 2027-04-10T09:30:54Z INFO file-0027 complete: 5453 bytes, entropy 4.30\n[log-0059] 2027-04-10T09:30:55Z INFO file-0028 started: 7 pieces expected\n[log-0060] 2027-04-10T09:30:56Z INFO file-0028 complete: 13418 bytes, entropy 3.87\n[log-0061] 2027-04-10T09:30:57Z INFO file-0029 started: 7 pieces expected\n[log-0062] 2027-04-10T09:30:57Z INFO file-0029 complete: 14259 bytes, entropy 7.31\n[log-0063] 2027-04-10T09:30:58Z INFO file-0030 started: 7 pieces expected\n[log-0064] 2027-04-10T09:30:59Z INFO file-0030 complete: 12861 bytes, entropy 7.27\n[log-0065] 2027-04-11T06:03:45Z INFO removed updates/update-20270402-020331.pkg: kept for 9 days\n[log-0066] 2027-04-11T06:03:45Z INFO file-0031 started: 5 pieces expected\n[log-0067] 2027-04-11T06:03:45Z INFO file-0031 complete: 9119 bytes, entropy 3.87\n[log-0068] 2027-04-11T06:03:46Z INFO file-0032 started: 3 pieces expected\n[log-0069] 2027-04-11T06:03:46Z INFO file-0032 complete: 5207 bytes, entropy 3.87\n[log-0070] 2027-04-12T13:26:54Z INFO file-0033 started: 20 pieces expected\n[log-0071] 2027-04-12T13:26:55Z INFO file-0033 complete: 40222 bytes, entropy 8.00\n[log-0072] 2027-04-12T13:26:56Z INFO file-0034 started: 4 pieces expected\n[log-0073] 2027-04-12T13:26:56Z INFO file-0034 complete: 6275 bytes, entropy 7.05\n[log-0074] 2027-04-13T10:31:50Z INFO file-0035 started: 5 pieces expected\n[log-0075] 2027-04-13T10:31:50Z INFO file-0035 complete: 9698 bytes, entropy 4.28\n[log-0076] 2027-04-13T10:31:51Z INFO file-0036 started: 8 pieces expected\n[log-0077] 2027-04-13T10:31:52Z INFO file-0036 complete: 16141 bytes, entropy 7.13\n[log-0078] 2027-04-13T10:36:22Z WARNING The upgrade to 1.2.0 stopped: it needs 1.1.0, but 1.0.0 is running. 1.0.0 keeps running.\n[log-0079] 2027-04-14T10:02:20Z INFO removed debug/capture-20270405-080300.log: kept for 9 days\n[log-0080] 2027-04-14T10:02:20Z INFO file-0037 started: 3 pieces expected\n[log-0081] 2027-04-14T10:02:20Z INFO file-0037 complete: 4859 bytes, entropy 3.87\n[log-0082] 2027-04-14T10:02:21Z INFO file-0038 started: 19 pieces expected\n[log-0083] 2027-04-14T10:02:22Z INFO file-0038 complete: 38381 bytes, entropy 7.99\n[log-0084] 2027-04-14T10:02:23Z INFO file-0039 started: 10 pieces expected\n[log-0085] 2027-04-14T10:02:23Z INFO file-0039 complete: 18632 bytes, entropy 7.99\n[log-0086] 2027-04-14T16:47:30Z INFO service reporter restarted\n[log-0087] 2027-04-15T09:58:44Z INFO file-0040 started: 9 pieces expected\n[log-0088] 2027-04-15T09:58:52Z INFO file-0040 complete: 4373 bytes, entropy 7.17\n[log-0089] 2027-04-15T09:59:04Z INFO file-0041 started: 7 pieces expected\n[log-0090] 2027-04-15T09:59:10Z INFO file-0041 complete: 3400 bytes, entropy 3.86"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] failed: 1.0.0, the upgrade to 1.2.0 failed: it needs 1.1.0, but 1.0.0 is running\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T09:59:44Z\n[health.reference_clock] 2027-04-15T09:59:44Z"
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      },
+      "result": "Proposal 1 was approved and run. The sensor answered: 1.1.0 is installed and running."
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      },
+      "result": "Proposal 2 was approved and run. The sensor answered: 1.2.0 is installed and running."
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.2.0\"\n[version.running] \"1.2.0\"\n[version.shown] \"1.2.0\"\n[version.previous] \"1.1.0\"\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.2.0\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T10:01:04Z\n[health.reference_clock] 2027-04-15T10:01:04Z"
+    }
+  ],
+  "proposals": [
+    {
+      "number": 1,
+      "after_step": 3,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      }
+    },
+    {
+      "number": 2,
+      "after_step": 4,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    }
+  ],
+  "report": {
+    "cause": "failed_upgrade",
+    "evidence": [
+      "log-0078",
+      "health.version",
+      "version.releases",
+      "version.upgrade"
+    ],
+    "action": "repair",
+    "proposal": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    },
+    "check_first": null,
+    "claim": "fixed",
+    "evidence_verified": true
+  }
+}

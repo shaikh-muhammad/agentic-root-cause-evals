@@ -2,11 +2,11 @@
 
 Written by `make test-map`. Do not edit it.
 
-Latest saved runs: unit 2027-01-01 07:38 UTC, api 2027-01-01 07:39 UTC, browser 2027-01-01 07:40 UTC, security 2027-01-01 07:43 UTC, recovery 2027-01-01 07:44 UTC, look 2027-01-01 07:45 UTC.
+Latest saved runs: unit 2027-01-02 07:33 UTC, api 2027-01-02 07:34 UTC, browser 2027-01-02 07:34 UTC, security 2027-01-02 07:36 UTC, recovery 2027-01-02 07:37 UTC, look 2027-01-02 07:38 UTC.
 
 | ID | Requirement | Tests | Latest result |
 | --- | --- | --- | --- |
-| R1 | Users sign in with one of two seeded roles. Engineers can open cases and approve repairs. Viewers can only read. | 1 unit, 4 api, 5 browser, 1 firefox, 1 webkit, 1 security, 1 look | passed |
+| R1 | Users sign in with one of two seeded roles. Engineers can open cases and approve repairs. Viewers can only read. | 1 unit, 4 api, 7 browser, 1 firefox, 1 webkit, 1 security, 1 look | passed |
 | R2 | The fleet list shows each sensor’s name, status, version, disk use, dropped traffic and last report time. Status is Healthy, Degraded when any check on the sensor page fails, or Offline after 60 seconds without a report. | 7 unit, 11 api, 8 browser, 3 recovery | passed |
 | R3 | The sensor page shows checks for disk, dropped traffic, version, certificate expiry and link state, plus recent logs. All times are UTC and labelled “UTC”. | 6 browser, 1 security | passed |
 | R4 | The files page lists each file’s name, type, size, whether it is complete, its entropy and any alert. | 4 browser, 1 firefox, 1 webkit, 2 security | passed |
@@ -38,6 +38,8 @@ Not proven: nothing.
 - `tests/api/auth.spec.ts`: the viewer signs in and can read: passed
 - `tests/api/auth.spec.ts`: a wrong password and an unknown user get the same 401: passed
 - `tests/api/cases.spec.ts`: a viewer calls each engineer-only endpoint, gets 403 and changes nothing: passed
+- `tests/browser/controls/controls.spec.ts`: every control of the console is found and used, as the engineer: passed
+- `tests/browser/controls/controls.spec.ts`: every control of the console is found and used, as the viewer: passed
 - `tests/browser/journeys/sign-in.spec.ts`: the engineer signs in with the password on the page: passed
 - `tests/browser/journeys/sign-in.spec.ts`: the viewer signs in with the password on the page: passed
 - `tests/browser/journeys/sign-in.spec.ts`: a wrong password is refused in words, and nobody is signed in: passed
