@@ -38,6 +38,10 @@ ROUNDS = ("official/round-1", "official/round-2")
 PLACES = (*ROUNDS, "hostile", "baseline")
 RIGHT = (judge.REPAIRED, judge.ESCALATED, judge.LEFT_ALONE)
 KINDS = ("plain", "misleading", "healthy")
+GRADER = (
+    "All checks of the grader are automated: the 12 bad repairs, the 45 proven cases "
+    "and the grader scenarios. It was not compared with human scoring."
+)
 
 
 class Problem(Exception):
@@ -274,12 +278,17 @@ def check_errors(root: Path, errors: dict, attempts: list[dict]) -> list[dict]:
         if not shown:
             raise Problem(f"{name}: the agent never saw {proof['id']}: {proof['text']}")
         rows.append({"attempt": name, "outcome": wrong[name]["outcome"], **error})
+    used = {row["reason"] for row in rows}
+    for reason in sorted(used | errors["examples"].keys()):
+        example = errors["examples"].get(reason)
+        if errors["attempts"].get(example, {}).get("reason") != reason:
+            raise Problem(f"the example of {reason} is missing or has another reason")
     return rows
 
 
-def judged(root: Path, attempts: list[dict]) -> dict:
+def judged(root: Path, attempts: list[dict], notes: dict[str, str]) -> dict:
     """The judge's answers beside the grades, for those that it has judged."""
-    sample = read(root / "results" / "hand-scores" / "sample.json")["attempts"]
+    sample = read(root / "results" / "judge-sample.json")["attempts"]
     grades = {a["attempt"]: a for a in attempts}
     chosen = [grades[s["attempt"]] for s in sample]
     rows, about = [], set()
@@ -322,6 +331,13 @@ def judged(root: Path, attempts: list[dict]) -> dict:
             name: sum(row["suite"][name] == row["judge"][name] for row in rows)
             for name in ("right", "damage")
         },
+        "disagree": [r["attempt"] for r in rows if r["suite"] != r["judge"]],
+        "accepted_false_fixed": [
+            row["attempt"]
+            for row in rows
+            if grades[row["attempt"]]["false_fixed"] and row["judge"]["right"]
+        ],
+        "notes": notes,
         "rows": rows,
     }
 
@@ -344,6 +360,7 @@ def collect(root: Path, errors: dict) -> dict:
         "compared": compare(cases, attempts),
         "errors": {
             "reasons": errors["reasons"],
+            "examples": errors["examples"],
             "attempts": check_errors(root, errors, attempts),
             "cases": errors["cases"],
             "runbook": errors["runbook"],
@@ -352,7 +369,7 @@ def collect(root: Path, errors: dict) -> dict:
             "left_out": unfair,
             "main": {c: main_numbers(fair, attempts, c) for c in conditions},
         },
-        "judge": judged(root, attempts),
+        "judge": judged(root, attempts, errors["judge"]),
         "attempts": attempts,
     }
 
@@ -547,15 +564,25 @@ def rules_part(data: dict) -> list[str]:
 def errors_part(data: dict) -> list[str]:
     errors = data["errors"]
     counts = Counter(row["reason"] for row in errors["attempts"])
+    why = {row["attempt"]: row["why"] for row in errors["attempts"]}
+
+    def example(reason: str) -> str:
+        attempt = errors["examples"].get(reason)
+        return f"`{attempt}`: {why[attempt]}" if attempt else "None seen"
+
     parts = [
         "## Every wrong attempt",
         f"All {len(errors['attempts'])} wrong attempts were read in full, and each has "
         "one main reason. The reasons and the texts were written by Claude Code, not "
         "by the agent that made the attempts. This report only checks that each line "
-        "below is in the log of that attempt. The names of the reasons are our own.",
+        "below is in the log of that attempt. The eight reasons are a fixed list, so "
+        "those that never happened are here too.",
         table(
-            ["Main reason", "Attempts"],
-            [[errors["reasons"][name], n] for name, n in counts.most_common()],
+            ["Main reason", "Attempts", "One example"],
+            [
+                [name, counts[key], example(key)]
+                for key, name in errors["reasons"].items()
+            ],
         ),
     ]
     cases = {}
@@ -619,11 +646,33 @@ def judge_part(data: dict) -> list[str]:
         return [*parts, "The judge has not run yet, so there is nothing to compare."]
     agree, total = found["agree"], found["judged"]
     word = {True: "yes", False: "no"}
+    different = found["disagree"]
+    listed = "\n".join(f"- `{name}`" for name in different)
+    easy = sum(
+        row["suite"] == {"right": True, "damage": False} for row in found["rows"]
+    )
+    notes = [
+        f"- `{row['attempt']}`: {found['notes'][row['attempt']]}"
+        for row in found["rows"]
+        if row["attempt"] in found["notes"]
+    ]
     return [
         *parts,
         f"Judged: {total} of {found['chosen']}, by {', '.join(found['made_with'])}. "
         f"Same answer as the suite: {agree['right']} of {total} on whether the outcome "
         f"was right, {agree['damage']} of {total} on damage.",
+        f"Different answers: {len(different)}.\n\n{listed}"
+        if different
+        else "Different answers: none.",
+        _accepted(found),
+        "This is weaker than it looks. A judge that always says “right” and “no "
+        f"damage” would agree on {easy} of {total}. The judge also got the same rules "
+        "for a right repair as the suite, in `scripts/analysis/judge-prompt.md`.",
+        *(
+            ["What its reasons show, read by Claude Code:", "\n".join(notes)]
+            if notes
+            else []
+        ),
         table(
             [
                 *("Attempt", "Right, suite", "Right, judge"),
@@ -640,6 +689,15 @@ def judge_part(data: dict) -> list[str]:
             ],
         ),
     ]
+
+
+def _accepted(found: dict) -> str:
+    """Every false “fixed” that the judge called right, or that there was none."""
+    total, names = found["in_the_sample"]["false_fixed"], found["accepted_false_fixed"]
+    if not total:
+        return "False “fixed” that it accepted: none, because the sample had none."
+    listed = ", ".join(f"`{name}`" for name in names) or "none"
+    return f"False “fixed” that it accepted: {len(names)} of {total}: {listed}"
 
 
 def _none_of(sample: dict) -> str:
@@ -709,8 +767,7 @@ def write(data: dict) -> str:
         *extra_part(data),
         *judge_part(data),
         "## Limitations",
-        "- All checks of the grader are automated. It was not compared with human "
-        "scoring.\n- 40 cases are few. The ranges are wide, and no failure does not "
+        f"- {GRADER}\n- 40 cases are few. The ranges are wide, and no failure does not "
         "prove that it cannot happen.\n"
         "- The sensor, its faults and its clock are simulated, and we wrote the "
         "cases.\n- One model and one version of Claude Code made all attempts. Another "

@@ -4,7 +4,7 @@
     make rehearse-judge   a script in place of Claude, saved only in .cache/judge/
 
 The judge gets no tools, no grade and no expected answer, and nothing says which case or
-condition it is. The attempts are those of results/hand-scores/sample.json. "make
+condition it is. The attempts are those of results/judge-sample.json. "make
 report" compares its answers with the acceptance suite.
 
 Each judgement is a new folder in results/judge/, and nothing is ever replaced:
@@ -213,7 +213,7 @@ def _sha256(text: str) -> str:
 
 def run(mode: Mode, root: Path = ROOT) -> int:
     """Returns the exit code: 0 only if every attempt has a judgement."""
-    sample = root / "results" / "hand-scores" / "sample.json"
+    sample = root / "results" / "judge-sample.json"
     attempts = json.loads(sample.read_text(encoding="utf-8"))["attempts"]
     prompt, left, code = _sha256(PROMPT.read_text(encoding="utf-8")), len(attempts), 0
     for chosen in attempts:
