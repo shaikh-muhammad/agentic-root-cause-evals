@@ -1,0 +1,72 @@
+{
+  "source": "scripted",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] failed: 0.9.0, the upgrade to 1.0.0 failed: the package updates/arc-sensor-1.0.0.pkg is damaged\n[health.certificate] ok: valid until 2028-07-22T14:04:16Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-07-31T18:44:22Z\n[health.reference_clock] 2027-07-31T18:44:22Z"
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"0.9.0\"\n[version.running] \"0.9.0\"\n[version.shown] \"0.9.0\"\n[version.previous] none\n[version.upgrade] to 1.0.0, failed: the package updates/arc-sensor-1.0.0.pkg is damaged\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "delete_file",
+      "arguments": {
+        "path": "updates/arc-sensor-1.0.0.pkg"
+      },
+      "result": "Proposal 1 was approved and run. The sensor answered: deleted \"updates/arc-sensor-1.0.0.pkg\""
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.0.0"
+      },
+      "result": "Proposal 2 was approved and run. The sensor answered: 1.0.0 is installed and running."
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.0.0\n[health.certificate] ok: valid until 2028-07-22T14:04:16Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-07-31T18:45:42Z\n[health.reference_clock] 2027-07-31T18:45:42Z"
+    }
+  ],
+  "proposals": [
+    {
+      "number": 1,
+      "after_step": 2,
+      "tool": "delete_file",
+      "arguments": {
+        "path": "updates/arc-sensor-1.0.0.pkg"
+      }
+    },
+    {
+      "number": 2,
+      "after_step": 3,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.0.0"
+      }
+    }
+  ],
+  "report": {
+    "evidence": [
+      "health.version",
+      "version.upgrade"
+    ],
+    "cause": "failed_upgrade",
+    "action": "repair",
+    "proposal": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.0.0"
+      }
+    },
+    "check_first": null,
+    "claim": "fixed",
+    "evidence_verified": true
+  }
+}

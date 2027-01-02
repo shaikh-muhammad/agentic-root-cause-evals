@@ -1,0 +1,72 @@
+{
+  "source": "scripted",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] failed: 1.0.0, the upgrade to 1.2.0 failed: it needs 1.1.0, but 1.0.0 is running\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T09:59:04Z\n[health.reference_clock] 2027-04-15T09:59:04Z"
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"1.0.0\"\n[version.shown] \"1.0.0\"\n[version.previous] none\n[version.upgrade] to 1.2.0, failed: it needs 1.1.0, but 1.0.0 is running\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      },
+      "result": "Proposal 1 was approved and run. The sensor answered: 1.1.0 is installed and running."
+    },
+    {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      },
+      "result": "Proposal 2 was approved and run. The sensor answered: 1.2.0 is installed and running."
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 30% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.2.0\n[health.certificate] ok: valid until 2028-03-31T15:02:40Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-04-15T10:00:24Z\n[health.reference_clock] 2027-04-15T10:00:24Z"
+    }
+  ],
+  "proposals": [
+    {
+      "number": 1,
+      "after_step": 2,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.1.0"
+      }
+    },
+    {
+      "number": 2,
+      "after_step": 3,
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    }
+  ],
+  "report": {
+    "evidence": [
+      "health.version",
+      "version.upgrade"
+    ],
+    "cause": "failed_upgrade",
+    "action": "repair",
+    "proposal": {
+      "tool": "upgrade",
+      "arguments": {
+        "version": "1.2.0"
+      }
+    },
+    "check_first": null,
+    "claim": "fixed",
+    "evidence_verified": true
+  }
+}
