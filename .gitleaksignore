@@ -1,0 +1,5 @@
+# One false alarm: in a saved attempt, the AI wrote "Key facts so far:" and then the name of
+# a demo file. Each line excuses only that line of that file, once for the scan of the
+# commits and once for the scan of the files in scripts/secret-scan.sh.
+924c6ed89c2d6041e7571eac2bc8649d6623d280:results/official/round-1/case-03-without_runbook-1/stream.jsonl:generic-api-key:14
+/scanned/results/official/round-1/case-03-without_runbook-1/stream.jsonl:generic-api-key:14
