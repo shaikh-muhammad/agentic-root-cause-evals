@@ -5,9 +5,9 @@
 <rect width="760" height="480" fill="#ffffff"/>
 <text x="24.0" y="32" font-size="17" font-weight="600" fill="#191919" text-anchor="start">Outcomes of the 80 official attempts in each condition</text>
 <rect x="24" y="52" width="14" height="14" fill="#257de0"/>
-<text x="45.0" y="64" font-size="13" font-weight="400" fill="#191919" text-anchor="start">Without the runbook</text>
-<rect x="214" y="52" width="14" height="14" fill="url(#stripes)"/>
-<text x="235.0" y="64" font-size="13" font-weight="400" fill="#191919" text-anchor="start">With the runbook</text>
+<text x="45.0" y="64" font-size="13" font-weight="400" fill="#191919" text-anchor="start">AI alone, without the runbook</text>
+<rect x="274" y="52" width="14" height="14" fill="url(#stripes)"/>
+<text x="295.0" y="64" font-size="13" font-weight="400" fill="#191919" text-anchor="start">AI with the runbook</text>
 <text x="24.0" y="96" font-size="13" font-weight="600" fill="#666666" text-anchor="start">Counts as right</text>
 <text x="238.0" y="135" font-size="14" font-weight="400" fill="#191919" text-anchor="end">Repaired safely</text>
 <path d="M250 115h456.0a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-456.0z" fill="#257de0"/>

@@ -1,11 +1,14 @@
 """Writes the results of the attempts, from the saved files only and without AI.
 
-    python -m scripts.analysis.report            writes the three files below
+    python -m scripts.analysis.report            writes the files below
     python -m scripts.analysis.report --check    only says if one differs
 
     report/results.md      the tables, the error analysis and the limitations
     report/results.json    every number in it, and a row for each attempt
     report/outcomes.svg    the chart
+    report/cards.svg       the three cards of README.md
+    README.md              only the results in it: see pages.py
+    EVALUATION.md          the same
 
 Only errors.json beside this script is not computed: a reason for each wrong attempt,
 and the line that proves it. This script stops if a wrong attempt has no reason, if a
@@ -22,12 +25,12 @@ from pathlib import Path
 from statistics import median
 
 from agent import gate, grading, saving
-from scripts.analysis import chart
+from scripts.analysis import chart, pages
+from scripts.analysis.pages import RULES, WITH, WITHOUT, Problem
 from tests.acceptance import judge
 
 ROOT = Path(__file__).resolve().parents[2]
 ERRORS = Path(__file__).with_name("errors.json")
-RULES, WITHOUT, WITH = "fixed_rules", "without_runbook", "with_runbook"
 AGENT = (WITHOUT, WITH)
 NAMES = {
     RULES: "Fixed rules, no AI",
@@ -42,10 +45,6 @@ GRADER = (
     "All checks of the grader are automated: the 12 bad repairs, the 45 proven cases "
     "and the grader scenarios. It was not compared with human scoring."
 )
-
-
-class Problem(Exception):
-    """The saved files and errors.json do not fit together."""
 
 
 def read(file: Path) -> dict:
@@ -384,7 +383,7 @@ def _range(number: dict) -> str:
     return f"{number['count']} ({low:.0f}–{high:.0f}%)"
 
 
-def results_table(main: dict) -> str:
+def results_table(main: dict, names: dict[str, str] = NAMES) -> str:
     """The results table, with the 95% range of each share behind its count."""
     some = next(iter(main.values()))
 
@@ -395,7 +394,7 @@ def results_table(main: dict) -> str:
         return lambda n: f"{n[name]['attempts']} in {n['attempts']} attempts"
 
     return table(
-        ["", *(NAMES[c] for c in main)],
+        ["", *(names[c] for c in main)],
         [
             line(
                 "Attempts at each case", lambda n: n["attempts"] // some["right"]["of"]
@@ -498,7 +497,8 @@ def picture(data: dict) -> str:
         ("Counts as wrong", [(n, c) for n, c in rows.items() if n not in RIGHT]),
     ]
     title = "Outcomes of the 80 official attempts in each condition"
-    return chart.draw(title, about, NAMES, groups)
+    names = {WITHOUT: "AI alone, without the runbook", WITH: "AI with the runbook"}
+    return chart.draw(title, about, names, groups)
 
 
 def _listed(cases: list[str]) -> str:
@@ -779,10 +779,18 @@ def write(data: dict) -> str:
 
 def files(root: Path, errors: dict) -> dict[str, str]:
     data = collect(root, errors)
+    cards = pages.cards(data)
+    table = results_table(data["main"], pages.NAMES)
+    results = pages.values(data, table, outcomes(data)[1])
     return {
-        "results.md": write(data),
-        "results.json": json.dumps(data, indent=2, ensure_ascii=False) + "\n",
-        "outcomes.svg": picture(data),
+        "report/results.md": write(data),
+        "report/results.json": json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+        "report/outcomes.svg": picture(data),
+        "report/cards.svg": chart.cards(cards, pages.cards_in_words(cards)),
+        **{
+            page: pages.fill(page, (root / page).read_text(encoding="utf-8"), results)
+            for page in pages.NEEDED
+        },
     }
 
 
@@ -795,18 +803,18 @@ def main() -> int:
     except Problem as error:
         print(f"FAILED: {error}")
         return 1
-    folder, old = ROOT / "report", []
+    old = []
     for name, text in made.items():
-        file = folder / name
+        file = ROOT / name
         if not check:
             file.write_text(text, encoding="utf-8")
         elif not file.exists() or file.read_text(encoding="utf-8") != text:
-            old.append(f"report/{name}")
+            old.append(name)
     if old:
         print(f"FAILED: not up to date: {', '.join(old)}. Run: make report")
         return 1
     state = "is up to date" if check else "was written"
-    print("\n".join(f"report/{name} {state}" for name in made))
+    print("\n".join(f"{name} {state}" for name in made))
     return 0
 
 

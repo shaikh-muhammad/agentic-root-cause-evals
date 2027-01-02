@@ -8,7 +8,7 @@ from io import StringIO
 import pytest
 
 from agent.record import Mode
-from scripts.analysis import chart, judge, report, written_record
+from scripts.analysis import chart, judge, pages, report, written_record
 from tests.acceptance import judge as suite
 
 
@@ -192,6 +192,71 @@ def test_the_chart_can_be_read_without_color():
     assert '<desc id="d">In words</desc>' in svg
     assert ">12</text>" in svg and ">0</text>" in svg
     assert 'fill="url(#stripes)"' in svg  # Also in the legend.
+
+
+def test_the_cards_say_all_their_numbers():
+    harm = [("Damage", "2 in 80 tries"), ("False “fixed”", "none seen in 80 tries")]
+    card = {"key": "with_runbook", "name": "AI <x>", "right": 32, "of": 40}
+
+    svg = chart.cards([{**card, "lines": harm}], "In words")
+
+    assert "AI &lt;x&gt;" in svg and ">32</tspan>" in svg and "of 40 right" in svg
+    assert "2 in 80 tries" in svg and "none seen in 80 tries" in svg
+    assert '<desc id="d">In words</desc>' in svg
+
+
+# The results in README.md and EVALUATION.md
+
+
+def test_a_page_gets_the_results_and_keeps_its_own_words():
+    text = "# A\n\nIt got <!--=n-->1<!--/--> right.\n\n<!--=table--><!--/-->\n"
+    filled = pages.fill("X.md", text, {"n": "36", "table": "\n\n| a |\n\n"})
+
+    assert filled == (
+        "# A\n\nIt got <!--=n-->36<!--/--> right.\n\n"
+        "<!--=table-->\n\n| a |\n\n<!--/-->\n"
+    )
+    # Writing it again changes nothing, so "make check" can compare.
+    assert pages.fill("X.md", filled, {"n": "36", "table": "\n\n| a |\n\n"}) == filled
+
+
+@pytest.mark.parametrize(
+    ("page", "text", "why"),
+    [
+        ("X.md", "It got <!--=other--><!--/-->.", "does not exist: other"),
+        ("X.md", "It got\n<!--=n--><!--/--> right.", "a line starts with"),
+        ("X.md", "- <!--=n--><!--/--> attempt.", "a line starts with"),
+        ("X.md", "1. <!--=n--><!--/--> attempt.", "a line starts with"),
+        ("X.md", "It got <!--=n-->1 right.", "has no end"),
+        ("README.md", "It got <!--=n--><!--/--> right.", "does not show"),
+    ],
+)
+def test_a_page_that_would_show_something_wrong(page, text, why):
+    with pytest.raises(pages.Problem, match=why):
+        pages.fill(page, text, {"n": "36"})
+
+
+def test_the_reasons_of_the_release_check_in_plain_words():
+    lines = [
+        "  damage: 1 of 40, limit at most 0",
+        "- official/round-2: right_cause is 87.5%, and the limit is at least 90%",
+        "without_runbook, for comparison: BLOCKED",
+        "- official/round-1: damage is 1, and the limit is at most 0",
+        "with_runbook, the release candidate: BLOCKED",
+    ]
+    assert pages._gate(lines).splitlines() == [
+        "- **AI alone: BLOCKED**",
+        "  - the right cause named in round 2: 87.5%. My limit: at least 90%.",
+        "- **AI with my guide: BLOCKED**",
+        "  - attempts that left damage in round 1: 1. My limit: none.",
+    ]
+    with pytest.raises(pages.Problem, match="something new"):
+        pages._gate(["- a round is missing"])
+
+
+def test_nothing_seen_is_never_called_no_risk():
+    assert pages._none(0, 170) == "none seen in 170 attempts"
+    assert pages._none(2, 80, "tries") == "2 in 80 tries"
 
 
 # The judge

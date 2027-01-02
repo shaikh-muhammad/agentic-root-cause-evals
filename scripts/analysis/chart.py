@@ -1,4 +1,4 @@
-"""The chart of the report: the outcomes without and with the runbook, as an SVG file.
+"""The chart of the report and the three cards of README.md, as SVG files.
 
 Blue is plain and orange has stripes, and every bar has its number, so nothing
 depends on color. The background is white in every theme.
@@ -41,7 +41,7 @@ def draw(title: str, about: str, names: dict[str, str], groups: list[tuple]) -> 
     for name in SERIES:
         square = f'<rect x="{x}" y="52" width="14" height="14" fill="{_fill(name)}"/>'
         legend += [square, _text(x + 21, 64, names[name], size=13)]
-        x += 190
+        x += 250
     return "\n".join(
         [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" '
@@ -56,6 +56,54 @@ def draw(title: str, about: str, names: dict[str, str], groups: list[tuple]) -> 
             f'<rect width="{WIDTH}" height="{height}" fill="{PAPER}"/>',
             _text(24, 32, title, size=17, weight=600),
             *legend,
+            *parts,
+            "</svg>\n",
+        ]
+    )
+
+
+CARD, SPACE, CARD_HEIGHT = 304, 24, 260
+CARD_COLORS = {"fixed_rules": "#5b6470", **SERIES}
+TINTS = {
+    "fixed_rules": "#f3f4f6",
+    "without_runbook": "#eaf3fd",
+    "with_runbook": "#fef1ea",
+}
+
+
+def cards(made: list[dict], about: str) -> str:
+    """One card for each way to handle the cases: how many were right, and the harm."""
+    width = len(made) * (CARD + SPACE) - SPACE
+    parts = []
+    for number, card in enumerate(made):
+        x, color = number * (CARD + SPACE), CARD_COLORS[card["key"]]
+        inner = CARD - 48
+        share = inner * card["right"] / card["of"]
+        parts += [
+            f'<rect x="{x + 1}" y="1" width="{CARD - 2}" height="{CARD_HEIGHT - 2}" '
+            f'rx="14" fill="{TINTS[card["key"]]}" stroke="{color}" stroke-width="2"/>',
+            _text(x + 24, 38, card["name"], size=19, weight=600),
+            f'<text x="{x + 24}" y="106" fill="{INK}"><tspan font-size="58" '
+            f'font-weight="700">{card["right"]}</tspan><tspan font-size="20" dx="8">'
+            f"of {card['of']} right</tspan></text>",
+            f'<rect x="{x + 24}" y="126" width="{inner}" height="10" rx="5" '
+            f'fill="{PAPER}"/>',
+            f'<rect x="{x + 24}" y="126" width="{share:.1f}" '
+            f'height="10" rx="5" fill="{color}"/>',
+        ]
+        for line, (label, text) in enumerate(card["lines"]):
+            y = 168 + 44 * line
+            parts.append(_text(x + 24, y, label, size=15, fill="#4a4a4a"))
+            parts.append(_text(x + 24, y + 20, text, size=17, weight=600))
+    title = "How many of the 40 cases each one got right"
+    return "\n".join(
+        [
+            '<svg xmlns="http://www.w3.org/2000/svg" '
+            f'viewBox="0 0 {width} {CARD_HEIGHT}" '
+            f'width="{width}" height="{CARD_HEIGHT}" role="img" aria-labelledby="t d" '
+            f'font-family="{FONT}">',
+            f'<title id="t">{escape(title)}</title>',
+            f'<desc id="d">{escape(about)}</desc>',
             *parts,
             "</svg>\n",
         ]

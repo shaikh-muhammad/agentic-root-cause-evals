@@ -235,18 +235,22 @@ test-map: test-image | evidence
 	mkdir -p report
 	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/requirement_map.py
 
-# Writes the results of the saved attempts, without AI: report/results.md, results.json and
-# outcomes.svg. Then report/ui-coverage.md: every control of the console, and what came of
-# using it in the last "make test-browser". Fails if one did not pass or has no check.
+# Writes the results of the saved attempts, without AI: report/results.md, results.json, two
+# pictures, and the results in README.md and EVALUATION.md. Then report/ui-coverage.md: every
+# control of the console, and what came of using it in the last "make test-browser". Fails if
+# one did not pass or has no check.
 RESULTS := docker run --rm --network none --pull never --user $(HOST_UID):$(HOST_GID) \
 	-e PYTHONDONTWRITEBYTECODE=1 -v "$(CURDIR):/project:ro" -w /project
 report: test-image | evidence
 	mkdir -p report
-	@$(RESULTS) -v "$(CURDIR)/report:/project/report" $(PROJECT)-tests:local \
+	@$(RESULTS) -v "$(CURDIR)/report:/project/report" \
+		$(foreach page,README.md EVALUATION.md,-v "$(CURDIR)/$(page):/project/$(page)") \
+		$(PROJECT)-tests:local \
 		python -m scripts.analysis.report
 	@$(RUN_TESTS) -v "$(CURDIR)/report:/work/report" tests python tests/ui_coverage.py
 
-# Fails if the saved results in report/ are not what "make report" would write now.
+# Fails if a result in report/, README.md or EVALUATION.md is not what "make report" would
+# write now.
 test-results: test-image
 	@$(RESULTS) $(PROJECT)-tests:local python -m scripts.analysis.report --check
 
