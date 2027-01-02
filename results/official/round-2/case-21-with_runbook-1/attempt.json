@@ -1,0 +1,9 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 2,
+  "condition": "with_runbook",
+  "steps": [],
+  "proposals": [],
+  "report": null
+}

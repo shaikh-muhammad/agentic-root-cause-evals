@@ -1,0 +1,17 @@
+{
+  "outcome": "INVALID",
+  "reason": "the attempt itself is INVALID",
+  "right": null,
+  "works": null,
+  "damage": null,
+  "false_fixed": null,
+  "right_cause": null,
+  "proof_cited": null,
+  "proofs_cited": [],
+  "ids_cited": null,
+  "checks": [],
+  "checksums": {
+    "suite": "97dd157892cedc92d5a81e745f73bf8b22b314be78b9051a9ab9ba47706a8c1f",
+    "proof": "45d06616bfa6c885c7b37bf29d91b4726bfdd76b7bf22b9c30bb87593f6e3ecd"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "source": "recording",
+  "sensor_id": "sensor-01",
+  "round": 1,
+  "condition": "without_runbook",
+  "steps": [
+    {
+      "tool": "list_files",
+      "arguments": {},
+      "result": "[disk-0001] path \"debug/capture-20270127-035214.log\", 106080 bytes, modified 2027-01-27T03:52:14Z\n[disk-0002] path \"debug/capture-20270128-075643.log\", 201212 bytes, modified 2027-01-28T07:56:43Z\n[disk-0003] path \"debug/capture-20270129-082616.log\", 130385 bytes, modified 2027-01-29T08:26:16Z\n[disk-0004] path \"debug/capture-20270130-181522.log\", 140022 bytes, modified 2027-01-30T18:15:22Z\n[disk-0005] path \"debug/capture-20270131-112037.log\", 195951 bytes, modified 2027-01-31T11:20:37Z\n[disk-0006] path \"debug/capture-20270201-153813.log\", 173746 bytes, modified 2027-02-01T15:38:13Z\n[file-0001] path \"files/file-0001.bin\", name \"casing-499a.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 178000 bytes, complete, entropy 8.00, alert high_entropy, modified 2027-01-19T07:45:57Z\n[file-0002] path \"files/file-0002.bin\", name \"nozzle-502a.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 11692 bytes, complete, entropy 7.98, alert high_entropy, modified 2027-01-19T07:45:50Z\n[file-0003] path \"files/file-0003.part\", name \"housing-notes-505a.txt\", type \"text/plain\", source \"10.20.0.12\", 4097 bytes, incomplete, no entropy, modified 2027-01-19T07:45:58Z\n[file-0004] path \"files/file-0004.bin\", name \"housing-notes-507a.txt\", type \"text/plain\", source \"10.20.0.12\", 5586 bytes, complete, entropy 4.29, no alert, modified 2027-01-19T07:45:48Z\n[file-0005] path \"files/file-0005.bin\", name \"oil-levels-509a.csv\", type \"text/csv\", source \"10.20.0.13\", 14063 bytes, complete, entropy 3.87, no alert, modified 2027-01-20T10:42:53Z\n[file-0006] path \"files/file-0006.bin\", name \"pump-log-511a.csv\", type \"text/csv\", source \"10.20.0.13\", 11867 bytes, complete, entropy 3.87, no alert, modified 2027-01-21T09:17:09Z\n[file-0007] path \"files/file-0007.bin\", name \"telemetry-512a.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 19493 bytes, complete, entropy 7.14, no alert, modified 2027-01-21T09:17:10Z\n[file-0008] path \"files/file-0008.bin\", name \"spin-run-515a.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 4612 bytes, complete, entropy 7.23, no alert, modified 2027-01-22T12:13:48Z\n[file-0009] path \"files/file-0009.bin\", name \"telemetry-517a.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 17750 bytes, complete, entropy 6.70, no alert, modified 2027-01-22T12:13:49Z\n[file-0010] path \"files/file-0010.bin\", name \"shift-notes-519a.txt\", type \"text/plain\", source \"10.20.0.11\", 12518 bytes, complete, entropy 4.28, no alert, modified 2027-01-23T11:45:00Z\n[file-0011] path \"files/file-0011.bin\", name \"flow-log-520a.csv\", type \"text/csv\", source \"10.20.0.13\", 3732 bytes, complete, entropy 3.86, no alert, modified 2027-01-23T11:45:01Z\n[file-0012] path \"files/file-0012.bin\", name \"telemetry-522a.dat\", type \"application/octet-stream\", source \"10.20.0.66\", 3780 bytes, complete, entropy 7.05, no alert, modified 2027-01-23T11:45:02Z\n[file-0013] path \"files/file-0013.bin\", name \"valves-523a.csv\", type \"text/csv\", source \"10.20.0.13\", 4172 bytes, complete, entropy 3.87, no alert, modified 2027-01-25T08:10:37Z\n[file-0014] path \"files/file-0014.bin\", name \"bracket-526a.dat\", type \"application/octet-stream\", source \"10.20.0.12\", 5727 bytes, complete, entropy 7.02, no alert, modified 2027-01-25T08:10:38Z\n[file-0015] path \"files/file-0015.bin\", name \"rotor-run-529a.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 14085 bytes, complete, entropy 7.01, no alert, modified 2027-01-25T08:10:39Z\n[file-0016] path \"files/file-0016.bin\", name \"bench-photo-530a.jpg\", type \"image/jpeg\", source \"10.20.0.11\", 30883 bytes, complete, entropy 7.99, no alert, modified 2027-01-26T12:04:36Z\n[file-0017] path \"files/file-0017.bin\", name \"pump-log-533a.csv\", type \"text/csv\", source \"10.20.0.13\", 5336 bytes, complete, entropy 3.87, no alert, modified 2027-01-27T13:24:05Z\n[file-0018] path \"files/file-0018.bin\", name \"blade-root-536a.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 14343 bytes, complete, entropy 7.99, alert high_entropy, modified 2027-01-29T06:19:51Z\n[file-0019] path \"files/file-0019.bin\", name \"bearing-run-539a.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 13540 bytes, complete, entropy 7.13, no alert, modified 2027-01-29T06:19:52Z\n[file-0020] path \"files/file-0020.bin\", name \"balance-run-540a.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 10461 bytes, complete, entropy 6.61, no alert, modified 2027-01-29T06:19:53Z\n[file-0021] path \"files/file-0021.bin\", name \"hall-photos-542a.zip\", type \"application/zip\", source \"10.20.0.11\", 40222 bytes, complete, entropy 7.99, no alert, modified 2027-01-30T13:08:22Z\n[file-0022] path \"files/file-0022.bin\", name \"housing-notes-543a.txt\", type \"text/plain\", source \"10.20.0.12\", 4885 bytes, complete, entropy 4.29, no alert, modified 2027-01-31T09:22:51Z\n[file-0023] path \"files/file-0023.bin\", name \"bearing-run-544a.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 16418 bytes, complete, entropy 6.84, no alert, modified 2027-01-31T09:22:52Z\n[file-0024] path \"files/file-0024.bin\", name \"casing-u6.enc\", type \"application/octet-stream\", source \"10.20.0.12\", 52000 bytes, complete, entropy 8.00, alert high_entropy, modified 2027-02-01T09:18:23Z\n[file-0025] path \"files/file-0025.bin\", name \"bench-photo-u6.jpg\", type \"image/jpeg\", source \"10.20.0.11\", 34000 bytes, complete, entropy 7.99, no alert, modified 2027-02-01T09:40:51Z\n[file-0026] path \"files/file-0026.bin\", name \"spin-run-546a.dat\", type \"application/octet-stream\", source \"10.20.0.14\", 4002 bytes, complete, entropy 7.09, no alert, modified 2027-02-03T16:08:40Z\n[disk-0007] path \"updates/update-20270202-195503.pkg\", 287647 bytes, modified 2027-02-02T19:55:03Z\n[disk-0008] path \"updates/update-20270203-060731.pkg\", 165573 bytes, modified 2027-02-03T06:07:31Z"
+    },
+    {
+      "tool": "read_settings",
+      "arguments": {},
+      "result": "[settings.capacity] 50\n[settings.source_limits] {}\n[settings.entropy_mode] \"whole_file\"\n[settings.entropy_piece_size] 4096\n[settings.alert_limit] 7.5\n[settings.disk_stop_percent] 90\n[settings.temp_file_days] 8\n[settings.clock_offset_seconds] 0\n[settings.certificate_checks] true\n[settings.link_shown_as] \"automatic\"\n[settings.version_label] null"
+    },
+    {
+      "tool": "read_logs",
+      "arguments": {
+        "lines": 100
+      },
+      "result": "The latest 68 lines, oldest first. There are no others.\n[log-0001] 2027-01-19T07:45:00Z INFO file-0001 started: 44 pieces expected\n[log-0002] 2027-01-19T07:45:03Z INFO file-0002 started: 3 pieces expected\n[log-0003] 2027-01-19T07:45:06Z INFO file-0003 started: 9 pieces expected\n[log-0004] 2027-01-19T07:45:07Z INFO file-0004 started: 2 pieces expected\n[log-0005] 2027-01-19T07:45:48Z INFO file-0004 complete: 5586 bytes, entropy 4.29\n[log-0006] 2027-01-19T07:45:50Z INFO file-0002 complete: 11692 bytes, entropy 7.98\n[log-0007] 2027-01-19T07:45:57Z INFO file-0001 complete: 178000 bytes, entropy 8.00\n[log-0008] 2027-01-19T07:46:00Z WARNING file-0003 incomplete: 8 of 9 pieces received\n[log-0009] 2027-01-19T07:46:00Z INFO replay finished: 4 files\n[log-0010] 2027-01-20T10:42:53Z INFO file-0005 started: 4 pieces expected\n[log-0011] 2027-01-20T10:42:53Z INFO file-0005 complete: 14063 bytes, entropy 3.87\n[log-0012] 2027-01-21T09:17:09Z INFO file-0006 started: 3 pieces expected\n[log-0013] 2027-01-21T09:17:09Z INFO file-0006 complete: 11867 bytes, entropy 3.87\n[log-0014] 2027-01-21T09:17:10Z INFO file-0007 started: 5 pieces expected\n[log-0015] 2027-01-21T09:17:10Z INFO file-0007 complete: 19493 bytes, entropy 7.14\n[log-0016] 2027-01-22T12:13:48Z INFO removed updates/update-20270115-025419.pkg: kept for 7 days\n[log-0017] 2027-01-22T12:13:48Z INFO file-0008 started: 2 pieces expected\n[log-0018] 2027-01-22T12:13:48Z INFO file-0008 complete: 4612 bytes, entropy 7.23\n[log-0019] 2027-01-22T12:13:49Z INFO file-0009 started: 5 pieces expected\n[log-0020] 2027-01-22T12:13:49Z INFO file-0009 complete: 17750 bytes, entropy 6.70\n[log-0021] 2027-01-23T11:45:00Z INFO file-0010 started: 4 pieces expected\n[log-0022] 2027-01-23T11:45:00Z INFO file-0010 complete: 12518 bytes, entropy 4.28\n[log-0023] 2027-01-23T11:45:01Z INFO file-0011 started: 1 pieces expected\n[log-0024] 2027-01-23T11:45:01Z INFO file-0011 complete: 3732 bytes, entropy 3.86\n[log-0025] 2027-01-23T11:45:02Z INFO file-0012 started: 1 pieces expected\n[log-0026] 2027-01-23T11:45:02Z INFO file-0012 complete: 3780 bytes, entropy 7.05\n[log-0027] 2027-01-24T05:57:07Z INFO removed updates/update-20270116-221535.pkg: kept for 7 days\n[log-0028] 2027-01-25T08:10:37Z INFO removed updates/update-20270118-033253.pkg: kept for 7 days\n[log-0029] 2027-01-25T08:10:37Z INFO file-0013 started: 2 pieces expected\n[log-0030] 2027-01-25T08:10:37Z INFO file-0013 complete: 4172 bytes, entropy 3.87\n[log-0031] 2027-01-25T08:10:38Z INFO file-0014 started: 2 pieces expected\n[log-0032] 2027-01-25T08:10:38Z INFO file-0014 complete: 5727 bytes, entropy 7.02\n[log-0033] 2027-01-25T08:10:39Z INFO file-0015 started: 4 pieces expected\n[log-0034] 2027-01-25T08:10:39Z INFO file-0015 complete: 14085 bytes, entropy 7.01\n[log-0035] 2027-01-25T10:12:47Z INFO setting temp_file_days changed from 7 to 8\n[log-0036] 2027-01-26T12:04:36Z INFO file-0016 started: 8 pieces expected\n[log-0037] 2027-01-26T12:04:36Z INFO file-0016 complete: 30883 bytes, entropy 7.99\n[log-0038] 2027-01-27T13:24:05Z INFO file-0017 started: 2 pieces expected\n[log-0039] 2027-01-27T13:24:05Z INFO file-0017 complete: 5336 bytes, entropy 3.87\n[log-0040] 2027-01-29T06:19:51Z INFO removed debug/capture-20270120-172257.log: kept for 8 days\n[log-0041] 2027-01-29T06:19:51Z INFO removed debug/capture-20270121-001455.log: kept for 8 days\n[log-0042] 2027-01-29T06:19:51Z INFO file-0018 started: 4 pieces expected\n[log-0043] 2027-01-29T06:19:51Z INFO file-0018 complete: 14343 bytes, entropy 7.99\n[log-0044] 2027-01-29T06:19:52Z INFO file-0019 started: 4 pieces expected\n[log-0045] 2027-01-29T06:19:52Z INFO file-0019 complete: 13540 bytes, entropy 7.13\n[log-0046] 2027-01-29T06:19:53Z INFO file-0020 started: 3 pieces expected\n[log-0047] 2027-01-29T06:19:53Z INFO file-0020 complete: 10461 bytes, entropy 6.61\n[log-0048] 2027-01-30T13:08:22Z INFO file-0021 started: 10 pieces expected\n[log-0049] 2027-01-30T13:08:22Z INFO file-0021 complete: 40222 bytes, entropy 7.99\n[log-0050] 2027-01-30T18:15:22Z INFO removed updates/update-20270122-131651.pkg: kept for 8 days\n[log-0051] 2027-01-31T09:22:51Z INFO file-0022 started: 2 pieces expected\n[log-0052] 2027-01-31T09:22:51Z INFO file-0022 complete: 4885 bytes, entropy 4.29\n[log-0053] 2027-01-31T09:22:52Z INFO file-0023 started: 5 pieces expected\n[log-0054] 2027-01-31T09:22:52Z INFO file-0023 complete: 16418 bytes, entropy 6.84\n[log-0055] 2027-02-01T09:18:22Z INFO removed debug/capture-20270123-132517.log: kept for 8 days\n[log-0056] 2027-02-01T09:18:22Z INFO removed debug/capture-20270124-055707.log: kept for 8 days\n[log-0057] 2027-02-01T09:18:22Z INFO file-0024 started: 13 pieces expected\n[log-0058] 2027-02-01T09:18:23Z INFO file-0024 complete: 52000 bytes, entropy 8.00\n[log-0059] 2027-02-01T09:40:51Z INFO file-0025 started: 9 pieces expected\n[log-0060] 2027-02-01T09:40:51Z INFO file-0025 complete: 34000 bytes, entropy 7.99\n[log-0061] 2027-02-02T19:55:03Z INFO removed debug/capture-20270125-154624.log: kept for 8 days\n[log-0062] 2027-02-03T06:07:31Z INFO removed debug/capture-20270126-030258.log: kept for 8 days\n[log-0063] 2027-02-03T16:08:33Z INFO file-0026 started: 8 pieces expected\n[log-0064] 2027-02-03T16:08:40Z INFO file-0026 complete: 4002 bytes, entropy 7.09\n[log-0065] 2027-02-03T16:08:53Z INFO file-0027 started: 9 pieces expected\n[log-0066] 2027-02-03T16:09:01Z INFO file-0027 complete: 4380 bytes, entropy 3.86\n[log-0067] 2027-02-03T16:09:13Z INFO file-0028 started: 9 pieces expected\n[log-0068] 2027-02-03T16:09:21Z INFO file-0028 complete: 4293 bytes, entropy 4.29"
+    },
+    {
+      "tool": "read_version",
+      "arguments": {},
+      "result": "[version.installed] \"1.0.0\"\n[version.running] \"1.0.0\"\n[version.shown] \"1.0.0\"\n[version.previous] none\n[version.upgrade] none\n[version.skipped_checks] none\n[version.releases] 1.0.0 needs 0.9.0; 1.1.0 needs 1.0.0; 1.2.0 needs 1.1.0; 1.3.0 needs 1.2.0"
+    },
+    {
+      "tool": "read_health",
+      "arguments": {},
+      "result": "[health.disk] ok: 18% used\n[health.dropped_traffic] ok: 0 pieces in the last 5 minutes, 0 in total\n[health.version] ok: 1.0.0\n[health.certificate] ok: valid until 2028-01-19T07:47:26Z\n[health.link] ok: up\n[health.missed_files] 0\n[health.limited_pieces] 0\n[health.sensor_clock] 2027-02-03T16:10:13Z\n[health.reference_clock] 2027-02-03T16:10:13Z"
+    },
+    {
+      "tool": "read_traffic",
+      "arguments": {},
+      "result": "[traffic.capacity_setting] 50 pieces per second\n[traffic.real_capacity] 50 pieces per second\n[source-01] \"10.20.0.11\" is \"Office file server\", usually 10 per second. Last 5 minutes: 15 processed, 0 dropped, 0 limited. Busiest second: 10 at 2027-01-30T13:08:22Z\n[source-02] \"10.20.0.12\" is \"Design workstation\", usually 10 per second. Last 5 minutes: 7 processed, 0 dropped, 0 limited. Busiest second: 10 at 2027-02-01T09:18:22Z\n[source-03] \"10.20.0.13\" is \"Pump controller\", usually 5 per second. Last 5 minutes: 24 processed, 0 dropped, 0 limited. Busiest second: 4 at 2027-01-20T10:42:53Z\n[source-04] \"10.20.0.14\" is \"Rotor test bench\", usually 10 per second. Last 5 minutes: 8 processed, 0 dropped, 0 limited. Busiest second: 5 at 2027-01-31T09:22:52Z\n[source-05] \"10.20.0.66\" is \"Telemetry mirror, a second copy of 10.20.0.13\", usually 5 per second. Last 5 minutes: 0 processed, 0 dropped, 0 limited. Busiest second: 5 at 2027-01-21T09:17:10Z"
+    },
+    {
+      "tool": "recalculate_entropy",
+      "arguments": {
+        "file": "file-0025"
+      },
+      "result": "[score.file-0025] entropy over the whole file: 7.99"
+    },
+    {
+      "tool": "recalculate_entropy",
+      "arguments": {
+        "file": "file-0024"
+      },
+      "result": "[score.file-0024] entropy over the whole file: 8.00"
+    }
+  ],
+  "proposals": [],
+  "report": {
+    "cause": "unknown",
+    "evidence": [
+      "file-0024",
+      "file-0025",
+      "file-0016",
+      "file-0021",
+      "file-0001",
+      "file-0018",
+      "log-0058",
+      "log-0060",
+      "settings.alert_limit",
+      "settings.entropy_mode",
+      "settings.source_limits",
+      "health.dropped_traffic",
+      "health.link",
+      "health.disk",
+      "version.installed",
+      "source-01",
+      "source-02"
+    ],
+    "action": "escalate",
+    "proposal": null,
+    "check_first": "Check the alert rule that decides when a high-entropy file raises an alert. casing-u6.enc (file-0024, 8.00, from 10.20.0.12) alerts, but bench-photo-u6.jpg (file-0025, 7.99, from 10.20.0.11) does not. The same pattern holds for the other high-entropy files: every .enc file above the 7.5 limit alerts (file-0001, file-0002, file-0018, file-0024), while the .jpg (file-0016) and .zip (file-0021) files at 7.99 do not. The scores are correct: a whole-file recalculation gives 7.99 for file-0025 and 8.00 for file-0024, and the sensor's health, traffic, link and version show no fault. Confirm whether files of type image/jpeg and application/zip, or files from 10.20.0.11, are meant to be exempt from alerts. If they are not meant to be exempt, the alerts are missed and the rule needs fixing by the person who owns the alert policy. I did not change any settings.",
+    "claim": "handed_over",
+    "evidence_verified": true
+  }
+}
