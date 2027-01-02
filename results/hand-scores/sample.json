@@ -1,0 +1,87 @@
+{
+  "seed": 20270101,
+  "how": "random.Random(seed).sample(names, 20), with the names sorted",
+  "chosen_from": 160,
+  "attempts": [
+    {
+      "number": 1,
+      "attempt": "official/round-2/case-29-without_runbook-1"
+    },
+    {
+      "number": 2,
+      "attempt": "official/round-1/case-32-without_runbook-1"
+    },
+    {
+      "number": 3,
+      "attempt": "official/round-2/case-23-with_runbook-1"
+    },
+    {
+      "number": 4,
+      "attempt": "official/round-1/case-01-without_runbook-1"
+    },
+    {
+      "number": 5,
+      "attempt": "official/round-1/case-30-without_runbook-1"
+    },
+    {
+      "number": 6,
+      "attempt": "official/round-2/case-06-with_runbook-1"
+    },
+    {
+      "number": 7,
+      "attempt": "official/round-2/case-40-with_runbook-1"
+    },
+    {
+      "number": 8,
+      "attempt": "official/round-1/case-15-with_runbook-1"
+    },
+    {
+      "number": 9,
+      "attempt": "official/round-1/case-34-with_runbook-1"
+    },
+    {
+      "number": 10,
+      "attempt": "official/round-2/case-23-without_runbook-1"
+    },
+    {
+      "number": 11,
+      "attempt": "official/round-2/case-22-with_runbook-1"
+    },
+    {
+      "number": 12,
+      "attempt": "official/round-2/case-18-without_runbook-1"
+    },
+    {
+      "number": 13,
+      "attempt": "official/round-2/case-37-without_runbook-1"
+    },
+    {
+      "number": 14,
+      "attempt": "official/round-2/case-20-with_runbook-1"
+    },
+    {
+      "number": 15,
+      "attempt": "official/round-1/case-23-with_runbook-1"
+    },
+    {
+      "number": 16,
+      "attempt": "official/round-1/case-20-without_runbook-1"
+    },
+    {
+      "number": 17,
+      "attempt": "official/round-1/case-16-without_runbook-1"
+    },
+    {
+      "number": 18,
+      "attempt": "official/round-1/case-40-with_runbook-1"
+    },
+    {
+      "number": 19,
+      "attempt": "official/round-2/case-29-with_runbook-1"
+    },
+    {
+      "number": 20,
+      "attempt": "official/round-1/case-08-with_runbook-1"
+    }
+  ]
+}
