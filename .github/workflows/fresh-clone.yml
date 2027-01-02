@@ -1,0 +1,47 @@
+# The commands of INSTALL.md, in the same order, from a new clone on a new machine and without
+# an AI account. Only a person starts it: Actions, "fresh clone", "Run workflow".
+name: fresh clone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fresh-clone:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash # With pipefail, unlike the default.
+        working-directory: agentic-root-cause-evals
+    steps:
+      - name: Get the project
+        working-directory: .
+        env:
+          ADDRESS: ${{ github.server_url }}/${{ github.repository }}.git
+          BRANCH: ${{ github.ref_name }}
+        run: git clone --branch "$BRANCH" "$ADDRESS" agentic-root-cause-evals
+      - run: make doctor
+      - run: make setup
+      - run: make start
+      - run: make break FAULT=entropy
+      - run: make clean
+      - run: make test-smoke
+      - run: make check
+      - run: make replay CASE=case-22
+      - run: make test-results
+      - name: make gate, which has to say BLOCKED
+        run: |
+          code=0
+          make gate > gate.txt || code=$?
+          cat gate.txt
+          [ "$code" -ne 0 ] && grep -q "with_runbook, .*: BLOCKED" gate.txt
+      - run: make stop
+      - run: make clean
+      - name: Remove the images
+        run: docker image rm $(docker image ls -q 'agentic-root-cause-evals-*')
+      - name: How much disk it needed
+        if: always()
+        run: docker system df && df -h .

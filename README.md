@@ -19,7 +19,7 @@ got <!--=right_rules-->33<!--/-->, and the AI with a written repair guide got <!
 same. "Damage" is harm left behind on the sensor. A false "fixed" is when the sensor is
 still broken, but the report says "fixed".
 
-**Try it yourself:** [run it on your own computer, without an AI account](#run-it-without-an-ai-account).
+**Try it yourself:** [run it on your own computer, without an AI account](INSTALL.md).
 
 ## How it works
 
@@ -152,7 +152,7 @@ this doesn't prove that it would catch a bad repair. The details are in
 | --- | --- | --- |
 | **AI evaluation** | Measured what an AI did, against simple rules, with limits set before the real cases | [EVALUATION.md](EVALUATION.md), [all results](report/results.md) |
 | **Applied AI** | Built an agent with its own tools, limits, approvals and a check of its evidence | [the tools](agent/tools), [the instructions](agent/prompt.md), [the release check](agent/gate.py) |
-| **Test engineering** | Tested the app, and then the tests: they must reject 12 bad repairs | [the test plan](TEST_PLAN.md), [requirements and their tests](report/requirement-map.md), [the checks of the grader](tests/grader) |
+| **Test engineering** | Tested the app, and then the tests: they must reject 12 bad repairs | [the test plan](TEST_PLAN.md), [the test summary](report/test-summary.md), [requirements and their tests](report/requirement-map.md), [the checks of the grader](tests/grader) |
 | **Clear reporting** | Published what failed, each wrong try, and 16 defects with their causes | [every wrong try](report/results.md#every-wrong-attempt), [the defects](DEFECTS.md), [the decisions](DECISIONS.md) |
 
 ## For engineers
@@ -168,10 +168,14 @@ make doctor                # is this computer ready?
 make setup                 # downloads and builds everything, once
 make start                 # the console is at http://127.0.0.1:3000
 make break FAULT=entropy   # break a sensor, and look at it in the console
+make clean                 # start again with healthy sensors
 make replay CASE=case-22   # repeat the saved tries at case 22, and grade them again
 make check                 # almost all tests, and that the results in this README are right
 make clean                 # removes the sensors and their data
 ```
+
+[INSTALL.md](INSTALL.md) explains every step, what it needs, and what to do if something goes
+wrong.
 
 The sign-in page shows the two demo users. `FAULT` can also be `disk`, `traffic`,
 `connection`, `certificate` or `upgrade`.
