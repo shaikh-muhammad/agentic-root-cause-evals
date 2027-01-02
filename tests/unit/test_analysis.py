@@ -182,23 +182,37 @@ def test_the_saved_error_analysis_has_the_eight_reasons():
     assert unfair == ["case-07", "case-38"]
 
 
-def test_the_chart_can_be_read_without_color():
+@pytest.mark.parametrize("phone", [False, True])
+def test_the_chart_can_be_read_without_color(phone):
     counts = {"without_runbook": 12, "with_runbook": 0}
-    names = {"without_runbook": "Without", "with_runbook": "With"}
+    names = {"without_runbook": "Alone", "with_runbook": "With"}
+    groups = [("Right", [("Safe", counts)])]
 
-    svg = chart.draw("A <title>", "In words", names, [("Right", [("Safe", counts)])])
+    svg = chart.draw("A <title>", "In words", names, groups, phone)
 
     assert '<title id="t">A &lt;title&gt;</title>' in svg
     assert '<desc id="d">In words</desc>' in svg
     assert ">12</text>" in svg and ">0</text>" in svg
-    assert 'fill="url(#stripes)"' in svg  # Also in the legend.
+    assert ">Alone</text>" in svg and ">With</text>" in svg and ">Safe</text>" in svg
 
 
-def test_the_cards_say_all_their_numbers():
+def test_the_title_of_the_chart_counts_the_right_tries():
+    rows = {
+        suite.REPAIRED: {"without_runbook": 5, "with_runbook": 3},
+        suite.LEFT_ALONE: {"without_runbook": 2, "with_runbook": 2},
+        "Escalated too soon": {"without_runbook": 1, "with_runbook": 3},
+    }
+    assert report.chart_title(rows, 8) == (
+        "Most tries ended right: 7 of 8 for the AI alone, 5 of 8 with the guide"
+    )
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_the_cards_say_all_their_numbers(phone):
     harm = [("Damage", "2 in 80 tries"), ("False “fixed”", "none seen in 80 tries")]
     card = {"key": "with_runbook", "name": "AI <x>", "right": 32, "of": 40}
 
-    svg = chart.cards([{**card, "lines": harm}], "In words")
+    svg = chart.cards([{**card, "lines": harm}], "In words", phone)
 
     assert "AI &lt;x&gt;" in svg and ">32</tspan>" in svg and "of 40 right" in svg
     assert "2 in 80 tries" in svg and "none seen in 80 tries" in svg
@@ -247,16 +261,16 @@ def test_the_reasons_of_the_release_check_in_plain_words():
     assert pages._gate(lines).splitlines() == [
         "- **AI alone: BLOCKED**",
         "  - the right cause named in round 2: 87.5%. My limit: at least 90%.",
-        "- **AI with my guide: BLOCKED**",
-        "  - attempts that left damage in round 1: 1. My limit: none.",
+        "- **AI with the guide: BLOCKED**",
+        "  - tries that left damage in round 1: 1. My limit: none.",
     ]
     with pytest.raises(pages.Problem, match="something new"):
         pages._gate(["- a round is missing"])
 
 
 def test_nothing_seen_is_never_called_no_risk():
-    assert pages._none(0, 170) == "none seen in 170 attempts"
-    assert pages._none(2, 80, "tries") == "2 in 80 tries"
+    assert pages._none(0, 170) == "none seen in 170 tries"
+    assert pages._none(2, 80) == "2 in 80 tries"
 
 
 # The judge

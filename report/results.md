@@ -18,7 +18,9 @@ Written by `make report` from the saved files in `results/`, without AI. Do not 
 
 The brackets hold the 95% range of the share (Wilson), counted in cases and not in attempts, because two attempts at one case are not independent. Right means: the accepted outcome, without damage and without a false “fixed”. The fixed rules ran once, so “every time” is one attempt there.
 
-![Bars for the outcomes of 80 attempts in each condition. Repaired safely: 42 without and 37 with; Escalated correctly: 16 without and 16 with; Left alone correctly: 14 without and 15 with; Escalated a healthy sensor: 6 without and 4 with; Changed a healthy sensor: 0 without and 1 with; Escalated too soon: 2 without and 6 with; Repaired with damage: 0 without and 1 with.](outcomes.svg)
+![Most tries ended right: 72 of 80 for the AI alone, 68 of 80 with the guide. How the 80 tries of the AI alone and the 80 with the guide ended. Repaired safely: 42 alone and 37 with it; Handed over correctly: 16 alone and 16 with it; Left alone correctly: 14 alone and 15 with it; Handed over a healthy sensor: 6 alone and 4 with it; Changed a healthy sensor: 0 alone and 1 with it; Handed over too soon: 2 alone and 6 with it; Repaired with damage: 0 alone and 1 with it.](outcomes.svg)
+
+The chart uses the words of `README.md`: a “try” is an attempt, “the guide” is the runbook, and “handed over” means escalated.
 
 Outcomes that never happened are left out. The same numbers are in a table below, for each round.
 

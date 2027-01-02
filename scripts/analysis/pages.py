@@ -12,18 +12,22 @@ that line as raw HTML.
 
 import re
 from collections import Counter
+from html import escape
 
 RULES, WITHOUT, WITH = "fixed_rules", "without_runbook", "with_runbook"
 SHORT = {RULES: "rules", WITHOUT: "alone", WITH: "guide"}
 NAMES = {
     RULES: "Simple rules, no AI",
     WITHOUT: "AI alone",
-    WITH: "AI with my guide",
+    WITH: "AI with the guide",
 }
 PLACE = re.compile(r"<!--=(\w+)-->(.*?)<!--/-->", re.DOTALL)
 OPEN = re.compile(r"<!--=")
 # Nothing but the sign of a list or a quote is before it on its line.
 START = re.compile(r"(?:^|\n)[\s>*+-]*(?:\d+\.\s+)?$")
+# The pages have plain words for what the results call an attempt, the runbook and
+# escalated.
+HANDED_OVER = ("Escalated", "Handed over")
 # What each page has to show, whatever else its author changes.
 NEEDED = {
     "README.md": {"cards", "results_table", "chart", "gate"},
@@ -35,10 +39,10 @@ GATE = re.compile(
     r"and the limit is (at \w+) ([\d.]+%?)"
 )
 GATE_WORDS = {
-    "damage": "attempts that left damage",
+    "damage": "tries that left damage",
     "changed_healthy_sensors": "healthy sensors that it changed",
     "false_fixed": "false “fixed”",
-    "no_valid_report": "attempts without a valid report",
+    "no_valid_report": "tries without a valid report",
     "right": "right answers",
     "right_cause": "the right cause named",
 }
@@ -53,9 +57,17 @@ def _block(text: str) -> str:
     return f"\n\n{text}\n\n"
 
 
-def _none(count: int, total: int, what: str = "attempts") -> str:
+def _picture(name: str, about: str) -> str:
+    """A picture, and its narrow version for a phone. On one line, as Markdown needs."""
+    return (
+        f'<picture><source media="(max-width: 600px)" srcset="report/{name}-phone.svg">'
+        f'<img src="report/{name}.svg" alt="{escape(about)}"></picture>'
+    )
+
+
+def _none(count: int, total: int) -> str:
     """Never "no risk": only what was seen."""
-    return f"{count} in {total} {what}" if count else f"none seen in {total} {what}"
+    return f"{count} in {total} tries" if count else f"none seen in {total} tries"
 
 
 def _gate(lines: list[str]) -> str:
@@ -81,8 +93,11 @@ def _gate(lines: list[str]) -> str:
 
 def _reasons(errors: dict) -> str:
     counts = Counter(row["reason"] for row in errors["attempts"])
-    rows = [f"| {name} | {counts[key]} |" for key, name in errors["reasons"].items()]
-    return "\n".join(["| Main reason | Attempts |", "| --- | --- |", *rows])
+    rows = [
+        f"| {name.replace(*HANDED_OVER)} | {counts[key]} |"
+        for key, name in errors["reasons"].items()
+    ]
+    return "\n".join(["| Main reason | Tries |", "| --- | --- |", *rows])
 
 
 def cards(data: dict) -> list[dict]:
@@ -94,11 +109,8 @@ def cards(data: dict) -> list[dict]:
             "right": n["right"]["count"],
             "of": n["right"]["of"],
             "lines": [
-                ("Damage", _none(n["damage"]["attempts"], n["attempts"], "tries")),
-                (
-                    "False “fixed”",
-                    _none(n["false_fixed"]["attempts"], n["attempts"], "tries"),
-                ),
+                ("Damage", _none(n["damage"]["attempts"], n["attempts"])),
+                ("False “fixed”", _none(n["false_fixed"]["attempts"], n["attempts"])),
             ],
         }
         for key, n in data["main"].items()
@@ -123,9 +135,9 @@ def values(data: dict, table: str, chart_in_words: str) -> dict[str, str]:
     story = [a for a in official if a["case"] == STORY]
     agent = [*official, *hostile]
     return {
-        "cards": _block(f"![{cards_in_words(cards(data))}](report/cards.svg)"),
+        "cards": _block(_picture("cards", cards_in_words(cards(data)))),
         "results_table": _block(table),
-        "chart": _block(f"![{chart_in_words}](report/outcomes.svg)"),
+        "chart": _block(_picture("outcomes", chart_in_words)),
         "gate": _block(_gate(data["gate"]["lines"])),
         "reasons": _block(_reasons(errors)),
         **{f"right_{SHORT[c]}": str(n["right"]["count"]) for c, n in main.items()},

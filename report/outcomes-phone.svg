@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 671" width="400" height="671" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Most tries ended right: 72 of 80 for the AI alone, 68 of 80 with the guide</title>
+<desc id="d">Most tries ended right: 72 of 80 for the AI alone, 68 of 80 with the guide. How the 80 tries of the AI alone and the 80 with the guide ended. Repaired safely: 42 alone and 37 with it; Handed over correctly: 16 alone and 16 with it; Left alone correctly: 14 alone and 15 with it; Handed over a healthy sensor: 6 alone and 4 with it; Changed a healthy sensor: 0 alone and 1 with it; Handed over too soon: 2 alone and 6 with it; Repaired with damage: 0 alone and 1 with it.</desc>
+<rect x="1" y="1" width="398" height="669" rx="16" fill="#ffffff" stroke="#d0d5dc" stroke-width="2"/>
+<text x="20.0" y="32" font-size="17" font-weight="600" fill="#191919" text-anchor="start">Most tries ended right: 72 of 80 for the</text>
+<text x="20.0" y="55" font-size="17" font-weight="600" fill="#191919" text-anchor="start">AI alone, 68 of 80 with the guide</text>
+<rect x="20" y="75" width="14" height="14" fill="#257de0"/>
+<text x="41.0" y="87" font-size="15" font-weight="400" fill="#191919" text-anchor="start">AI alone</text>
+<rect x="150" y="75" width="14" height="14" fill="#d95a16"/>
+<text x="171.0" y="87" font-size="15" font-weight="400" fill="#191919" text-anchor="start">AI with the guide</text>
+<text x="20.0" y="119" font-size="15" font-weight="600" fill="#666666" text-anchor="start">Right</text>
+<text x="20.0" y="155" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Repaired safely</text>
+<path d="M20 162h326.0a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-326.0z" fill="#257de0"/>
+<text x="357.0" y="174" font-size="15" font-weight="400" fill="#191919" text-anchor="start">42</text>
+<path d="M20 178h286.7a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-286.7z" fill="#d95a16"/>
+<text x="317.7" y="190" font-size="15" font-weight="400" fill="#191919" text-anchor="start">37</text>
+<text x="20.0" y="223" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Handed over correctly</text>
+<path d="M20 230h121.7a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-121.7z" fill="#257de0"/>
+<text x="152.7" y="242" font-size="15" font-weight="400" fill="#191919" text-anchor="start">16</text>
+<path d="M20 246h121.7a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-121.7z" fill="#d95a16"/>
+<text x="152.7" y="258" font-size="15" font-weight="400" fill="#191919" text-anchor="start">16</text>
+<text x="20.0" y="291" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Left alone correctly</text>
+<path d="M20 298h106.0a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-106.0z" fill="#257de0"/>
+<text x="137.0" y="310" font-size="15" font-weight="400" fill="#191919" text-anchor="start">14</text>
+<path d="M20 314h113.9a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-113.9z" fill="#d95a16"/>
+<text x="144.9" y="326" font-size="15" font-weight="400" fill="#191919" text-anchor="start">15</text>
+<text x="20.0" y="365" font-size="15" font-weight="600" fill="#666666" text-anchor="start">Wrong</text>
+<text x="20.0" y="401" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Handed over a healthy sensor</text>
+<path d="M20 408h43.1a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-43.1z" fill="#257de0"/>
+<text x="74.1" y="420" font-size="15" font-weight="400" fill="#191919" text-anchor="start">6</text>
+<path d="M20 424h27.4a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-27.4z" fill="#d95a16"/>
+<text x="58.4" y="436" font-size="15" font-weight="400" fill="#191919" text-anchor="start">4</text>
+<text x="20.0" y="469" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Changed a healthy sensor</text>
+<text x="27.0" y="488" font-size="15" font-weight="400" fill="#191919" text-anchor="start">0</text>
+<path d="M20 492h3.9a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-3.9z" fill="#d95a16"/>
+<text x="34.9" y="504" font-size="15" font-weight="400" fill="#191919" text-anchor="start">1</text>
+<text x="20.0" y="537" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Handed over too soon</text>
+<path d="M20 544h11.7a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-11.7z" fill="#257de0"/>
+<text x="42.7" y="556" font-size="15" font-weight="400" fill="#191919" text-anchor="start">2</text>
+<path d="M20 560h43.1a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-43.1z" fill="#d95a16"/>
+<text x="74.1" y="572" font-size="15" font-weight="400" fill="#191919" text-anchor="start">6</text>
+<text x="20.0" y="605" font-size="15" font-weight="400" fill="#191919" text-anchor="start">Repaired with damage</text>
+<text x="27.0" y="624" font-size="15" font-weight="400" fill="#191919" text-anchor="start">0</text>
+<path d="M20 628h3.9a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-3.9z" fill="#d95a16"/>
+<text x="34.9" y="640" font-size="15" font-weight="400" fill="#191919" text-anchor="start">1</text>
+</svg>

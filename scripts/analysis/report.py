@@ -5,8 +5,8 @@
 
     report/results.md      the tables, the error analysis and the limitations
     report/results.json    every number in it, and a row for each attempt
-    report/outcomes.svg    the chart
-    report/cards.svg       the three cards of README.md
+    report/outcomes.svg    the chart, and outcomes-phone.svg for a phone
+    report/cards.svg       the three cards of README.md, and cards-phone.svg
     README.md              only the results in it: see pages.py
     EVALUATION.md          the same
 
@@ -383,7 +383,9 @@ def _range(number: dict) -> str:
     return f"{number['count']} ({low:.0f}–{high:.0f}%)"
 
 
-def results_table(main: dict, names: dict[str, str] = NAMES) -> str:
+def results_table(
+    main: dict, names: dict[str, str] = NAMES, what: str = "attempts"
+) -> str:
     """The results table, with the 95% range of each share behind its count."""
     some = next(iter(main.values()))
 
@@ -391,13 +393,14 @@ def results_table(main: dict, names: dict[str, str] = NAMES) -> str:
         return [label, *(show(main[c]) for c in main)]
 
     def harm(name: str):
-        return lambda n: f"{n[name]['attempts']} in {n['attempts']} attempts"
+        return lambda n: f"{n[name]['attempts']} in {n['attempts']} {what}"
 
     return table(
         ["", *(names[c] for c in main)],
         [
             line(
-                "Attempts at each case", lambda n: n["attempts"] // some["right"]["of"]
+                f"{what.capitalize()} at each case",
+                lambda n: n["attempts"] // some["right"]["of"],
             ),
             line(
                 f"Right every time, of {some['right']['of']}",
@@ -482,23 +485,43 @@ def outcomes(data: dict) -> tuple[dict[str, dict[str, int]], str]:
         for name in names
         if any(counted[c][name] for c in AGENT)
     }
-    words = "; ".join(
-        f"{name}: {n[WITHOUT]} without and {n[WITH]} with" for name, n in rows.items()
-    )
     total = sum(counted[WITH].values())
-    about = f"Bars for the outcomes of {total} attempts in each condition. {words}."
+    words = "; ".join(
+        f"{name.replace(*pages.HANDED_OVER)}: {n[WITHOUT]} alone and {n[WITH]} with it"
+        for name, n in rows.items()
+    )
+    about = (
+        f"{chart_title(rows, total)}. How the {total} tries of the AI alone and the "
+        f"{total} with the guide ended. {words}."
+    )
     return rows, about
 
 
-def picture(data: dict) -> str:
+def chart_title(rows: dict[str, dict[str, int]], total: int) -> str:
+    right = {c: sum(n[c] for name, n in rows.items() if name in RIGHT) for c in AGENT}
+    return (
+        f"Most tries ended right: {right[WITHOUT]} of {total} for the AI alone, "
+        f"{right[WITH]} of {total} with the guide"
+    )
+
+
+def picture(data: dict, phone: bool = False) -> str:
+    """The chart, in the words of README.md."""
     rows, about = outcomes(data)
     groups = [
-        ("Counts as right", [(n, c) for n, c in rows.items() if n in RIGHT]),
-        ("Counts as wrong", [(n, c) for n, c in rows.items() if n not in RIGHT]),
+        (
+            heading,
+            [
+                (name.replace(*pages.HANDED_OVER), n)
+                for name, n in rows.items()
+                if (name in RIGHT) == is_right
+            ],
+        )
+        for heading, is_right in (("Right", True), ("Wrong", False))
     ]
-    title = "Outcomes of the 80 official attempts in each condition"
-    names = {WITHOUT: "AI alone, without the runbook", WITH: "AI with the runbook"}
-    return chart.draw(title, about, names, groups)
+    title = chart_title(rows, sum(n[WITH] for n in rows.values()))
+    names = {c: pages.NAMES[c] for c in AGENT}
+    return chart.draw(title, about, names, groups, phone)
 
 
 def _listed(cases: list[str]) -> str:
@@ -738,6 +761,8 @@ def write(data: dict) -> str:
         "means: the accepted outcome, without damage and without a false “fixed”. The "
         "fixed rules ran once, so “every time” is one attempt there.",
         f"![{about}](outcomes.svg)",
+        "The chart uses the words of `README.md`: a “try” is an attempt, “the guide” "
+        "is the runbook, and “handed over” means escalated.",
         "Outcomes that never happened are left out. The same numbers are in a table "
         "below, for each round.",
         "## Each round alone",
@@ -780,13 +805,17 @@ def write(data: dict) -> str:
 def files(root: Path, errors: dict) -> dict[str, str]:
     data = collect(root, errors)
     cards = pages.cards(data)
-    table = results_table(data["main"], pages.NAMES)
+    table = results_table(data["main"], pages.NAMES, "tries")
     results = pages.values(data, table, outcomes(data)[1])
     return {
         "report/results.md": write(data),
         "report/results.json": json.dumps(data, indent=2, ensure_ascii=False) + "\n",
         "report/outcomes.svg": picture(data),
+        "report/outcomes-phone.svg": picture(data, phone=True),
         "report/cards.svg": chart.cards(cards, pages.cards_in_words(cards)),
+        "report/cards-phone.svg": chart.cards(
+            cards, pages.cards_in_words(cards), phone=True
+        ),
         **{
             page: pages.fill(page, (root / page).read_text(encoding="utf-8"), results)
             for page in pages.NEEDED

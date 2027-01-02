@@ -358,3 +358,11 @@ How they are applied:
 
 All checks of the grader are automated: the 12 bad repairs, the 45 proven cases and the
 grader scenarios. It was not compared with human scoring. This replaces section 14.
+
+## Added on 2027-01-02
+
+### 31. Who wrote the repair guide
+
+AI drafted the repair guide, `RUNBOOK.md`, and Shaikh reviewed it. The file says "Written by
+Shaikh Muhammad". It was frozen before the test, so this is corrected here and not in the
+file.
